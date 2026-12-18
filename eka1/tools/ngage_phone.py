@@ -64,7 +64,7 @@ SWIVEL_6260 = [
     (1, 'Work mode (1)'),
     (0, 'Closed mode (0)'),
     (2, 'Position 2: no visible effect'),
-    (3, 'Imaging mode: Self-portret (3)'),
+    (3, 'Imaging mode: Self-portrait (3)'),
     (4, 'Imaging mode: Normal (4)'),
     (5, 'Browse mode (5)'),
 ]
@@ -168,11 +168,12 @@ RM1_KEYS = {**BB5_KEYS, Qt.Key.Key_F9: 'f9'}
 RM1_BUTTONS = [row[:] for row in BB5_BUTTONS] + [[('Voice', 'f9')]]
 
 # Nokia N70 (nokia6630_keys.h RM84_KEYS)
-RM84_KEYS = {**BB5_KEYS, Qt.Key.Key_F10: 'f10'}
-RM84_BUTTONS = [row[:] for row in BB5_BUTTONS] + [[('Camera', 'f10')]]
+RM84_KEYS = {**RM1_KEYS, Qt.Key.Key_F10: 'f10', Qt.Key.Key_F11: 'f11'}
+RM84_BUTTONS = [row[:] for row in BB5_BUTTONS] + [[('Camera', 'f10'), ('Key BA', 'f11'), ('Key AA', 'f9')]]
 
 # Nokia N90 (nokia6630_keys.h RM42_KEYS)
 RM42_KEYS = {**BB5_KEYS, Qt.Key.Key_F9: 'f9', Qt.Key.Key_F10: 'f10',
+             Qt.Key.Key_F11: 'f11', Qt.Key.Key_F13: 'f13', Qt.Key.Key_F14: 'f14',
              Qt.Key.Key_I: 'i', Qt.Key.Key_J: 'j', Qt.Key.Key_K: 'k', Qt.Key.Key_L: 'l', Qt.Key.Key_M: 'm'}
 RM42_BUTTONS = [row[:] for row in BB5_BUTTONS] + [
     [('Voice/Cam', 'f9'), ('Side ▲', 'i')],
@@ -212,9 +213,9 @@ class Phone(QtWidgets.QWidget):
         elif model == 'nokia7710':
             self.views = [('screen', {}, (640, 320), max(1, scale // 2 + scale % 2))]
             self.host_keys = RM12_KEYS
-        elif model == 'nokia7650':
+        elif model in ('nokia7650', 'nokia3230', 'nokia6260'):
             self.views = [('screen', {}, (176, 208), scale)]
-            self.host_keys = N7650_KEYS
+            self.host_keys = N6260_KEYS if model == 'nokia6260' else N7650_KEYS
         elif model == 'ngage':
             self.views = [('screen', {}, (176, 208), scale)]
             self.host_keys = NGAGE_KEYS
