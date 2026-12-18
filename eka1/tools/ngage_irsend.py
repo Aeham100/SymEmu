@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse, mimetypes, os, random, select, socket, struct, sys, time
 from datetime import datetime
+from subprocess import TimeoutExpired
 from dataclasses import dataclass
 from typing import Iterable, List, Optional, Tuple, Union
 
@@ -1717,12 +1718,12 @@ class RawPrintJob:
             fh.write(payload)
         self.jobs.append(raw)
         log('saved the print job (%d bytes) -> %s' % (len(payload), raw))
-        text = {'pcl': pcl_text, 'ps': ps_text}.get(kind, escp_text)(payload)
-        if text.strip():
-            with open(base + '.txt', 'w') as fh:
-                fh.write(text)
-            log('its text -> %s' % (base + '.txt'))
         try:
+            text = {'pcl': pcl_text, 'ps': ps_text}.get(kind, escp_text)(payload)
+            if text.strip():
+                with open(base + '.txt', 'w') as fh:
+                    fh.write(text)
+                log('its text -> %s' % (base + '.txt'))
             if kind == 'pcl' and b'\x1b*b' in payload:
                 pcl_to_png(payload, base + '.png')
                 log('rendered -> %s' % (base + '.png'))
@@ -1733,7 +1734,7 @@ class RawPrintJob:
                     log('rendering PostScript needs Ghostscript (gs): the .ps is kept')
         except ImportError:
             log('rendering the job needs Pillow: the %s is kept' % os.path.splitext(raw)[1])
-        except (ValueError, IndexError, OSError) as e:
+        except (ValueError, IndexError, OSError, OverflowError, TimeoutExpired) as e:
             log('cannot render the job (%s): the %s is kept' % (e, os.path.splitext(raw)[1]))
 
 
@@ -1768,6 +1769,14 @@ class _Page:
         return '\n'.join(''.join(l).rstrip() for l in self.lines).strip('\n') + '\n'
 
 
+def _pcl_length(value, remaining):
+    # A negative W parameter can move the parser back onto the same command.
+    n = float(value or 0)
+    if not n.is_integer() or not 0 <= n <= remaining:
+        raise ValueError('invalid PCL data length')
+    return int(n)
+
+
 def pcl_text(job):
     """The text of a PCL job (the 9210's and 9500's PCL drivers): escape sequences skipped (with the data of the
     ones that carry bytes), a line per vertical position (*p<y>Y), form feed = a new page."""
@@ -1786,7 +1795,7 @@ def pcl_text(job):
                 for v, t in re.findall(rb'([-+]?[0-9.]*)([@-~])', m.group(3)):
                     t = t.upper()
                     if t == b'W':                    # binary data follows (fonts, raster rows, ...)
-                        i += int(float(v or 0))
+                        i += _pcl_length(v, len(job) - i)
                     elif m.group(1) + m.group(2) == b'*p' and t == b'Y':
                         if y is not None and float(v or 0) > y:
                             page.newline()
@@ -1933,6 +1942,7 @@ def pcl_rgb_to_png(job, path):
         elif grp == b'*b' and t == b'Y':
             y, seed = y + n, None
         elif grp == b'*b' and t == b'W':
+            n = _pcl_length(n, len(job) - i)
             seed = seed or [WHITE] * width
             rows[y] = seed = mode10_row(job[i:i + n], seed) if n else seed
             i, y = i + n, y + 1
@@ -1955,7 +1965,7 @@ def ps_text(job):
             f.write(job)
             f.flush()
             r = subprocess.run(['gs', '-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=txtwrite', '-sOutputFile=-',
-                                f.name], capture_output=True)
+                                f.name], capture_output=True, timeout=30)
         if r.returncode == 0:
             return '\n'.join(l.strip() for l in r.stdout.decode('latin-1').splitlines()).strip('\n') + '\n'
     import re
@@ -1971,7 +1981,7 @@ def ps_to_png(src, path, dpi=150):
     if not shutil.which('gs'):
         return False
     r = subprocess.run(['gs', '-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-dFirstPage=1', '-dLastPage=1',
-                        '-sDEVICE=png16m', '-r%d' % dpi, '-sOutputFile=%s' % path, src], capture_output=True)
+                        '-sDEVICE=png16m', '-r%d' % dpi, '-sOutputFile=%s' % path, src], capture_output=True, timeout=30)
     if r.returncode or not os.path.exists(path):
         raise ValueError('gs failed: %s' % r.stderr.decode(errors='replace').strip()[:200])
     from PIL import Image, ImageOps
@@ -2000,7 +2010,7 @@ def pcl_commands(job):
             v, t, i = m.group(1).decode(), m.group(2).decode('latin-1'), m.end()
             data = b''
             if t in 'Ww':
-                n = int(float(v or 0))
+                n = _pcl_length(v, len(job) - i)
                 data, i = job[i:i + n], i + n
             yield grp, v, t.upper(), data
             if t.isupper():

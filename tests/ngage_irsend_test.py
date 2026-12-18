@@ -364,7 +364,7 @@ class Printer(unittest.TestCase):
             self.assertEqual(bytes(jobs[0].buf), b'\n\ntest\r\x0c')
             lmp._rx(bytes([0x80 | I.IRLPT_LSAP, 0x03, I.LM_DISCONNECT, 0x01]))  # the connection ends the job
             self.assertEqual(len(jobs[0].jobs), 1)
-            self.assertEqual(open(jobs[0].jobs[0], 'rb').read(), b'\n\ntest\r\x0c')
+            self.assertEqual(Path(jobs[0].jobs[0]).read_bytes(), b'\n\ntest\r\x0c')
 
     def test_job_saved_after_a_quiet_period(self):
         """The 9500 ends a job with a form feed and keeps the connection: the job is saved when data stops."""
@@ -379,7 +379,7 @@ class Printer(unittest.TestCase):
             job.finish()
             job.data(b'second')
             job.finish()
-            self.assertEqual([open(p, 'rb').read() for p in job.jobs], [b'abc\x0c', b'second'])
+            self.assertEqual([Path(p).read_bytes() for p in job.jobs], [b'abc\x0c', b'second'])
 
     def test_regression_job_waited_for_a_poll(self):
         """The 9500 stops polling once its job is sent: the save hung on the next poll until the link timed out.
@@ -424,7 +424,31 @@ class PrintConversion(unittest.TestCase):
             job.data(GEOS_PS)
             job.finish()
             self.assertTrue(job.jobs[0].endswith('.ps'))
-            self.assertIn('notes', open(job.jobs[0][:-3] + '.txt').read())
+            self.assertIn('notes', Path(job.jobs[0][:-3] + '.txt').read_text())
+
+    def test_negative_pcl_length_cannot_rewind_or_lose_job(self):
+        import tempfile
+        payload = b'\x1bE\x1b*b-6W'
+        with self.assertRaises(ValueError):
+            I.pcl_text(payload)
+        with self.assertRaises(ValueError):
+            list(I.pcl_commands(payload))
+        with tempfile.TemporaryDirectory() as d:
+            job = I.RawPrintJob(d)
+            job.data(payload)
+            job.finish()
+            self.assertEqual(Path(job.jobs[0]).read_bytes(), payload)
+
+    def test_ghostscript_timeout_keeps_raw_job(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d, mock.patch('shutil.which', return_value='gs'), \
+                mock.patch('subprocess.run', side_effect=I.TimeoutExpired('gs', 30)) as run:
+            job = I.RawPrintJob(d)
+            job.data(GEOS_PS)
+            job.finish()
+            self.assertEqual(run.call_args.kwargs['timeout'], 30)
+            self.assertEqual(Path(job.jobs[0]).read_bytes(), GEOS_PS)
 
     def test_ps_text_without_ghostscript(self):
         from unittest import mock
