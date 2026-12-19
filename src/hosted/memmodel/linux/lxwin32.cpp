@@ -143,6 +143,21 @@ void HostedUserWindowReport()
 	             committed >> 8, largest >> 10);
 	}
 
+// Physical commits replace the mapping without calling VirtualAlloc. Keep the
+// translator's page query in sync too (the 808 DSP window is written by EUser).
+TBool VirtualMapPhysical(LPVOID aAddr, SIZE_T aSize, TInt aProt, TInt aFd, TUint32 aOffset)
+	{
+	TUint32 base = (TUint32)aAddr;
+	Take();
+	HostedGuestMemChanged(base, aSize);
+	TInt flags = aFd < 0 ? MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE : MAP_SHARED;
+	TBool ok = hmmap(aAddr, aSize, aProt, flags | MAP_FIXED, aFd, aOffset) == aAddr;
+	if (ok)
+		SetState(base, aSize, aFd < 0 ? 1 : 2);
+	Give();
+	return ok;
+	}
+
 TBool VirtualFree(LPVOID aAddr, SIZE_T aSize, DWORD aType)
 	{
 	TUint32 base = (TUint32)aAddr & ~0xfffu;
@@ -190,7 +205,7 @@ SIZE_T VirtualQuery(LPVOID aAddr, MEMORY_BASIC_INFORMATION* aInfo, SIZE_T)
 	return sizeof(*aInfo);
 	}
 
-// committed through VirtualAlloc (user-window chunks, user stacks): xg_k_query_page (mquery.cpp)
+// VirtualAlloc and physical chunk commits, for xg_k_query_page (mquery.cpp)
 TBool HostedVirtualCommitted(TLinAddr aAddr)
 	{
 	return PageState[aAddr >> KPageShift] == 2;

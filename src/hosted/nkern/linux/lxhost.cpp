@@ -46,7 +46,7 @@ void TLxEvent::Wait()
 				return;
 				}
 			}
-		__asm__ volatile("yield");
+		__chill();
 		}
 	for (;;)
 		{

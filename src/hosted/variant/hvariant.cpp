@@ -32,7 +32,7 @@ public:
 	// not supported") and start-up ended on a black screen instead of the home screen. Regression: kn_boot.
 	static TInt HostSecondsFrom2000()
 		{
-		struct { TInt32 s, ns; } ts;
+		htimespec ts;
 		hsys(SYS_clock_gettime, 0 /* CLOCK_REALTIME */, &ts);
 		return ts.s - 946684800;		// 1970 -> 2000
 		}

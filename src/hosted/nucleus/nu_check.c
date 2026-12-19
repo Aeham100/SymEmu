@@ -23,8 +23,10 @@ int nu_host_check(const struct nu_hostinfo *h)
 		return NU_CHECK_NO_PAGESZ;
 	if (h->pagesz != 4096)
 		return NU_CHECK_PAGESIZE;
+#ifndef NU_X64_LOADER /* AT_HWCAP has different meanings on AMD64. */
 	if ((h->hwcap & (NU_HWCAP_FP | NU_HWCAP_ASIMD)) != (NU_HWCAP_FP | NU_HWCAP_ASIMD))
 		return NU_CHECK_NO_FP;
+#endif
 	return NU_CHECK_OK;
 }
 

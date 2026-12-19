@@ -16,15 +16,25 @@ export SYBORG_DEVICE="$DEV"
 DPY=(python3 -I "$ROOT/tools/device.py")
 DEVDIR="$("${DPY[@]}" paths dir)"
 SDK="${S3SDK:-$HOME/work/Nokia_Symbian3_SDK_v1.0/epoc32}"
-GCC="${GCC14:-$HOME/gcc-builds/gcc-14.2.0}/bin/arm-none-symbianelf"
+GCC="${KHR_PREFIX:-${GCC14:-$HOME/gcc-builds/gcc-14.2.0}/bin/arm-none-symbianelf}"
 E2E="${ELF2E32:-$HOME/work/elf2e32_next/elf2e32_next_release}"
 LIB="$SDK/release/armv5/lib"
 OUT="$DEVDIR/khr"; OBJ="$OUT/obj"; mkdir -p "$OBJ"
 sed 's#"\.\.\\symcpp\.h"#<symcpp.h>#' "$SDK/include/gcce/gcce.h" > "$OBJ/gcce_fixed.h"
+USRT="$SDK/release/armv5/urel/usrt2_2.lib"
+ABI=()
+LD_LAYOUT=(--target1-abs -Ttext 0x8000 -Tdata 0x400000)
+if [[ "$GCC" == *arm-none-eabi ]]; then
+  sed -i "1i#define __declspec(x)" "$OBJ/gcce_fixed.h"
+  ABI=(-fshort-wchar -fno-short-enums)
+  # PDK usrt4_0's __cpp_initialize__aeabi_ adds each slot address to its value.
+  USRT="$SDK/release/armv5/urel/usrt4_0.lib"
+  LD_LAYOUT=(--target1-rel -T "$ROOT/tools/clang/symbian.ld" -Bsymbolic)
+fi
 # the SDK's headers include <VG/...>, <EGL/...>, <KHR/...>; its directories are lower case
 mkdir -p "$OBJ/inc"; for d in VG:vg EGL:egl KHR:khr; do ln -sfn "$SDK/include/${d#*:}" "$OBJ/inc/${d%%:*}"; done
 
-COMMON=(-c -march=armv6k -marm -mfloat-abi=softfp -mfpu=vfp -O2 -fno-common -fno-unwind-tables
+COMMON=(-c -march=armv6k -marm "${ABI[@]}" -mfloat-abi=softfp -mfpu=vfp -O2 -fno-common -fno-unwind-tables
   -fno-asynchronous-unwind-tables -ffunction-sections -fdata-sections -fshort-wchar -fno-strict-aliasing
   -Wno-attributes -D__SYMBIAN32__ -D__EPOC32__ -D__MARM__ -D__MARM_ARMV5__ -D__EABI__ -D__GCCE__ -D__DLL__
   -D_UNICODE -DNDEBUG -D_UREL -D__OPENVGHEADERS_USE_VG_1_1
@@ -37,7 +47,7 @@ CXX=("$GCC-g++" "${COMMON[@]}" -std=gnu++98 -nostdinc -nostdinc++ -fno-rtti -fno
 # --- OpenVG/VGU: generated stubs, every call to the host (tools/gen-vg2.py; the host side is src/syvg)
 python3 -I "$ROOT/tools/gen-vg2.py" "$ROOT/external/oss.FCL.sf.os.graphics/openvg/openvginterface/include/1.1/openvg.h" \
   "$ROOT/external/oss.FCL.sf.os.graphics/openvg/openvginterface/include/1.1/vgu.h" "$OBJ" "$OBJ/vg2host" >/dev/null
-"$GCC-gcc" -c -march=armv6k -marm -mfloat-abi=softfp -mfpu=vfp -O2 -std=gnu99 -ffreestanding -fno-builtin \
+"$GCC-gcc" -c -march=armv6k -marm "${ABI[@]}" -mfloat-abi=softfp -mfpu=vfp -O2 -std=gnu99 -ffreestanding -fno-builtin \
   -include "$OBJ/gcce_fixed.h" -D__OPENVGHEADERS_USE_VG_1_1 "${SDKINC[@]}" -I"$ROOT/src/syvg" -o "$OBJ/vg2_gen.o" "$OBJ/vg2_gen.c"
 "${CXX[@]}" -D__OPENVGHEADERS_USE_VG_1_1 -o "$OBJ/vg2call.o" "$HERE/vg2call.cpp"
 # the guest copy of OpenVG matrix state: bit-exact with the host RI, so no contracted multiply-adds
@@ -70,11 +80,11 @@ ln -sfn "$ROOT/external/oss.FCL.sf.os.graphics/windowing/windowserver/inc/Graphi
 # --- ours
 "${CXX[@]}" -I"$OBJ/sfinc" -Wno-deprecated -o "$OBJ/eglos.o" "$HERE/eglos.cpp"
 "${CXX[@]}" -o "$OBJ/hostgl.o" "$HERE/hostgl.cpp"
-"$GCC-gcc" -c -march=armv6k -marm -O2 -ffreestanding -fno-builtin -o "$OBJ/support.o" "$HERE/support.c"
+"$GCC-gcc" -c -march=armv6k -marm "${ABI[@]}" -O2 -ffreestanding -fno-builtin -o "$OBJ/support.o" "$HERE/support.c"
 
 # --- OpenGL ES 1.1 and 2.0: forwarding only, everything on the host (docs/devices/nokia-n8-rm596/gles-host.md)
 SYGEN="$OBJ/sygl"; mkdir -p "$SYGEN"
-SYC=("$GCC-gcc" -c -march=armv6k -marm -mfloat-abi=softfp -mfpu=vfp -O2 -std=gnu99 -ffreestanding -fno-builtin
+SYC=("$GCC-gcc" -c -march=armv6k -marm "${ABI[@]}" -mfloat-abi=softfp -mfpu=vfp -O2 -std=gnu99 -ffreestanding -fno-builtin
      -fno-common -fno-unwind-tables -fno-asynchronous-unwind-tables -fsingle-precision-constant -ffunction-sections
      -fdata-sections -Wno-int-to-pointer-cast -Wno-pointer-to-int-cast -I"$SYGEN")
 SYOBJS=()
@@ -94,17 +104,19 @@ dll() {   # name uid3 deffile objs... -- dsos...
   local objs=() dsos=()
   while [ "$1" != -- ]; do objs+=("$1"); shift; done; shift
   for d in "$@"; do case "$d" in /*) dsos+=("$d") ;; *) dsos+=("$LIB/$d.dso") ;; esac; done
-  for d in "${dsos[@]}"; do ln -sfn "$d" "$DSODIR/$(basename "$d")"; done
-  for d in "$LIB"/*.dso; do [ -e "$DSODIR/$(basename "$d")" ] || ln -s "$d" "$DSODIR/"; done
+  for d in "${dsos[@]}"; do ln -sfn "$d" "$DSODIR/${d##*/}"; done
+  if [ "$name" = libEGL ]; then
+    for d in "$LIB"/*.dso; do [ -e "$DSODIR/${d##*/}" ] || ln -s "$d" "$DSODIR/"; done
+  fi
   local link="$name{000a0000}[${uid#0x}].dll"
   # only the .def's names are dynamic: the RI's API functions are dllexport'ed by the SDK headers,
   # and extra dynamic symbols make elf2e32_next loop
   { echo "KHR { global:"; grep -o "^\s*[A-Za-z_][A-Za-z0-9_]* @" "$def" | grep -v absent_export | sed 's/ @/;/'; echo "local: *; };"; } > "$OBJ/$name.vers"
   # startup: the SDK's own edll.lib (first in objs) + usrt2_2.lib: _E32Dll, static constructors, the image's
   # exception descriptor (docs/research/clang-apps.md); startup.s + khr_dll_body are the clang build's
-  "$GCC-ld" --target1-abs --no-undefined -nostdlib -shared -Ttext 0x8000 -Tdata 0x400000 \
+  "$GCC-ld" --no-undefined -nostdlib -shared "${LD_LAYOUT[@]}" \
     --version-script "$OBJ/$name.vers" --entry _E32Dll -u _E32Dll -soname "$link" \
-    "${objs[@]}" "$SDK/release/armv5/urel/usrt2_2.lib" "${dsos[@]}" "$LIBGCC" -Map "$OBJ/$name.map" -o "$OBJ/$name.elf"
+    "${objs[@]}" "$USRT" "${dsos[@]}" "$LIBGCC" -Map "$OBJ/$name.map" -o "$OBJ/$name.elf"
   "$E2E" --elfinput="$OBJ/$name.elf" --output="$OUT/$name.dll" --targettype=DLL --linkas="$link" \
     --uid1=0x10000079 --uid2=0x1000008d --uid3=$uid --sid=$uid --vid=0x0 --capability="All-TCB" \
     --fpu=softvfp --definput="$def" --dso="$OUT/$name.dso" --dlldata \

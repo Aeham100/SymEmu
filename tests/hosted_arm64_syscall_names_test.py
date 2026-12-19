@@ -60,16 +60,28 @@ class SyscallNames(unittest.TestCase):
         finally:
             os.unlink(t.name)
 
-    def test_both_cpus_name_the_same_calls(self):
+    def test_variant_clock_buffers_follow_syscall_abi(self):
+        # x32 uses LP64 Linux syscalls. Two TInt32 fields corrupt the caller's stack.
+        for driver in ('hgl', 'hptr', 'hvariant', 'hmodem'):
+            with open(os.path.join(HOSTED, 'variant', driver + '.cpp')) as source:
+                text = source.read()
+            for arg in re.findall(r'hsys\(SYS_clock_gettime,[^,]+,\s*&(\w+)\)', text):
+                self.assertRegex(text, r'\bhtimespec\s+' + arg + r'\b', driver)
+
+    def test_all_cpus_name_the_same_calls(self):
         names = []
-        for cpu in ('arm', 'a64'):
+        for cpu in ('arm', 'a64', 'x64'):
             text = open(os.path.join(HOSTED, 'rt', cpu, 'hrt_cpu.h')).read()
             names.append(set(re.findall(r'\b(SYS_\w+)\s*=', text)))
         arm_only = {n for n in names[0] - names[1] if n.startswith('SYS_ARM_') or n in ('SYS_fork', 'SYS_open', 'SYS_mmap2')}
         self.assertEqual(names[0] - names[1] - arm_only, set(), 'named on ARM only')
+        self.assertEqual(names[1], names[2])
         for helper in ('hpread', 'hpwrite', 'hlseek', 'hftruncate', 'hfallocate', 'hexecve', 'htimeval', 'hiovec'):
-            for cpu in ('arm', 'a64'):
-                self.assertIn(helper, open(os.path.join(HOSTED, 'rt', cpu, 'hrt_cpu.h')).read(), (helper, cpu))
+            for cpu in ('arm', 'a64', 'x64'):
+                text = open(os.path.join(HOSTED, 'rt', cpu, 'hrt_cpu.h')).read()
+                if '#include "../hrt_lp64.h"' in text:
+                    text += open(os.path.join(HOSTED, 'rt', 'hrt_lp64.h')).read()
+                self.assertIn(helper, text, (helper, cpu))
 
 
 if __name__ == '__main__':

@@ -10,6 +10,11 @@ BASEPORT_CFG = os.path.join(ROOT, 'build', 'epocroot', 'sf', 'adapt', 'qemu', 'b
 
 
 class DeviceTest(unittest.TestCase):
+    def test_named_firmware_absent_from_local_store(self):
+        # A checkout can have only the 808 installed while enumerating all devices.
+        prof = {'firmware': {'store': 'SE-P1i/R6E30'}}
+        self.assertIsNone(D.firmware_key(prof, {'RM-807/113.010.1508': {}}))
+
     def test_p1i_memory_stick_starts_formatted(self):
         """2026-11-17: the SE P1i showed "Memory corrupt D:" on every fresh boot: its D: (Memory Stick) image was a blank
         file and SE's start-up does not format it. `format = "fat"` drives are made as an empty FAT volume."""

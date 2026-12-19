@@ -311,6 +311,16 @@ static int64_t nu_probe(uint64_t ctx, uint64_t a, uint64_t b, uint64_t cb, uint6
 {
 	(void)ctx;
 	if (!b) return -2;
+#ifdef __x86_64__
+	register uint64_t keep __asm__("r12") = a;
+	uint64_t res = 0;
+	for (uint64_t i = 0; i < b; ++i) {
+		__asm__ volatile("" : "+r"(keep));
+		if (i == b / 2 && cb)
+			res = ((nu_cb)cb)((uint32_t)cb_arg);
+	}
+	int ok = keep == a;
+#else
 	register uint64_t r19 __asm__("x19") = 0x1919191919191919ull ^ a;
 	register uint64_t r23 __asm__("x23") = 0x2323232323232323ull ^ a;
 	register uint64_t r28 __asm__("x28") = 0x2828282828282828ull ^ a;
@@ -328,6 +338,7 @@ static int64_t nu_probe(uint64_t ctx, uint64_t a, uint64_t b, uint64_t cb, uint6
 	__asm__ volatile("fmov %0, d8\n fmov %1, d15\n fmov d8, %2\n fmov d15, %3" : "=&r"(v8), "=&r"(v15) : "r"(s8), "r"(s15));
 	int ok = r19 == (0x1919191919191919ull ^ a) && r23 == (0x2323232323232323ull ^ a) &&
 	         r28 == (0x2828282828282828ull ^ a) && v8 == k8 && v15 == k15;
+#endif
 	return ok ? (int64_t)(a + b + res) : -1;
 }
 
@@ -335,7 +346,14 @@ static int64_t nu_probe(uint64_t ctx, uint64_t a, uint64_t b, uint64_t cb, uint6
 typedef struct { uint8_t ident[16]; uint16_t type, machine; uint32_t version, entry, phoff, shoff, flags;
                  uint16_t ehsize, phentsize, phnum, shentsize, shnum, shstrndx; } nu_ehdr32;
 typedef struct { uint32_t type, offset, vaddr, paddr, filesz, memsz, flags, align; } nu_phdr32;
-enum { NU_PT_LOAD = 1, NU_EM_AARCH64 = 183 };
+#ifdef __x86_64__
+#define NU_ELF_MACHINE 62
+#define NU_ELF_RELATIVE 8
+#else
+#define NU_ELF_MACHINE 183
+#define NU_ELF_RELATIVE 1027
+#endif
+enum { NU_PT_LOAD = 1, NU_MACHINE = NU_ELF_MACHINE };
 
 static int64_t nu_pread(int fd, void *b, uint64_t n, uint64_t off)
 {
@@ -354,7 +372,7 @@ static uint32_t nu_load(struct nu_lowmem *m, int fd, uint64_t base, uint32_t *lo
 	nu_ehdr32 eh;
 	if (nu_pread(fd, &eh, sizeof eh, base) < 0) nu_die("image: cannot read the ELF header at", base);
 	if (memcmp(eh.ident, "\177ELF", 4) || eh.ident[4] != 1 /* ELFCLASS32 */ || eh.ident[5] != 1 ||
-	    eh.machine != NU_EM_AARCH64 || eh.phentsize != sizeof(nu_phdr32) || eh.phnum > 16)
+	    eh.machine != NU_MACHINE || eh.phentsize != sizeof(nu_phdr32) || eh.phnum > 16)
 		nu_die("image: not an ELF32 AArch64 (ILP32) executable, machine", eh.machine);
 	nu_phdr32 ph[16];
 	if (nu_pread(fd, ph, eh.phnum * sizeof ph[0], base + eh.phoff) < 0) nu_die("image: program headers", eh.phoff);
@@ -631,7 +649,7 @@ __attribute__((noreturn)) void nu_main(uint64_t *sp)
 /* ---- self-relocation (called from _start before anything reads a pointer-valued global) ---- */
 typedef struct { int64_t tag; uint64_t val; } nu_dyn;
 typedef struct { uint64_t off, info; int64_t addend; } nu_rela;
-enum { NU_DT_NULL = 0, NU_DT_RELA = 7, NU_DT_RELASZ = 8, NU_DT_RELR = 36, NU_DT_RELRSZ = 35, NU_R_AARCH64_RELATIVE = 1027 };
+enum { NU_DT_NULL = 0, NU_DT_RELA = 7, NU_DT_RELASZ = 8, NU_DT_RELR = 36, NU_DT_RELRSZ = 35, NU_RELATIVE = NU_ELF_RELATIVE };
 
 void nu_relocate(uint64_t base, const nu_dyn *dyn)
 {
@@ -643,7 +661,7 @@ void nu_relocate(uint64_t base, const nu_dyn *dyn)
 		else if (dyn->tag == NU_DT_RELRSZ) relrsz = dyn->val;
 	}
 	for (const nu_rela *r = (const nu_rela *)(base + rela); relasz >= sizeof *r; r++, relasz -= sizeof *r) {
-		if ((uint32_t)r->info != NU_R_AARCH64_RELATIVE)
+		if ((uint32_t)r->info != NU_RELATIVE)
 			for (;;) nu_sys(NU_SYS_exit_group, 126, 0, 0, 0, 0, 0);	/* only relative relocations exist here */
 		*(uint64_t *)(base + r->off) = base + (uint64_t)r->addend;
 	}

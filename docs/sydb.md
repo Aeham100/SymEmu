@@ -270,6 +270,33 @@ sydb pause | resume
 
 ## Phone window
 
+For the phone window with buttons, use `tools/sydb/sydb.py phone NAME` or
+`INSTANCE=NAME scripts/run-gui.sh --backend qemu`. Without a backend argument,
+`scripts/run-gui.sh` keeps its original direct QEMU window and QEMU options.
+
+For the [hosted Nokia 808](../src/hosted/xlat/x64/README.md)
+on Linux AMD64, build its hybrid image first, then run either command.
+The AMD64 backend runs directly on the current Linux kernel. The
+`kn_efile` process contains the Symbian EKA2 kernel and ARM translator.
+`glserver` is a second userspace process. There is no guest Linux boot.
+
+```sh
+tools/sydb/sydb.py phone --backend amd64 --scale 1
+scripts/run-gui.sh --backend amd64
+```
+
+The window uses the same phone keys, keyboard, touch, Turn view, Shot, Pause and Reset.
+Turn view rotates the picture and touch coordinates only. Closing the window stops the
+kernel and GL server. The native backend has no sydb daemon, agent, audio or QMP.
+Controls requiring those services are disabled. Use `--gl soft` for Mesa software rendering.
+
+An unnamed native phone uses the prepared drives under `build/hosted/x64/`.
+`sydb phone NAME --backend amd64` uses a named 808 instance's own `amd64/` directory
+with separate C: and E: images. Both persist writes and keep QEMU drives untouched.
+Belle formats new drives on first boot, which can take several minutes and 8 GiB of
+disk space. The same directory holds `phone.log` and `glserver.log`.
+The commands below describe the default QEMU backend.
+
 `sydb phone NAME [--fresh] [--scale S] [--keep]` boots instance NAME (`SYBORG_DEVICE=ID sydb phone`:
 the device's primary instance; `--fresh` = empty drives, a factory-fresh phone) and opens its window
 in one command; the session ends when the window closes, and also when

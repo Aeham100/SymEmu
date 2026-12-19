@@ -255,9 +255,11 @@ static int ask(int c, uint64_t arg)
 	return wait_done(d);
 }
 
+#ifndef __x86_64__
 static uint32_t a64_movz_w0(uint32_t imm) { return 0x52800000u | (imm & 0xffffu) << 5; }
 static uint32_t a64_b(int64_t off) { return 0x14000000u | ((uint32_t)(off >> 2) & 0x03ffffffu); }
 #define A64_RET 0xd65f03c0u
+#endif
 
 static int store_roundtrip(const char *store, const uint32_t *out, uint32_t n, uint32_t *in, const char **where)
 {
@@ -326,9 +328,13 @@ int nu_probe_runtime(const char *store, uint32_t fault_addr)
 		int sr = sigact(SIGSEGV_, on_segv, SA_ONSTACK_);
 		uint32_t v = 1;
 		if (!ar && !sr) {
+#ifdef __x86_64__
+			uint32_t x = *(volatile uint32_t *)(uintptr_t)fault_addr;
+#else
 			register uint64_t p __asm__("x1") = fault_addr;
 			register uint32_t x __asm__("w0");
 			__asm__ volatile("ldr %w0, [%1]" : "=r"(x) : "r"(p) : "memory");
+#endif
 			v = x;
 		}
 		sigact(SIGSEGV_, 0, 0);
@@ -368,17 +374,26 @@ int nu_probe_runtime(const char *store, uint32_t fault_addr)
 			goto out;
 		}
 		uint32_t *A = (uint32_t *)code_mem, *B = (uint32_t *)(code_mem + 0x1000), *S = (uint32_t *)(code_mem + 0x8000);
+#ifdef __x86_64__
+		A[0] = 0x001234b8; A[1] = 0xc300; /* mov eax,0x1234; ret */
+#else
 		A[0] = a64_movz_w0(0x1234);
 		A[1] = A64_RET;
 		xb_a64_flush_icache(A, 8);
+#endif
 		uint64_t r1 = ((uint64_t (*)(void))(uintptr_t)A)();
 		if ((uint32_t)r1 != 0x1234) { code = fail(6, "jit-run", NU_CHECK_JIT, "got", (int64_t)r1); goto unmap; }
 		line(6, "jit-run", "ok");
 		/* a "unit": one record of one branch to a shared stub, stored, loaded at another place and relocated */
+#ifdef __x86_64__
+		S[0] = 0x005678b8; S[1] = 0xc300;
+		uint32_t rec[2] = { 0xe9, 0x8000 }, back[2] = { 0, 0 };
+#else
 		S[0] = a64_movz_w0(0x5678);
 		S[1] = A64_RET;
 		xb_a64_flush_icache(S, 8);
 		uint32_t rec[2] = { a64_b(0), 0x8000 }, back[2] = { 0, 0 };	/* the branch, its target's offset in the cache */
+#endif
 		const char *where = "";
 		int sr = store_roundtrip(store, rec, 2, back, &where);
 		if (sr || back[0] != rec[0] || back[1] != rec[1]) {
@@ -388,11 +403,19 @@ int nu_probe_runtime(const char *store, uint32_t fault_addr)
 		nu_pl_begin(&l, 6, "unit-store", "ok");
 		nu_pl_str(&l, "via", where);
 		nu_pl_end(&l);
+#ifdef __x86_64__
+		/* Two rel32 jumps. Only the worker executes them, after publication. */
+		B[0] = back[0] | ((back[1] - 0x1000 - 5) << 8);
+		B[1] = 0;
+		A[0] = 0xe9 | ((0x1000 - 5) << 8);
+		A[1] = 0;
+#else
 		B[0] = a64_b((int64_t)(code_mem + back[1]) - (int64_t)(uintptr_t)B);	/* relocated */
 		xb_a64_flush_icache(B, 4);
 		/* chain A to B with one aligned store, as the translator links an exit */
 		__atomic_store_n(&A[1], a64_b((int64_t)(uintptr_t)B - (int64_t)(uintptr_t)&A[1]), __ATOMIC_RELEASE);
 		xb_a64_flush_icache(&A[1], 4);
+#endif
 		int ar = ask(1, (uint64_t)(uintptr_t)A);
 		if (ar || (uint32_t)WRes != 0x5678) { code = fail(6, "jit-chain", NU_CHECK_JIT, "got", ar ? -1 : (int64_t)WRes); goto unmap; }
 		line(6, "jit-chain", "ok");

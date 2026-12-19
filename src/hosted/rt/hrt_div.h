@@ -8,9 +8,13 @@ typedef struct { uint64_t q, r; } hu64qr;
 static inline hu64qr udivmod64(uint64_t n, uint64_t d) {
 	hu64qr x = { 0, 0 };
 	if (!d) return x;
+#ifdef __x86_64__
+	x.q = n / d; x.r = n % d;
+#else
 	for (int i = 63; i >= 0; i--) {
 		x.r = (x.r << 1) | ((n >> i) & 1);
 		if (x.r >= d) { x.r -= d; x.q |= 1ull << i; }
 	}
+#endif
 	return x;
 }

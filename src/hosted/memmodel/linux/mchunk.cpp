@@ -19,7 +19,6 @@
 
 #include "memmodel.h"
 #include "lxwin32.h"
-void HostedGuestMemChanged(TLinAddr aBase, TUint aSize);	// guest/guest.cpp: the translator drops what it made there
 DWin32Chunk::~DWin32Chunk()
 	{
 	__KTRACE_OPT(KTHREAD,Kern::Printf("DWin32Chunk destruct %O",this));
@@ -568,6 +567,15 @@ TInt DWin32Chunk::PhysicalAddress(TInt aOffset, TInt aSize, TLinAddr& aKernelAdd
 	return KErrNone;
 	}
 
+static void UnmapPhysical(TUint8* aBase, TInt aSize)
+	{
+	if (aSize && !VirtualMapPhysical(aBase, aSize, PROT_NONE, -1, 0))
+		{
+		Kern::Printf("HOSTED: cannot restore physical chunk reservation %08x+%x", aBase, aSize);
+		hexit(70);
+		}
+	}
+
 // hosted: physical RAM (contiguous from aPhys, or the page list) mapped at the chunk's address from the board
 // RAM's memory file (hboard.cpp HostedPhysicalRamFd): the driver, the kernel and user code see the same pages
 TInt DWin32Chunk::DoCommitPhysical(TInt aOffset, TInt aSize, TPhysAddr aPhys, const TUint32* aPageList)
@@ -582,13 +590,15 @@ TInt DWin32Chunk::DoCommitPhysical(TInt aOffset, TInt aSize, TPhysAddr aPhys, co
 		if (fd < 0)
 			{
 			Kern::Printf("HOSTED: chunk %O physical commit %08x+%x: not board RAM", this, phys, n);
+			UnmapPhysical(iBase + aOffset, done);
 			return KErrNotSupported;
 			}
-		HostedGuestMemChanged((TLinAddr)iBase + aOffset + done, n);
-		TAny* m = hmmap(iBase + aOffset + done, n, (TLinAddr)iBase < 0x80000000u ? KUserDataProt : PROT_READ | PROT_WRITE,
-		                MAP_SHARED | MAP_FIXED, fd, off);
-		if ((TUint8*)m != iBase + aOffset + done)
+		TInt prot = (TLinAddr)iBase < 0x80000000u ? KUserDataProt : PROT_READ | PROT_WRITE;
+		if (!VirtualMapPhysical(iBase + aOffset + done, n, prot, fd, off))
+			{
+			UnmapPhysical(iBase + aOffset, done);
 			return KErrNoMemory;
+			}
 		done += n;
 		}
 	if (!aPageList)
@@ -639,8 +649,7 @@ void DWin32Chunk::DoDecommit(TInt anOffset, TInt aSize)
 	if (iAttributes & EMemoryNotOwned)
 		{
 		// hosted: physical pages: unmapped again, nothing returns to the free memory (the driver owns them)
-		HostedGuestMemChanged((TLinAddr)iBase + anOffset, aSize);
-		hmmap(iBase + anOffset, aSize, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
+		UnmapPhysical(iBase + anOffset, aSize);
 		iSize -= Min(aSize, iSize);
 		return;
 		}

@@ -208,7 +208,14 @@ void HostedWsdWinDropped(DWin32Process* aProcess)
 // is aSeg's data at its address aProcess's (IPC and tests)? The window's DLLs: the window shows aProcess's file
 TBool HostedWsdLive(DWin32CodeSeg* aSeg, DWin32Process* aProcess)
 	{
-	return aSeg->iWsdMap ? WsdWinLive == aProcess && aProcess->iWsdFd >= 0 : aSeg->iLiveProcess == aProcess;
+	if (!aSeg->iWsdMap)
+		return aSeg->iLiveProcess == aProcess;
+	if (WsdWinLive != aProcess || aProcess->iWsdFd < 0)
+		return EFalse;
+	// The window spans all DLLs, including holes for DLLs this process never loaded.
+	SProcessDllDataBlock key;
+	key.iCodeSeg = aSeg;
+	return aProcess->iDllData.FindInUnsignedKeyOrder(key) >= 0;
 	}
 
 void MM::DoProcessSwitch(TAny* aAddressSpace)

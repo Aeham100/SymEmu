@@ -351,7 +351,7 @@ def firmware_key(prof, entries=None):
     import fnmatch
     entries = store_entries() if entries is None else entries
     fid = firmware_id(prof, entries)
-    if not fid:
+    if not fid or fid not in entries:
         return None
     ids = {}
     for f in entries[fid].get('files', []):
@@ -823,7 +823,7 @@ def recovered_autobuild(prof, r, variant, blob, addr_file):
         raise DeviceError('recovered %s: build failed:\n%s%s' % (r['module'], p.stdout[-2000:], p.stderr[-2000:]))
 
 
-def build(prof, variant=None, kernel=False, standins=True, out=None, trace=None, force=False):
+def build(prof, variant=None, kernel=False, standins=True, out=None, trace=None, force=False, hosted_kernel=None):
     """the ROM pipeline of scripts/hybrid-boot.sh, every argument from the profile"""
     ps = paths(prof)
     # the firmware must be the one the profile (its code patches, its addresses) was made for;
@@ -840,12 +840,14 @@ def build(prof, variant=None, kernel=False, standins=True, out=None, trace=None,
     pers = get(prof, 'platform.personality')
     # exec numbering tables of every personality, compiled into the kernel, which picks one at boot
     # from the ROM header (personalities/registry.toml; docs/devices.md section 4.3)
-    _run(['python3', '-I', 'tools/personality/gen_exec_map.py', k + '/kernel/execs.txt', k + '/kernel/execpers_map.h']
-         + ['%s=personalities/%s/exec.map' % (p, p) for p in sorted(os.listdir(os.path.join(ROOT, 'personalities')))
-            if os.path.isfile(os.path.join(ROOT, 'personalities', p, 'exec.map'))])
+    if not hosted_kernel:  # htest_x64 generates the table for its own kernel build
+        _run(['python3', '-I', 'tools/personality/gen_exec_map.py', k + '/kernel/execs.txt', k + '/kernel/execpers_map.h']
+             + ['%s=personalities/%s/exec.map' % (p, p) for p in sorted(os.listdir(os.path.join(ROOT, 'personalities')))
+                if os.path.isfile(os.path.join(ROOT, 'personalities', p, 'exec.map'))])
     bp = get(prof, 'kernel.baseport', 'syborg')	# syborg (multiple model) or a tools/baseport_variant.py one
     os.environ['SYBORG_BASEPORT'] = bp
-    write_kabi_mmh(prof, kernel)			# the personality's kernel driver ABI for this baseport's build
+    if not hosted_kernel:
+        write_kabi_mmh(prof, kernel)			# the personality's kernel driver ABI for this baseport's build
     if kernel:
         _run(['scripts/build-syborg.sh', get(prof, 'kernel.variant', 'udeb')], os.path.join(logs, 'device-syborg-build.txt'))
     var = get(prof, 'rom.variants.%s' % variant) if variant else None
@@ -876,8 +878,8 @@ def build(prof, variant=None, kernel=False, standins=True, out=None, trace=None,
         pfiles.append(dst)
     vr = get(prof, 'kernel.variant', 'udeb')
     cmd = ['python3', '-I', 'tools/romcompose.py',
-           '--ours', os.path.join(ps['dir'], kside),
-           '--n95', ps['core_flat'], '-o', img, '--manifest', ps['manifest'],
+           '--ours', hosted_kernel or os.path.join(ps['dir'], kside),
+           '--n95', ps['core_flat'], '-o', img, '--manifest', img + '.manifest' if hosted_kernel else ps['manifest'],
            '--trace', trace or hex(get(prof, 'kernel.trace_mask', 0x80000000))]
     cmd += ['--flash-mb', str(get(prof, 'board.flash.size_mb', 128))]
     if pers:
@@ -940,6 +942,8 @@ def build(prof, variant=None, kernel=False, standins=True, out=None, trace=None,
         addr = open(os.path.join(ps['dir'], 'gcebe', 'gcebe.addr')).read().strip()
         cmd += ['--patches', device_file(prof, get(prof, 'composition.patches')), '--blob', '%s=%s' % (addr, gb)]
     _run(cmd, os.path.join(logs, 'device-compose.txt'))
+    if hosted_kernel:
+        return img
     disp = get(prof, 'board.display', {})
     _run(['python3', '-I', 'tools/dtb_set.py', 'external/oss.FCL.sf.adapt.Qemu/baseport/syborg/syborg.dtb', ps['dtb'],
           'framebuffer:width=%d' % disp.get('width', 240), 'framebuffer:height=%d' % disp.get('height', 320)],

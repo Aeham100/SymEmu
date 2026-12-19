@@ -56,10 +56,12 @@ static TThunk ModuleEntryThunk(TInt aModule)
 void HostedSegRights(TLinAddr aBase, TUint32 aSize, TBool aCode, TInt aDelta);
 void DWin32CodeSeg::SetGuestRights()
 	{
-	if (iRam && iRamCodeRun && !(iGuestRights & 1))
+	if (iRam && iRamCodeRun && !(iGuestRights & 5))
 		{
-		HostedSegRights(iRamCodeRun, iRamMapSize, ETrue, 1);
-		iGuestRights |= 1;
+		// F32 copies and relocates the image here before Loaded seals it.
+		// A translated ExecuteInSupervisorMode copy checks these rights too.
+		HostedSegRights(iRamCodeRun, iRamMapSize, EFalse, 1);
+		iGuestRights |= 4;
 		}
 	if (iDataDest && (iRealDataSize + iRealBssSize) && !(iGuestRights & 2))
 		{
@@ -75,6 +77,8 @@ DWin32CodeSeg::~DWin32CodeSeg()
 	__KTRACE_OPT(KDLL,Kern::Printf("DWin32CodeSeg::Destruct %C", this));
 	if (iGuestRights & 1)
 		HostedSegRights(iRamCodeRun, iRamMapSize, ETrue, -1);
+	if (iGuestRights & 4)
+		HostedSegRights(iRamCodeRun, iRamMapSize, EFalse, -1);
 	if (iGuestRights & 2)
 		HostedSegRights(iDataDest, iRealDataSize + iRealBssSize, EFalse, -1);
 	iGuestRights = 0;
@@ -508,6 +512,12 @@ TInt DWin32CodeSeg::Loaded(TCodeSegCreateInfo& aInfo)
 		HostedCodeIdentityAdd(iRamCodeRun, iRamCodeSize, iDataDest, iRealDataSize + iRealBssSize, key, n);
 		// the engine learns of the new code (native: an I-cache flush; the translator: drops what it had there)
 		extern void HostedGuestCodeLoaded(TLinAddr aBase, TUint aSize);
+		if (iGuestRights & 4)
+			{
+			HostedSegRights(iRamCodeRun, iRamMapSize, ETrue, 1);
+			HostedSegRights(iRamCodeRun, iRamMapSize, EFalse, -1);
+			iGuestRights = (iGuestRights & ~4) | 1;
+			}
 		HostedGuestCodeLoaded(iRamCodeRun, iRamMapSize);
 		hprotect(iRamCodeRun, (iRamMapSize + 0xfff) & ~0xfffu, PROT_READ | PROT_EXEC);
 		// the SYBCODE line (where each RAM-loaded image lives: tools/syb_sym.py, catch dumps) comes from the generic

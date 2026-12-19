@@ -25,6 +25,8 @@ LPVOID VirtualAlloc(LPVOID aAddr, SIZE_T aSize, DWORD aType, DWORD aProtect);
 TBool VirtualFree(LPVOID aAddr, SIZE_T aSize, DWORD aType);
 // hosted: reserve aSize bytes in the user window [KUserWindowLo, KUserWindowHi): chunks user code sees
 LPVOID VirtualReserveUser(SIZE_T aSize, DWORD aProtect);
+// Replace reserved chunk pages with board RAM, or restore the reservation for fd -1.
+TBool VirtualMapPhysical(LPVOID aAddr, SIZE_T aSize, TInt aProt, TInt aFd, TUint32 aOffset);
 // (shared chunks: global ones, shared buffers; process-local chunks have their own window below, mlocal.cpp)
 const TUint32 KUserWindowLo = 0x40000000u, KUserWindowHi = 0x70000000u;
 SIZE_T VirtualQuery(LPVOID aAddr, MEMORY_BASIC_INFORMATION* aInfo, SIZE_T aLength);

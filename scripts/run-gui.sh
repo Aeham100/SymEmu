@@ -14,6 +14,10 @@
 # Controls: docs/devices/nokia-n95-8gb-rm320/n95-controls.md (F5 left softkey / OK, F6 centre, F7 right softkey, arrows).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# An explicit backend selects the sydb phone window. Preserve direct QEMU arguments otherwise.
+if [[ ${1:-} == --backend && ( ${2:-} == qemu || ${2:-} == amd64 || ${2:-} == x64 ) ]]; then
+  exec python3 "$ROOT/tools/sydb/sydb.py" phone ${INSTANCE:+"$INSTANCE"} "$@"
+fi
 INST="${INSTANCE:-$(python3 -I "$ROOT/tools/instance.py" primary)}"
 IDIR="$(python3 -I "$ROOT/tools/instance.py" get "$INST" dir)"
 SYBORG_DEVICE="$(python3 -I "$ROOT/tools/instance.py" get "$INST" device)"

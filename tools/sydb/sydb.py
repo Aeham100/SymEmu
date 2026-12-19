@@ -5,6 +5,7 @@ Which phone: --instance NAME (a device instance, tools/instance.py: build/instan
 (any session directory; an instance's directory is one), else the primary instance of $SYBORG_DEVICE
 (default: models/registry.toml `default`), made at its first start (build/instances/<device id>).
 
+  sydb phone [NAME] --backend amd64   hosted 808 in the same window (default backend is qemu)
   sydb phone [NAME] [--fresh] [--scale 2]   emulator window of instance NAME: screen, phone keys (long
                                      presses), reset/pause/screenshot/snapshot, slider; starts the
                                      session if none runs and ends it when the window closes
@@ -794,6 +795,8 @@ def main():
         return
     if cmd == 'phone':                 # emulator window: screen + phone keys + machine controls
         ap = argparse.ArgumentParser(prog='sydb phone')
+        ap.add_argument('--backend', choices=['qemu', 'amd64', 'x64'], default='qemu',
+                        help='QEMU (default) or native AMD64 hosted Nokia 808')
         ap.add_argument('--scale', type=float, help="screen scale (default: the instance's settings.scale, else 1)")
         ap.add_argument('--audio', help="sound of a session it starts: host (speakers), wav, or a QEMU audiodev driver "
                         "(default: the instance's settings.audio, else host)")
@@ -807,6 +810,28 @@ def main():
         ap.add_argument('--modem', choices=['table', 'real'], help="modem of a session it starts: table (reply tables) or "
                         "real (the phone's own modem firmware; N95); default: the instance's settings.modem, else table")
         x = ap.parse_args(rest)
+        from importlib.util import find_spec
+        if find_spec('PyQt6') is None:
+            sys.path.append(os.path.join(ROOT, 'build/hosted/x64/qt/usr/lib/python3/dist-packages'))
+        if find_spec('PyQt6') is None:
+            ap.error('install python3-pyqt6 for the phone window')
+        if x.backend != 'qemu':
+            unsupported = [k for k in ('install', 'keep', 'restart', 'fresh', 'no_uda', 'rom', 'audio')
+                           if getattr(x, k)]
+            if x.modem == 'real':
+                unsupported.append('modem')
+            if unsupported:
+                ap.error('requires QEMU: ' + ', '.join('--' + k.replace('_', '-') for k in unsupported))
+            if x.scale is not None and not 0 < x.scale <= 16:
+                ap.error('--scale must be positive and at most 16')
+            # A bare native launch uses the prepared 808, independent of QEMU's default phone.
+            named = '--session' in sys.argv or '--instance' in sys.argv
+            if (named or os.getenv('SYBORG_DEVICE')) and DEVICE_ID != 'nokia-808-rm807':
+                ap.error('AMD64 currently supports only nokia-808-rm807')
+            if x.gl == 'soft':
+                os.environ['LIBGL_ALWAYS_SOFTWARE'] = '1'
+            import amd64
+            sys.exit(amd64.run(sdir if named else None, x.scale or (setting('scale', 1.0) if named else 1.0)))
         x.modem = x.modem or setting('modem', 'table')
         x.audio = x.audio or setting('audio', 'host')
         x.gl = x.gl or setting('gl', 'host')

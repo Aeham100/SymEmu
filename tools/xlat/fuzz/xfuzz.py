@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""xfuzz: differential fuzzing of the hosted-arm64 translator (src/hosted/xlat). Original work for qembian.
+"""xfuzz: differential fuzzing of the hosted translator (src/hosted/xlat). Original work for qembian.
 
-Every generated case runs through several implementations of the same ARM semantics, and they must agree:
+--backend amd64 runs the Python insn/block generators with the native Linux AMD64 emitter and the PC
+IR evaluator. Both runners share the ARM decoder and lifter.
+
+With the default a64 backend every generated case runs through several implementations of the same ARM semantics, and they must agree:
   oracle   real ARM execution: xt_oracle under qemu-arm -cpu arm1176 (the 808's CPU)
   eval     decode -> lift -> the IR evaluator, built for the PC (xt_eval) and for arm64 (inside xj_harness)
   jit      decode -> lift -> the arm64 back end -> run (xj_harness under qemu-aarch64), with a random option set
@@ -49,6 +52,7 @@ import glob
 import hashlib
 import json
 import os
+import platform
 import random
 import shutil
 import signal
@@ -63,6 +67,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'xlat'))
 
 import gen_decoder as gd  # noqa: E402
+import xlat_x64_emit_test as x64  # noqa: E402
 import xlat_insn_test as xt  # noqa: E402
 import xlat_a64_emit_test as xj  # noqa: E402
 import xlat_rt_test as rt  # noqa: E402
@@ -114,16 +119,23 @@ def parse_time(s):
 
 # ------------------------------------------------------------------ tools (built once per run, shared by workers)
 
-def build_tools(bindir):
-    """the PC evaluator, the ARM oracle, the decoder dump and the arm64 harness, copied into bindir"""
+def build_tools(bindir, backend='a64'):
+    """Save a self-contained set of runners for workers and replay."""
     os.makedirs(bindir, exist_ok=True)
     out = {}
-    for name, fn in (('eval', xt.eval_exe), ('oracle', xt.oracle_exe), ('dump', xt.dump_exe), ('xj', xj.harness),
-                     ('xr', rt.harness)):
+    runners = [('eval', xt.eval_exe), ('dump', xt.dump_exe)]
+    if backend == 'amd64':
+        if platform.system() != 'Linux' or platform.machine() != 'x86_64':
+            raise SystemExit('amd64 needs a Linux x86_64 host')
+        out['amd64'] = os.path.join(bindir, 'amd64')
+        x64.build_amd64(out['amd64'])
+    else:
+        runners.extend([('oracle', xt.oracle_exe), ('xj', xj.harness), ('xr', rt.harness)])
+        out['xfz'] = build_xfz(bindir)
+    for name, fn in runners:
         dst = os.path.join(bindir, name)
         shutil.copy2(fn(), dst)
         out[name] = dst
-    out['xfz'] = build_xfz(bindir)
     return out
 
 
@@ -158,9 +170,11 @@ def write_pools(path, pools):
 
 def use_tools(tools):
     xt._state['eval'] = tools['eval']
-    xt._state['oracle'] = tools['oracle']
+    xt._state['amd64'] = tools.get('amd64')
     xt._state['dump'] = tools['dump']
-    xj._state['exe'] = tools['xj']
+    if 'xj' in tools:
+        xt._state['oracle'] = tools['oracle']
+        xj._state['exe'] = tools['xj']
     if 'xr' in tools:
         rt._state['exe'] = tools['xr']
 
@@ -204,14 +218,15 @@ TIMEOUT = 120           # a batch of 200 cases takes well under a second; a tran
 ORACLE_TIMEOUT = 60     # qemu-arm running a case that hangs it (its environment, not the translator): counted, skipped
 
 
-def run_eval_pc(cases):
+def run_eval_pc(cases, runner='eval'):
+    who = 'jit' if runner == 'amd64' else 'eval'
     raw = b''.join(c.pack() for c in cases)
     try:
-        p = run_child([xt._state['eval']], input=raw, capture_output=True, timeout=TIMEOUT)
+        p = run_child([xt._state[runner]], input=raw, capture_output=True, timeout=TIMEOUT)
     except subprocess.TimeoutExpired:
-        raise RunError('eval', 'timeout', '')
+        raise RunError(who, 'timeout', '')
     if p.returncode != 0 or len(p.stdout) != len(cases) * xt.RES.size:
-        raise RunError('eval', p.returncode, err_text(p.stderr))
+        raise RunError(who, p.returncode, err_text(p.stderr))
     return [xt.RES.unpack_from(p.stdout, i * xt.RES.size) for i in range(len(cases))]
 
 
@@ -235,7 +250,9 @@ def run_oracle(cases):
 
 
 def run_jit(cases, opts, bump):
-    """[(eval res, jit res, eval extra, jit extra)] from xj_harness"""
+    """[(eval res, jit res, eval extra, jit extra)] from the selected backend"""
+    if xt._state.get('amd64'):
+        return [(e, j, None, None) for e, j in zip(run_eval_pc(cases), run_eval_pc(cases, 'amd64'))]
     raw = b''.join(c.pack() for c in cases)
     env = dict(os.environ, XJ_OPTS='%x' % opts)
     env.pop('XJ_EPOCH_BUMP', None)
@@ -294,6 +311,11 @@ def jit_diffs(r, case=None):
     lifted the data's old words before an STM/STRD over them, the evaluator's next block read the new ones
     (jit-751c80d7f3ea, jit-79a78ff6e24d, night2) [inferred: a write below the compared 1 KiB is not seen]"""
     ev, jt, xe, xjx = r
+    if xe is None:  # AMD64 uses the evaluator's block loop and limits. Compare even RUNAWAY.
+        if ev == jt:
+            return []
+        return strict_res(ev, jt) or [(name, ev[i], jt[i]) for i, name in ((0, 'magic'), (23, 'pad'))
+                                      if ev[i] != jt[i]]
     if runaway(ev, jt):
         return None
     de, dj = xt.res_dict(ev), xt.res_dict(jt)
@@ -1054,20 +1076,22 @@ def check_items(items, opts, bump, want_oracle=True):
     found = []
     stats = collections.Counter()
     jr = run_jit(cases, opts, bump)
-    ep = run_eval_pc(cases)
+    ep = None if xt._state.get('amd64') else run_eval_pc(cases)
     for i, r in enumerate(jr):
         df = jit_diffs(r, cases[i])
         if df is None:
             stats['jit_runaway'] += 1
         elif df:
             found.append(('jit', i, df, None))
+        if ep is None:
+            continue
         sd = strict_res(ep[i], r[0])
         if sd and host_mapping_diff(ep[i], r[0]):
             stats['evalhost_excused'] += 1
         elif sd:
             found.append(('evalhost', i, sd, None))
     stats['jit_compared'] += len(cases)
-    if want_oracle:
+    if want_oracle and ep is not None:
         idx = [i for i, it in enumerate(items) if it.oracle]
         if idx:
             nat = run_oracle([cases[i] for i in idx])
@@ -1309,7 +1333,7 @@ def worker_main(args):
         t_b = time.time()
         rnd = random.Random(seed)
         mode = rnd.choices(names, weights)[0]
-        opts = rnd.choice(OPTS_SETS)
+        opts = 0 if tools.get('amd64') else rnd.choice(OPTS_SETS)
         bump = (opts & 0x800) != 0 and rnd.random() < 0.5
         items = []
         try:
@@ -1629,16 +1653,24 @@ def run_main(args):
         if k not in MODES:
             raise SystemExit('unknown mode %r (have %s)' % (k, ', '.join(sorted(MODES))))
         modes[k] = float(v or 1)
+    if args.backend == 'amd64' and set(modes) - {'insn', 'block'}:
+        raise SystemExit('amd64 supports insn and block modes only')
+    if args.backend == 'amd64' and not os.path.exists(xt.census_path()):
+        raise SystemExit('missing encoding census: ' + xt.census_path())
+    previous = os.path.join(out, 'run.json')
+    if os.path.exists(previous) and json.load(open(previous)).get('backend', 'a64') != args.backend:
+        raise SystemExit('use a separate output directory per backend')
     cap = parse_size(args.max_out)
     limit = parse_time(args.time)
     say('building the runners')
-    tools = build_tools(os.path.join(out, 'bin'))
+    tools = build_tools(os.path.join(out, 'bin'), args.backend)
     with open(os.path.join(out, 'tools.json'), 'w') as fh:
         json.dump(tools, fh)
-    write_pools(os.path.join(out, 'pools.bin'), Pools())
+    if 'xfz' in tools:
+        write_pools(os.path.join(out, 'pools.bin'), Pools())
     seed = args.seed if args.seed is not None else random.SystemRandom().getrandbits(31)
     with open(os.path.join(out, 'run.json'), 'w') as fh:
-        json.dump({'seed': seed, 'modes': modes, 'jobs': args.jobs, 'max_out': cap, 'time': limit,
+        json.dump({'backend': args.backend, 'seed': seed, 'modes': modes, 'jobs': args.jobs, 'max_out': cap, 'time': limit,
                    'gen_version': GEN_VERSION, 'batch': args.batch, 'keep': args.keep,
                    'git': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True,
                                          text=True).stdout.strip()}, fh)
@@ -1713,8 +1745,10 @@ def replay_main(args):
                                                   rec['code'], rec['code_addr']))
     try:
         jr = run_jit([case], opts, bump)[0]
-        ep = run_eval_pc([case])[0]
         print('jit vs eval:', jit_diffs(jr, case))
+        if xt._state.get('amd64'):
+            return 0
+        ep = run_eval_pc([case])[0]
         print('eval pc vs arm64:', strict_res(ep, jr[0]))
         if rec['pair'] == 'oracle' or rec['pair'] == 'crash-oracle':
             n = run_oracle([case])[0]
@@ -1738,7 +1772,9 @@ def decode_code(isa, code, addr):
 def recheck_main(args):
     """every signature's first example run again on tools built from the current sources (fixes applied): which
     still fail, which are fixed"""
-    use_tools(build_tools(os.path.join(args.dir, 'bin-recheck')))
+    meta = os.path.join(args.dir, 'run.json')
+    backend = json.load(open(meta)).get('backend', 'a64') if os.path.exists(meta) else 'a64'
+    use_tools(build_tools(os.path.join(args.dir, 'bin-recheck'), backend))
     still, fixed, errs, other, qemu = [], [], [], [], []
     for sig in sorted(os.listdir(os.path.join(args.dir, 'findings'))):
         fs = sorted(glob.glob(os.path.join(args.dir, 'findings', sig, '*.json')))
@@ -1800,6 +1836,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
     r = sub.add_parser('run')
+    r.add_argument('--backend', choices=('a64', 'amd64'), default='a64')
     r.add_argument('--out', default=os.path.join(ROOT, 'build', 'fuzz', time.strftime('xfuzz-%Y%m%d-%H%M%S')))
     r.add_argument('-j', '--jobs', type=int, default=os.cpu_count() or 4)
     r.add_argument('--max-out', default='10G', help='stop when findings and errors reach this size (default 10G)')

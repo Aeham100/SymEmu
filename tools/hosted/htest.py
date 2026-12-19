@@ -436,16 +436,20 @@ def build_a64():
     return init, tests
 
 
-def kernel_layer(bout, rt, nk, hdrs, link):
+def kernel_layer(bout, rt, nk, hdrs, link, x64_cc=None, selected=None):
     """the kernel layer (generic EPL kernel sources + our memory model, kernel platform, test variant, built-in
     kernel modules) and the kn_* tests, for the CPU of KCPU: arm (clang, ARM32) or a64 (GCC 14 ILP32, hosted-arm64
     P3a). link(o, name, objs) links one kn_* test and returns its executable."""
-    a64 = KCPU == 'a64'
-    cc = CC_A64_KERNEL if a64 else CC32
-    kfl = kernel_flags_a64() if a64 else kernel_flags()
-    emul = 'aarch64linux32' if a64 else 'armelf_linux_eabi'
-    ld = tool('aarch64-suse-linux-ld', 'aarch64-linux-gnu-ld', 'ld.lld')
-    objcopy = tool('aarch64-suse-linux-objcopy', 'aarch64-linux-gnu-objcopy', 'llvm-objcopy')
+    ilp32 = KCPU in ('a64', 'x64')
+    kfl = kernel_flags_a64() if ilp32 else kernel_flags()
+    if KCPU == 'x64':
+        cc, emul, ld, objcopy, nmtool = x64_cc, 'elf32_x86_64', 'ld', 'objcopy', 'nm'
+    else:
+        cc = CC_A64_KERNEL if ilp32 else CC32
+        emul = 'aarch64linux32' if ilp32 else 'armelf_linux_eabi'
+        ld = tool('aarch64-suse-linux-ld', 'aarch64-linux-gnu-ld', 'ld.lld')
+        objcopy = tool('aarch64-suse-linux-objcopy', 'aarch64-linux-gnu-objcopy', 'llvm-objcopy')
+        nmtool = tool('aarch64-suse-linux-nm', 'aarch64-linux-gnu-nm', 'llvm-nm')
     # the kernel layer: generic sources + our memory model, kernel platform and test variant
     kern = []
     kflags = ['-I', os.path.join(SRC, 'kernel/linux'), '-I', os.path.join(SRC, 'memmodel/linux'),
@@ -458,7 +462,7 @@ def kernel_layer(bout, rt, nk, hdrs, link):
         # array_eabi: the ARM EABI's __cxa_vec_*/__aeabi_vec_* helpers; GCC for arm64 emits array new/delete inline and
         # never calls them [inferred: no reference in the a64 objects], and its operator new[] address does not compile
         # with GCC's ILP32 size_t (unsigned long) - hosted-arm64 hacks.md P3a
-        ksrcs = [os.path.join(EKA, n + '.cpp') for n in KERNEL_GENERIC if not (a64 and n == 'kernel/array_eabi')] + \
+        ksrcs = [os.path.join(EKA, n + '.cpp') for n in KERNEL_GENERIC if not (ilp32 and n == 'kernel/array_eabi')] + \
             sorted(glob.glob(os.path.join(SRC, 'memmodel/linux/*.cpp'))) + \
             sorted(glob.glob(os.path.join(SRC, 'kernel/linux/*.cpp'))) + \
             sorted(glob.glob(os.path.join(SRC, 'kernel/linux', KCPU, '*.cpp'))) + \
@@ -562,7 +566,6 @@ def kernel_layer(bout, rt, nk, hdrs, link):
         # driver) keep their own classes and data. Weak (inline/template) definitions stay shared.
         # A module's "exports" are the symbols other modules or the kernel use (media drivers import
         # ELOCD's LocDrv/DMediaDriver, as their DLLs do on the phone).
-        nmtool = tool('aarch64-suse-linux-nm', 'aarch64-linux-gnu-nm', 'llvm-nm')
         def undefined(objs):
             out = subprocess.run([nmtool, '-u'] + objs, capture_output=True, text=True, check=True).stdout
             return {l.split()[-1] for l in out.splitlines() if l.strip() and not l.endswith(':')}
@@ -595,6 +598,8 @@ def kernel_layer(bout, rt, nk, hdrs, link):
         if not kern:
             continue
         name = os.path.splitext(os.path.basename(s))[0]
+        if selected and name not in selected:
+            continue
         o = os.path.join(bout, 'obj', name + '.o')
         # khdrs too: the tests read kernel structures (memmodel.h). Bug 2026-12-02: kn_efile kept an old DWin32CodeSeg layout
         # after memmodel.h gained fields, read iRamCodeRun as 0x238 and failed its query-page checks
@@ -768,7 +773,7 @@ def hosted_seed(src, dev):
 HOSTED_HOLD_REPLIES = ()
 
 
-def rom_setup(dev, variant=None):
+def rom_setup(dev, variant=None, stock_core=False, hosted_image=None):
     """the phone ROM for the ROM tests (nk_rom): (share dir, args text) or (None, None).
     Only addresses go into the initramfs; the ROM itself is shared read-only over 9p from its build dir.
     variant: a ROM variant of the profile ([rom.variants.V], built by tools/device.py build --variant V) instead of
@@ -785,11 +790,13 @@ def rom_setup(dev, variant=None):
     # the composed (hybrid) ROM, as the ARM machine boots it: the phone's user side at its own addresses,
     # our kernel-side modules (the hosted kernel substitutes its own builds of them by name) and our
     # header (personality bits). EUSER is the phone's: its exports/stubs come from the stock index.
-    flat, cj = paths.get('rom', '').strip(), paths.get('core_json', '').strip()
+    flat, cj = paths.get('core_flat' if stock_core else 'rom', '').strip(), paths.get('core_json', '').strip()
     if variant:
         img = subprocess.run([sys.executable, os.path.join(ROOT, 'tools/device.py'), 'get',
                               'rom.variants.%s.image' % variant], env=env, capture_output=True, text=True).stdout.strip()
         flat = os.path.join(os.path.dirname(flat), img or 'hybrid-%s.img' % variant)
+    if hosted_image:
+        flat = hosted_image
     if not (os.path.exists(flat) and os.path.exists(cj)):
         return None, None
     real = os.path.realpath(flat)
@@ -852,7 +859,9 @@ def rom_setup(dev, variant=None):
                 if not os.path.exists(held) or open(held).read() != text:
                     open(held, 'w').write(text)
                 rel = os.path.relpath(held, os.path.dirname(real))
-                if not rel.startswith('..'):
+                if hosted_image:
+                    args += 'replies %s\n' % held
+                elif not rel.startswith('..'):
                     args += 'replies /rom/%s\n' % rel
     except subprocess.CalledProcessError:
         pass

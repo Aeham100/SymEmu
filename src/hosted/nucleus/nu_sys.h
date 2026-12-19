@@ -3,6 +3,19 @@
 #define NU_SYS_H
 #include <stdint.h>
 
+#ifdef __x86_64__
+#include "../rt/x64/syscall.h"
+#define nu_sys6 x64_sys
+enum {
+	NU_SYS_openat = 257, NU_SYS_close = 3, NU_SYS_lseek = 8, NU_SYS_read = 0, NU_SYS_write = 1,
+	NU_SYS_pread64 = 17, NU_SYS_exit = 60, NU_SYS_exit_group = 231, NU_SYS_futex = 202, NU_SYS_sched_yield = 24,
+	NU_SYS_rt_sigprocmask = 14, NU_SYS_munmap = 11, NU_SYS_mmap = 9, NU_SYS_mprotect = 10,
+	NU_SYS_prlimit64 = 302, NU_SYS_ftruncate = 77, NU_SYS_fallocate = 285, NU_SYS_madvise = 28, NU_SYS_memfd_create = 319, NU_SYS_pwrite64 = 18,
+	NU_SYS_unlinkat = 263, NU_SYS_sched_setaffinity = 203, NU_SYS_sched_getaffinity = 204, NU_SYS_tgkill = 234,
+	NU_SYS_sigaltstack = 131, NU_SYS_rt_sigaction = 13, NU_SYS_uname = 63, NU_SYS_getpid = 39, NU_SYS_getuid = 102,
+	NU_SYS_clock_gettime = 228, NU_SYS_gettid = 186, NU_SYS_clone = 56,
+};
+#else
 enum {
 	NU_SYS_openat = 56, NU_SYS_close = 57, NU_SYS_lseek = 62, NU_SYS_read = 63, NU_SYS_write = 64,
 	NU_SYS_pread64 = 67, NU_SYS_exit = 93, NU_SYS_exit_group = 94, NU_SYS_futex = 98, NU_SYS_sched_yield = 124,
@@ -12,11 +25,13 @@ enum {
 	NU_SYS_sigaltstack = 132, NU_SYS_rt_sigaction = 134, NU_SYS_uname = 160, NU_SYS_getpid = 172, NU_SYS_getuid = 174,
 	NU_SYS_gettid = 178, NU_SYS_clone = 220,
 };
+#endif
 enum { NU_PROT_NONE = 0, NU_PROT_READ = 1, NU_PROT_WRITE = 2, NU_PROT_EXEC = 4 };
 enum { NU_MAP_SHARED = 1, NU_MAP_PRIVATE = 2, NU_MAP_FIXED = 0x10, NU_MAP_ANONYMOUS = 0x20,
        NU_MAP_NORESERVE = 0x4000, NU_MAP_FIXED_NOREPLACE = 0x100000 };
 #define NU_AT_FDCWD (-100)
 
+#ifndef __x86_64__
 static inline int64_t nu_sys6(int64_t n, int64_t a, int64_t b, int64_t c, int64_t d, int64_t e, int64_t f)
 {
 	register int64_t x0 __asm__("x0") = a;
@@ -29,6 +44,7 @@ static inline int64_t nu_sys6(int64_t n, int64_t a, int64_t b, int64_t c, int64_
 	__asm__ volatile("svc #0" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3), "r"(x4), "r"(x5), "r"(x8) : "memory");
 	return x0;
 }
+#endif
 #ifdef NU_SYS_HOOK	/* tests (tests/nu_map_harness.c): every system call through a hook that can fail chosen ones */
 static int64_t NU_SYS_HOOK(int64_t n, int64_t a, int64_t b, int64_t c, int64_t d, int64_t e, int64_t f);
 #define nu_sys(n, a, b, c, d, e, f) NU_SYS_HOOK((n), (int64_t)(a), (int64_t)(b), (int64_t)(c), (int64_t)(d), (int64_t)(e), (int64_t)(f))

@@ -6,6 +6,7 @@ ones the runtime accepts, the atomic mode passing on the current translator, the
 import collections
 import json
 import os
+import platform
 import random
 import shutil
 import signal
@@ -13,6 +14,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'xlat', 'fuzz'))
@@ -34,6 +37,54 @@ def run_fuzzer(name, *extra, timeout=600):
     p = subprocess.run([sys.executable, XFUZZ, 'run', '--out', out, '--seed', '5'] + list(extra),
                        capture_output=True, text=True, timeout=timeout)
     return out, p
+
+
+class Amd64(unittest.TestCase):
+    def test_unsupported_mode(self):
+        _, p = run_fuzzer('unsupported', '--backend', 'amd64', '--modes', 'rt', '--time', '1s')
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('insn and block', p.stderr)
+
+    @unittest.skipUnless(HAVE_CENSUS and platform.machine() == 'x86_64' and platform.system() == 'Linux',
+                         'needs Linux AMD64 and the 808 census')
+    def test_native_and_triage(self):
+        out = Path(_tmp) / 'native'
+        tools = X.build_tools(str(out / 'bin'), 'amd64')
+        (out / 'tools.json').write_text(json.dumps(tools))
+        (out / 'run.json').write_text(json.dumps({'backend': 'amd64'}))
+        with mock.patch.dict(X.xt._state):
+            X.use_tools(tools)
+            pools = X.Pools()
+            items = X.gen_insn(pools, random.Random(808), 32) + X.gen_block(pools, random.Random(808), 32)
+            found, stats = X.check_items(items, 0, False)
+            self.assertEqual(found, [])
+            self.assertEqual(stats, {'jit_compared': len(items)})
+            # Force r0 to differ, including during shrinking. Replay with the saved clean binary.
+            real = X.run_eval_pc
+
+            def faulty(cases, runner='eval'):
+                rows = real(cases, runner)
+                if runner == 'amd64':
+                    return [r[:5] + (r[5] ^ 1,) + r[6:] for r in rows]
+                return rows
+
+            with mock.patch.object(X, 'run_eval_pc', faulty):
+                found, stats = X.check_items(items[:1], 0, False)
+                pair, i, diffs, _ = found[0]
+                self.assertEqual((pair, diffs[0][0]), ('jit', 'r0'))
+                store = X.Store(str(out), 1, 0)
+                X.triage(store, stats, pair, items[i], diffs, 0, False, 808, 'insn', i)
+            finding, = (out / 'findings').glob('*/*.json')
+            replay = subprocess.check_output([sys.executable, XFUZZ, 'replay', finding], text=True)
+            self.assertIn('jit vs eval: []', replay)
+            X.xt._state['amd64'] = '/bin/false'
+            with self.assertRaises(X.RunError) as err:
+                X.check_items(items[:1], 0, False)
+            self.assertEqual(err.exception.who, 'jit')
+            X.crash_triage(store, stats, err.exception, items[:1], 0, False, 808, 'insn')
+            self.assertEqual(stats['found_crash_jit'], 1)
+        result = subprocess.check_output([sys.executable, XFUZZ, 'recheck', out], text=True)
+        self.assertIn('0 still failing, 2 fixed', result)
 
 
 class Generation(unittest.TestCase):

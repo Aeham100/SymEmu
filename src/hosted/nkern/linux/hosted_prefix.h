@@ -7,7 +7,11 @@
 // (the exception trap's saved registers; cpudefs.h defines it per CPU branch)
 #include <lxcpu_prefix.h>
 // a spin-wait hint (nk_cpu.h defines it per CPU branch); `yield` on ARM and arm64 alike
+#ifdef __x86_64__
+#define __chill() __asm__ volatile("pause" ::: "memory")
+#else
 #define __chill() __asm__ volatile("yield" ::: "memory")
+#endif
 #ifdef __cplusplus
 extern "C" {
 #endif

@@ -28,7 +28,7 @@ TUint32 HostedGlWaitHist[5];				// requests by time: <50 us, <200 us, <1 ms, <5 
 
 static TUint64 MonoNs()
 	{
-	struct { TInt32 s, ns; } t;
+	htimespec t;
 	hsys(SYS_clock_gettime, 1 /* CLOCK_MONOTONIC */, &t);
 	return (TUint64)t.s * 1000000000u + t.ns;
 	}

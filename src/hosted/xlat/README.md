@@ -1,4 +1,4 @@
-# xlat: our ARM32 -> arm64 translator (hosted-arm64, plan `docs/hosted-eka2/arm64/plan.md` section 5)
+# xlat: our ARM32 -> arm64 and AMD64 translator (hosted-arm64, plan `docs/hosted-eka2/arm64/plan.md` section 5)
 
 Guest: ARMv5TE + ARMv6K User mode as the ARM1176 runs it (ARM, Thumb-1 with interworking, VFPv2). Target
 firmware: the Nokia 808 (`nokia-808-rm807`).
@@ -14,7 +14,8 @@ firmware: the Nokia 808 (`nokia-808-rm807`).
 | `a64/` | `xb_` | arm64 back end: calling convention (`xb_a64_abi.h`, stubs), encoder, emitter (plain configuration), fault table (`a64/README.md`) | P3a step 2: plain config done; P3b: link sites, inline caches, svc exit (`XB_OPT_*`) |
 | `rt/` | `xr_` | run time: dispatcher, block map, code cache, page states (code that changes), write faults, signals, block lifetime, stops; `xl_host.h` = the OS interface (`rt/README.md`) | P3a step 3: plain config done; P3b: epoch lifetime + code regions, lock-free hits, chaining, inline caches + jump tables (`XR_OPT_*`) |
 | `unit/` | `xu_` | translation units: stored JIT blocks per code module (format, index, write buffer, store calls; `unit/README.md`) | P4 run-time half: done (2026-12-01) |
-| `stats/`, `x64/`, `cache/` | see plan 5.2 | | later |
+| [`x64/`](x64/README.md) | `xb_x64_` | plain SysV AMD64 emitter | native Linux dispatcher, hosted EKA2 and differential tests |
+| `stats/`, `cache/` | see plan 5.2 | | later |
 
 ## Rules (plan 5.8, binding)
 

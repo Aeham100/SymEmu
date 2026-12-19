@@ -239,7 +239,7 @@ static void HostSndBeep(void*, uint32_t, uint32_t, uint32_t) {}
 // applied, as QEMU's modem does not apply syborg-rtc's
 static int64_t HostWallSeconds(void*)
 	{
-	struct { TInt32 s, ns; } ts;
+	htimespec ts;
 	hsys(SYS_clock_gettime, 0 /* CLOCK_REALTIME */, &ts);
 	return (int64_t)(TUint32)ts.s;
 	}

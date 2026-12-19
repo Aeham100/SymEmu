@@ -56,7 +56,7 @@ static void UpdateIrq()
 
 static TUint64 NowUs()
 	{
-	struct { TInt32 s, ns; } t;
+	htimespec t;
 	hsys(SYS_clock_gettime, 1 /* CLOCK_MONOTONIC */, &t);
 	return (TUint64)t.s * 1000000 + t.ns / 1000;
 	}

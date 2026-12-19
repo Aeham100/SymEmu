@@ -311,9 +311,11 @@ class Screen(QtWidgets.QWidget):
 
 
 class Phone(QtWidgets.QWidget):
+    uses_daemon = True
+
     def __init__(self, sdir, scale):
         super().__init__()
-        self.sdir, self.c = sdir, S.Client(sdir)
+        self.sdir, self.c = sdir, S.Client(sdir) if self.uses_daemon else None
         self.buttons = {}                  # qcode -> buttons, so host keys show on the phone
         prof = self.device_profile()
         disp = prof.get('board', {}).get('display', {})
@@ -336,7 +338,7 @@ class Phone(QtWidgets.QWidget):
         v = QtWidgets.QVBoxLayout(body)
         v.setContentsMargins(24, 24, 24, 24)
         self.ptr_q = queue.Queue()         # pointer events in order, one sender thread
-        if disp.get('touch'):
+        if self.uses_daemon and disp.get('touch'):
             threading.Thread(target=self.pointer_sender, daemon=True).start()
         self.screen = Screen(scale, (disp.get('width', 240), disp.get('height', 320)),
                              self.pointer if disp.get('touch') else None)
@@ -414,7 +416,7 @@ class Phone(QtWidgets.QWidget):
         self.screen.turn_cw = self.turn_dir == 'cw'
         # phones with the accelerometer stand-in (N8, 701, 808) feel the turn: the sensor reports it
         try:
-            self.has_accel = any(st.get('file', st.get('name')) == 'accelerometer'
+            self.has_accel = self.uses_daemon and any(st.get('file', st.get('name')) == 'accelerometer'
                                  for st in prof_hw.get('standins', []))
         except Exception:
             self.has_accel = False
@@ -439,18 +441,30 @@ class Phone(QtWidgets.QWidget):
         self.rec_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.rec_btn.clicked.connect(self.record)
         side.addWidget(self.rec_btn)
-        QtGui.QShortcut(QtGui.QKeySequence('Ctrl+R'), self, activated=lambda: self.record(not self.rec_btn.isChecked()))
+        if self.uses_daemon:
+            QtGui.QShortcut(QtGui.QKeySequence('Ctrl+R'), self, activated=lambda: self.record(not self.rec_btn.isChecked()))
+        else:
+            self.rec_btn.setEnabled(False)
+            self.rec_btn.setToolTip('Requires a QEMU session')
         for label, fn in (('Type text...', self.type_text), ('GPU capture (30 frames)', self.gpu_capture), ('Shot', self.shot), ('Snapshot', self.snap), ('Pause', self.pause), ('Reset', self.reset),
                           ('Operator settings\n(SMS)', self.operator_settings)):
             b = QtWidgets.QPushButton(label)
             b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             b.clicked.connect(fn)
             side.addWidget(b)
+            if not self.uses_daemon and fn not in (self.shot, self.pause, self.reset):
+                b.setEnabled(False)
+                b.setToolTip('Requires a QEMU session')
             if label == 'Pause':
                 self.pause_btn = b
         side.addStretch(1)
         self.slide(next((k for k, c in self.slide_cfg.items() if c.get('initially_open')), None), tell=False)
-        # screen + status
+        self.st = {}
+        self.held = set()
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.connect_session()
+
+    def connect_session(self):
         ram = None
         try:
             ram = self.c.call({'op': 'status'}, 5).get('ram')
@@ -461,13 +475,10 @@ class Phone(QtWidgets.QWidget):
         self.fb = ShmFb(self.c, ram, self)        # the frame straight from guest RAM
         self.fb.frame.connect(self.screen.set_frame)
         self.fb.status.connect(lambda m: self.set_status(screen=m))
-        self.st = {}
         self.timer = QtCore.QTimer(self)
         self.timer.timeout.connect(self.poll)
         self.timer.start(1500)
         threading.Thread(target=self.power_events, daemon=True).start()
-        self.held = set()
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
     def device_profile(self):
         sys.path.insert(0, os.path.join(os.path.dirname(HERE), ''))
@@ -708,6 +719,14 @@ class Phone(QtWidgets.QWidget):
         """Turn view: the picture 90 degrees anticlockwise; with an accelerometer the phone is told it was
         turned (top to the left: gravity reaction +x), as when the real phone is turned"""
         v = ('-1000,0,0' if self.turn_dir == 'cw' else '1000,0,0') if on else '0,1000,0'
+        if self.uses_daemon:
+            self.report_turn(v)
+        self.screen.turned = bool(on)
+        self.turn_btn.setChecked(bool(on))
+        self.screen.resize_for()
+        QtCore.QTimer.singleShot(0, self.fit)
+
+    def report_turn(self, v):
         try:                                # our accssy over the host bridge (H-sensors-hostbridge): sensors.json
             sys.path.insert(0, os.path.join(S.ROOT, 'tools', 'hostbridge', 'services'))
             import sensors
@@ -717,10 +736,6 @@ class Phone(QtWidgets.QWidget):
         if self.has_accel:
             threading.Thread(target=lambda: self.c.call({'op': 'qmp', 'cmd': 'qom-set', 'args': {
                 'path': '/machine/sensor', 'property': 'accel', 'value': v}}, 5), daemon=True).start()
-        self.screen.turned = bool(on)
-        self.turn_btn.setChecked(bool(on))
-        self.screen.resize_for()
-        QtCore.QTimer.singleShot(0, self.fit)
 
     def fit(self):                         # follow the screen's size, shrinking back too
         self.layout().invalidate()
@@ -851,10 +866,10 @@ class Phone(QtWidgets.QWidget):
         self.set_status(session=txt)
 
 
-def main(sdir, scale=None):
+def main(sdir, scale=None, window=Phone):
     import signal
     app = QtWidgets.QApplication(sys.argv[:1])
-    w = Phone(sdir, scale or 1.0)
+    w = window(sdir, scale or 1.0)
     w.show()
     # Ctrl+C in the terminal closes the window like its close button (a KeyboardInterrupt raised
     # inside a Qt slot aborts the process); the timer lets Python see the signal while Qt runs

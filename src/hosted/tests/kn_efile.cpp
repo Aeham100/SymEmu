@@ -357,30 +357,39 @@ static void ProbeFn(TAny*)
 			userChunk = (TLinAddr)c->Base();
 		}
 	chunks.Signal();
-	static char maps[65536];
-	TInt fd = hsys(SYS_openat, -100, "/proc/self/maps", 0, 0), got = 0, n;
-	while (fd >= 0 && got < (TInt)sizeof maps - 1 && (n = hsys(SYS_read, fd, maps + got, sizeof maps - 1 - got)) > 0)
-		got += n;
-	if (fd >= 0) hsys(SYS_close, fd);
-	maps[got] = 0;
-	// the permission field of the mapping that holds aAddr ("rwxp"), or "" when none does
-	auto perms = [](const char* aMaps, TLinAddr aAddr, char* aOut) {
-		aOut[0] = 0;
-		for (const char* l = aMaps; *l; )
+	// A running phone can have more than 64 KB of mappings. Stream the address
+	// and permission prefix of each line, including prefixes split across reads.
+	TAny* kheap = Kern::Alloc(16);
+	char pu[5] = {}, pk[5] = {}, line[48];
+	static char maps[4096];
+	TInt fd = hsys(SYS_openat, -100, "/proc/self/maps", 0, 0), used = 0, n;
+	while (fd >= 0 && (!pu[0] || !pk[0]) && (n = hsys(SYS_read, fd, maps, sizeof maps)) > 0)
+		for (TInt i = 0; i < n; ++i)
 			{
-			TUint32 lo = 0, hi = 0;
-			const char* q = l;
-			while (*q != '-') { lo = lo * 16 + (*q <= '9' ? *q - '0' : (*q | 32) - 'a' + 10); ++q; }
-			for (++q; *q != ' '; ++q) hi = hi * 16 + (*q <= '9' ? *q - '0' : (*q | 32) - 'a' + 10);
-			if (aAddr >= lo && aAddr < hi) { memcpy(aOut, q + 1, 4); aOut[4] = 0; return; }
-			while (*l && *l != '\n') ++l;
-			if (*l) ++l;
+			if (maps[i] != '\n')
+				{
+				if (used < (TInt)sizeof line)
+					line[used++] = maps[i];
+				continue;
+				}
+			const char* q = line;
+			const char* end = line + used;
+			used = 0;
+			TUint64 lo = 0, hi = 0;
+			for (; q < end && *q != '-'; ++q)
+				lo = lo * 16 + (*q <= '9' ? *q - '0' : *q - 'a' + 10);
+			if (q == end)
+				continue;
+			for (++q; q < end && *q != ' '; ++q)
+				hi = hi * 16 + (*q <= '9' ? *q - '0' : *q - 'a' + 10);
+			if (end - q < 5)
+				continue;
+			if (lo <= userChunk && userChunk < hi)
+				memcpy(pu, q + 1, 4);
+			if (lo <= (TLinAddr)kheap && (TLinAddr)kheap < hi)
+				memcpy(pk, q + 1, 4);
 			}
-	};
-	char pu[8], pk[8];
-	TAny* kheap = Kern::Alloc(16);		// the kernel heap (hosted: placed anywhere above the user window)
-	perms(maps, userChunk, pu);
-	perms(maps, (TLinAddr)kheap, pk);
+	if (fd >= 0) hsys(SYS_close, fd);
 	Kern::Free(kheap);
 #ifdef HOSTED_DATA_NOEXEC
 	// 32-bit ARM host (memmodel.h, Nokia N9 2026-12-02): user data read/write only, execute granted on the first fetch.
@@ -393,7 +402,7 @@ static void ProbeFn(TAny*)
 	TUint32 save[2] = { stub[0], stub[1] };
 	stub[0] = 0xe3a0005a;			// mov r0, #0x5a
 	stub[1] = 0xe12fff1e;			// bx lr
-	hsys(0xf0002 /* __ARM_NR_cacheflush */, (TLinAddr)stub, (TLinAddr)(stub + 2), 0);
+	hsys(SYS_ARM_cacheflush, (TLinAddr)stub, (TLinAddr)(stub + 2), 0);
 	TInt r = ((TInt (*)())stub)();
 	stub[0] = save[0];
 	stub[1] = save[1];
@@ -961,6 +970,9 @@ static void PhysicalCommitTest()
 		{
 		volatile TUint32* viaPhys = (volatile TUint32*)HostedPhysicalToLinear(phys, 0x4000);
 		volatile TUint32* viaChunk = (volatile TUint32*)(kaddr + 0x4000);
+		HCHECK(!xg_k_query_page(kaddr + 0x3fff) && !xg_k_query_page(kaddr + 0x8000) &&
+		       (xg_k_query_page(kaddr + 0x4000) & XG_PAGE_WRITE) && (xg_k_query_page(kaddr + 0x7fff) & XG_PAGE_WRITE),
+		       "only the committed physical pages are guest writable");
 		viaPhys[5] = 0x5a5a1234;
 		viaChunk[0x3ff] = 0x77665544;
 		TLinAddr ka;
@@ -970,13 +982,15 @@ static void PhysicalCommitTest()
 		HCHECK(ra == KErrNone && pa == phys, "the chunk reports the real physical address (%08x, %08x)", pa, phys);
 		HCHECK(ch->Decommit(0x4000, 0x4000) == KErrNone && viaPhys[5] == 0x5a5a1234,
 		       "decommit leaves the driver's memory alone");
+		HCHECK(!xg_k_query_page(kaddr + 0x4000) && !xg_k_query_page(kaddr + 0x7fff),
+		       "decommit removes guest access to physical pages");
 		}
 	if (ch)
 		Kern::ChunkClose(ch);
 	NKern::ThreadLeaveCS();
 	}
 
-#ifdef __aarch64__
+#if defined(__aarch64__) || defined(__x86_64__)
 // hosted-arm64: the translator's counters as XLAT lines (guest/xlat/xlat_engine.cpp HostedXlatReport)
 void HostedXlatReport(TUint32 aMs);
 static TUint32 XlatStatMs;
@@ -1276,7 +1290,7 @@ static TInt ProbeEntry(TInt aReason)
 	if (aReason == KModuleEntryReasonExtensionInit0)
 		return KErrNone;
 	(new DKernelEventHandler(&StartHook, NULL))->Add();
-#ifdef __aarch64__
+#if defined(__aarch64__) || defined(__x86_64__)
 	// the translator's counters every 10 s of run time (htest --env XLATSTAT_MS=hex to change, 0 = off); in phone mode every 60 s by default
 	XlatStatMs = hgetenv("XLATSTAT_MS") ? hgetenv_hex("XLATSTAT_MS", 0) : hgetenv("PHONE") ? 60000 : 10000;
 	if (XlatStatMs)

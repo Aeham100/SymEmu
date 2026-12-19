@@ -8,7 +8,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-GCC="${GCC14:-$HOME/gcc-builds/gcc-14.2.0}/bin/arm-none-symbianelf"
+GCC="${GCEBE_PREFIX:-${GCC14:-$HOME/gcc-builds/gcc-14.2.0}/bin/arm-none-symbianelf}"
 DEV="${SYBORG_DEVICE:-}"
 while [ $# -gt 0 ]; do case "$1" in --device) DEV="$2"; shift ;; esac; shift; done
 export SYBORG_DEVICE="$DEV"
@@ -23,7 +23,7 @@ ROT=""; [ -n "$ROTV" ] && ROT="-DGCEBE_ROTATIONS=$ROTV"
 OUT="$DEVDIR/gcebe"; GEN="$OUT/gen"; mkdir -p "$GEN"
 # a variant profile (extends) uses its parent's import list unless it has its own
 IMPORTS="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import device as d; p = d.load(sys.argv[2] or None); print(d.device_file(p, d.get(p, "composition.imports")))' "$ROOT/tools" "$DEV")"
-CPATCH="$(pf "$("${DPY[@]}" get composition.patches)")"
+CPATCH="${GCEBE_PATCHES:-$(pf "$("${DPY[@]}" get composition.patches)")}"
 mkdir -p "$(dirname "$CPATCH")"
 python3 -I "$ROOT/tools/blob_glue.py" imports --list "$IMPORTS" \
   --asm "$GEN/imports.S" --header "$GEN/rom_imports.h"
@@ -38,6 +38,6 @@ LIBGCC="$("$GCC-gcc" -march=armv5t -mfloat-abi=soft -print-libgcc-file-name)"
 echo $BASE > "$OUT/gcebe.addr"
 # rebind: gce.dll's XIP thunk for compositionbackend.dll ordinal 1 -> gcebe_create
 BINDS=$("${DPY[@]}" get composition.rebind | python3 -c "import json,sys; print(' '.join(json.load(sys.stdin)))")
-python3 -I "$ROOT/tools/blob_glue.py" rebind --elf "$OUT/gcebe.elf" \
+BLOB_NM="$GCC-nm" python3 -I "$ROOT/tools/blob_glue.py" rebind --elf "$OUT/gcebe.elf" \
   --out "$CPATCH" $BINDS
 echo "gcebe: $(stat -c %s "$OUT/gcebe.bin") bytes at $BASE -> $OUT/gcebe.bin"
