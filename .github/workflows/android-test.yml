@@ -1,4 +1,5 @@
-# Runs the APK in a real arm64 Android (redroid on GitHub's arm64 runner) without phone firmware and takes pictures.
+# Runs the APK in real arm64 Androids 12, 14 and 16 (redroid on GitHub's arm64 runner) without phone firmware, uses it through its
+# screens and takes pictures.
 # Called by android.yml after each build; when only the test changes, it takes the branch's last built APK.
 name: App on Android
 on:
@@ -6,14 +7,18 @@ on:
   workflow_dispatch:
   push:
     branches: ['arena/**', main]
-    paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/annotate-pictures.py']
+    paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/android-ui-test.py', '.github/scripts/annotate-pictures.py']
 permissions:
   contents: write        # the pictures become blobs, nothing is committed
   actions: read
 jobs:
   run:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        android: ['14.0.0', '12.0.0', '16.0.0']       # 12: the app keeps the language itself; 13 and newer: Android does
     steps:
       - uses: actions/checkout@v4
       - name: The APK
@@ -42,16 +47,23 @@ jobs:
             grep binder /proc/filesystems
           } > setup-android.log 2>&1
       - name: Run it
+        env:
+          ANDROID: ${{ matrix.android }}
         run: .github/scripts/android-test.sh "$(find apk -name '*release*.apk' | head -1)" test-out 2>&1 | tee run.log; exit "${PIPESTATUS[0]}"
       - name: What it looked like
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 .github/scripts/annotate-pictures.py $(ls test-out/*.png 2>/dev/null | head -9) || true
+          python3 .github/scripts/annotate-pictures.py $(ls -tr test-out/*.png 2>/dev/null | head -72) || true
           .github/scripts/annotate-logs.sh setup-android.log run.log test-out/preflight.txt test-out/engine.txt test-out/crash.txt
+      - name: What it said
+        if: always()
+        run: |
+          split -C 3500 run.log said-
+          for f in $(ls said-* | head -9); do echo "::notice title=$f::$(sed -e 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: SymEmu-on-Android
+          name: SymEmu-on-Android-${{ matrix.android }}
           path: test-out
