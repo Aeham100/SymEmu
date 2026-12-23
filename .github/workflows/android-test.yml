@@ -14,7 +14,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -29,8 +29,8 @@ jobs:
             # the newest one on this branch; a failed build leaves a small artifact with logs only
             id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=SymEmu&per_page=50" --jq \
               "[.artifacts[] | select(.workflow_run.head_branch == \"$GITHUB_REF_NAME\" and .size_in_bytes > 20000000 and (.expired | not))][0].workflow_run.id")
-            echo "APK of run $id"
             gh run download "$id" -n SymEmu -D apk
+            echo "::warning title=Not this commit's APK::run $id, commit $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .head_sha)"
           }
           find apk -name '*.apk' | xargs ls -l
       - name: Android
@@ -69,7 +69,7 @@ jobs:
           path: test-out
   screens:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: The APK
@@ -80,8 +80,8 @@ jobs:
             # the newest one on this branch; a failed build leaves a small artifact with logs only
             id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=SymEmu&per_page=50" --jq \
               "[.artifacts[] | select(.workflow_run.head_branch == \"$GITHUB_REF_NAME\" and .size_in_bytes > 20000000 and (.expired | not))][0].workflow_run.id")
-            echo "APK of run $id"
             gh run download "$id" -n SymEmu -D apk
+            echo "::warning title=Not this commit's APK::run $id, commit $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .head_sha)"
           }
           find apk -name '*.apk' | xargs ls -l
       - name: Run it

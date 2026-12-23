@@ -13,7 +13,7 @@
     <string name="expanded">موسّع</string>
     <string name="collapsed">مطوي</string>
     <string name="settings">الإعدادات</string>
-    <string name="home_sub">هواتف سيمبيان، من Nokia 9210 إلى 808 PureView</string>
+    <string name="home_sub">هواتف سيمبيان، من Nokia 9210 إلى ‎808 PureView</string>
     <string name="on_device">على هذا الجهاز</string>
     <string name="home_empty">لتشغيل هاتف سيمبيان حقيقي، أضف حزمة هاتف أو أنشئ واحدة من ملفات البرنامج الثابت الخاصة بك.</string>
     <string name="add_package">إضافة حزمة هاتف</string>
@@ -319,7 +319,7 @@
     <string name="set_language">اللغة</string>
     <string name="set_firmware">البرنامج الثابت</string>
     <string name="builder_note">إنشاء حزمة هاتف من ملفات الفلاش الخاصة بهاتفك</string>
-    <string name="import_note">إضافة حزمة هاتف جاهزة (.symphone)</string>
+    <string name="import_note">إضافة حزمة هاتف جاهزة (‎.symphone)</string>
     <string name="manager">مدير البرامج الثابتة</string>
     <string name="manager_note">فحص الحزم الموجودة على هذا الجهاز وتصديرها وإزالتها</string>
     <string name="set_emulator">المحاكي</string>
@@ -409,7 +409,7 @@
     <string name="kind_dct4_core">صورة نظام نوكيا (S60 الإصداران الأول والثاني)</string>
     <string name="kind_dct4_ppm">صورة اللغة والمحتوى من نوكيا</string>
     <string name="kind_series80">صورة نوكيا (Series 80 و90)</string>
-    <string name="kind_linda">صورة نوكيا (9210 Communicator)</string>
+    <string name="kind_linda">صورة نوكيا (‎9210 Communicator)</string>
     <string name="kind_bb5_core">صورة نظام نوكيا (مضغوطة، سيمبيان 8)</string>
     <string name="kind_bb5_variant">صورة اللغة والمحتوى من نوكيا (سيمبيان 8)</string>
     <string name="kind_se_rom">صورة نظام سوني إريكسون</string>

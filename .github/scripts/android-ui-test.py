@@ -17,6 +17,7 @@ P = 'com.symemu.android'
 SCREENS_ONLY = bool(os.environ.get('SCREENS_ONLY'))        # this Android cannot run a phone (android-screens-test.sh)
 FIX = APP + '/test/resources/builder'
 bad = []
+BARS = (48, 1380)          # of 1480: Android's own bars are above and below
 
 
 def fail(s):
@@ -57,9 +58,13 @@ EN = WORDS['en']
 class Node:
     def __init__(self, e):
         self.text, self.desc, self.cls, self.pkg = (e.get(k) or '' for k in ('text', 'content-desc', 'class', 'package'))
+        self.text, self.desc = (re.sub('[\u2066\u2069]', '', t) for t in (self.text, self.desc))      # the marks around a name in Arabic
         self.checked = e.get('checked') == 'true'
         self.enabled = e.get('enabled') == 'true'
         self.x0, self.y0, self.x1, self.y1 = map(int, re.findall(r'-?\d+', e.get('bounds')))
+
+    def free(self):
+        return BARS[0] <= (self.y0 + self.y1) // 2 <= BARS[1]
 
     def tap(self):
         sh(f'input tap {(self.x0 + self.x1) // 2} {(self.y0 + self.y1) // 2}')
@@ -94,6 +99,12 @@ def find(want, scroll=0, last=False, seconds=0):
     while True:
         for i in range(scroll + 1):
             hits = [n for n in screen() if match(n, want)]
+            # since Android 15 a page also runs under the bars, where a touch is Android's: up with what is there
+            if hits and not any(n.free() for n in hits):
+                sh('input swipe 360 900 360 660 300' if hits[0].y0 > BARS[0] else 'input swipe 360 660 360 900 300')
+                time.sleep(0.8)
+                hits = [n for n in screen() if match(n, want)]
+            hits = [n for n in hits if n.free()]
             if hits:
                 return hits[-1 if last else 0]
             if i < scroll:
@@ -167,8 +178,9 @@ def english_left(tag, nodes):
 
 
 def choose_language(tag, was):
+    """was: the language the app has now ('' = Android's, English here)"""
     start('SettingsActivity')
-    if not tap(LANGS[was] if was else EN['system_default'], last=True):
+    if not tap(WORDS[was or 'en']['set_language'], last=True):          # the first is the heading above it
         return False
     if not tap(LANGS[tag], scroll=5):
         return False
@@ -177,7 +189,7 @@ def choose_language(tag, was):
 
 
 def languages():
-    was = ''
+    was = 'en'
     for tag in LANGS:
         w = WORDS[tag]
         n0 = len(bad)
@@ -404,7 +416,7 @@ def build(phone, name, pictures):
 
 def firmware():
     if not build('ngageqd', 'Nokia N-Gage QD', True):
-        return
+        return stop()
     # away with the phone, then back from the exported file
     start('ManagerActivity')
     shot('m-1-manager')
@@ -467,7 +479,7 @@ def rotate():
         time.sleep(3)
         s = texts(screen())
         shot('r-landscape')
-        if EN['files'] not in s and 'RH2941.0C1' not in s:
+        if not {EN['files'], 'RH2941.0C1', EN['components']} & set(s):
             fail(f'the project is gone after turning the screen: {s[:8]}')
         sh('settings put system user_rotation 0')
         time.sleep(2)

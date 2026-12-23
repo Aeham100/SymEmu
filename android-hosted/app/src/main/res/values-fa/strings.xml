@@ -13,7 +13,7 @@
     <string name="expanded">باز</string>
     <string name="collapsed">بسته</string>
     <string name="settings">تنظیمات</string>
-    <string name="home_sub">گوشی‌های سیمبین، از Nokia 9210 تا 808 PureView</string>
+    <string name="home_sub">گوشی‌های سیمبین، از Nokia 9210 تا ‎808 PureView</string>
     <string name="on_device">روی این دستگاه</string>
     <string name="home_empty">برای اجرای یک گوشی واقعی سیمبین، یک بستهٔ گوشی اضافه کنید یا آن را از فایل‌های میان‌افزار خودتان بسازید.</string>
     <string name="add_package">افزودن بستهٔ گوشی</string>
@@ -319,7 +319,7 @@
     <string name="set_language">زبان</string>
     <string name="set_firmware">میان‌افزار</string>
     <string name="builder_note">ساختن بستهٔ گوشی از فایل‌های فلش گوشی خودتان</string>
-    <string name="import_note">افزودن بستهٔ آمادهٔ گوشی (.symphone)</string>
+    <string name="import_note">افزودن بستهٔ آمادهٔ گوشی (‎.symphone)</string>
     <string name="manager">مدیر میان‌افزار</string>
     <string name="manager_note">بررسی، صدور و برداشتن بسته‌های این دستگاه</string>
     <string name="set_emulator">شبیه‌ساز</string>
@@ -409,7 +409,7 @@
     <string name="kind_dct4_core">تصویر سیستم نوکیا (S60 نسل اول و دوم)</string>
     <string name="kind_dct4_ppm">تصویر زبان و محتوای نوکیا</string>
     <string name="kind_series80">تصویر نوکیا (Series 80 و 90)</string>
-    <string name="kind_linda">تصویر نوکیا (9210 Communicator)</string>
+    <string name="kind_linda">تصویر نوکیا (‎9210 Communicator)</string>
     <string name="kind_bb5_core">تصویر سیستم نوکیا (فشرده، سیمبین 8)</string>
     <string name="kind_bb5_variant">تصویر زبان و محتوای نوکیا (سیمبین 8)</string>
     <string name="kind_se_rom">تصویر سیستم سونی اریکسون</string>

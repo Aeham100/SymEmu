@@ -14,7 +14,14 @@ object Text {
 
 fun tr(id: Int): String = Text.lookup(id)
 /** %1$s … in the text; numbers are written the same way in every language */
-fun tr(id: Int, vararg a: Any?): String = String.format(Locale.ROOT, Text.lookup(id), *a)
+fun tr(id: Int, vararg a: Any?): String {
+    val s = Text.lookup(id)
+    if (!RTL.containsMatchIn(s)) return String.format(Locale.ROOT, s, *a)
+    // inside Arabic or Persian a name, a file or a version keeps its own order: "808 PureView", not "PureView 808"
+    return String.format(Locale.ROOT, s, *Array(a.size) { i -> (a[i] as? String)?.let { if (LATIN.containsMatchIn(it) && !RTL.containsMatchIn(it) && '\n' !in it) "\u2066$it\u2069" else it } ?: a[i] })
+}
+private val RTL = Regex("[\u0590-\u08ff]")
+private val LATIN = Regex("[A-Za-z]")
 
 /** what to tell the user about an error: the app's own already say it in the user's language, the system's do not */
 fun why(e: Throwable): String {
