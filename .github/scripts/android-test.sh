@@ -3,21 +3,22 @@
 # takes pictures of it. No phone firmware: the 808's start check, the app's screens and the built-in open-source Symbian.
 # Usage: android-test.sh APK OUTDIR    (needs docker, adb, binder in the kernel)
 set -uo pipefail
+export ANDROID_SERIAL=localhost:15555        # not 5555: adb would list that one twice (emulator-5554)
 APK=$1; OUT=$2; P=com.symemu.android; mkdir -p "$OUT"
 sh_() { timeout 40 adb shell "$@" 2>&1 | tr -d '\r'; }
 shot() { timeout 40 adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1: $(stat -c %s "$OUT/$1.png") bytes, on top: $(sh_ dumpsys activity activities | grep -m1 -oE 'topResumedActivity.*|mResumedActivity.*' | cut -c1-140)"; }
 fail=0; bad() { echo "BAD: $*"; fail=1; }
 
-docker run -d --privileged --name android -p 5555:5555 redroid/redroid:14.0.0_64only-latest \
+docker run -d --privileged --name android -p 15555:5555 redroid/redroid:14.0.0_64only-latest \
   androidboot.redroid_width=720 androidboot.redroid_height=1480 androidboot.redroid_dpi=320 androidboot.redroid_gpu_mode=guest > /dev/null || exit 1
 for _ in $(seq 60); do
-  adb connect localhost:5555 > /dev/null 2>&1
+  adb connect localhost:15555 > /dev/null 2>&1
   [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break
   sleep 3
 done
 echo "Android $(sh_ getprop ro.build.version.release), $(sh_ getprop ro.product.cpu.abilist), kernel $(sh_ uname -r), page $(sh_ getconf PAGE_SIZE)"
 [ "$(sh_ getprop sys.boot_completed)" = 1 ] || { docker logs android | tail; echo "BAD: Android did not start"; exit 1; }
-adb root > /dev/null 2>&1; sleep 2; adb connect localhost:5555 > /dev/null 2>&1
+adb root > /dev/null 2>&1; sleep 2; adb connect localhost:15555 > /dev/null 2>&1
 adb install -g "$APK" || exit 1
 
 adb logcat -c
