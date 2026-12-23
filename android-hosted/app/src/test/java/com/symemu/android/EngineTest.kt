@@ -1,4 +1,4 @@
-package org.qembian.hosted
+package com.symemu.android
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

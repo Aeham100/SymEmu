@@ -44,7 +44,7 @@ static void freestrings(char **v)
  * child before exec (dup2, signals, process group), 2 = execve itself. Not posix_spawn: bionic's child exits 127 when a
  * file action or execve fails and the parent never learns why (S23, Android 17, 2026-12-02: exit 127, no log). Here the
  * child writes {stage, errno} to a close-on-exec pipe; end of file = execve worked. */
-JNIEXPORT jlongArray JNICALL Java_org_qembian_hosted_Native_spawn(JNIEnv *env, jclass cls, jstring jpath,
+JNIEXPORT jlongArray JNICALL Java_com_symemu_android_Native_spawn(JNIEnv *env, jclass cls, jstring jpath,
                                                                  jobjectArray jargv, jobjectArray jenvp, jstring jlog)
 {
 	(void)cls;
@@ -121,7 +121,7 @@ done:
 }
 
 /* the raw wait status, or -errno (ECHILD: someone else reaped it) */
-JNIEXPORT jint JNICALL Java_org_qembian_hosted_Native_waitExit(JNIEnv *env, jclass cls, jint pid)
+JNIEXPORT jint JNICALL Java_com_symemu_android_Native_waitExit(JNIEnv *env, jclass cls, jint pid)
 {
 	(void)env; (void)cls;
 	int st = 0;
@@ -133,7 +133,7 @@ JNIEXPORT jint JNICALL Java_org_qembian_hosted_Native_waitExit(JNIEnv *env, jcla
 }
 
 /* signal the child's process group (and the child, if the group is gone) */
-JNIEXPORT jint JNICALL Java_org_qembian_hosted_Native_kill(JNIEnv *env, jclass cls, jint pid, jint sig)
+JNIEXPORT jint JNICALL Java_com_symemu_android_Native_kill(JNIEnv *env, jclass cls, jint pid, jint sig)
 {
 	(void)env; (void)cls;
 	int r = kill(-pid, sig);
@@ -142,7 +142,7 @@ JNIEXPORT jint JNICALL Java_org_qembian_hosted_Native_kill(JNIEnv *env, jclass c
 }
 
 /* the page size as the C library sees it (the same value Os.sysconf gives; a cross-check for the checks screen) */
-JNIEXPORT jlong JNICALL Java_org_qembian_hosted_Native_pageSize(JNIEnv *env, jclass cls)
+JNIEXPORT jlong JNICALL Java_com_symemu_android_Native_pageSize(JNIEnv *env, jclass cls)
 {
 	(void)env; (void)cls;
 	return sysconf(_SC_PAGESIZE);

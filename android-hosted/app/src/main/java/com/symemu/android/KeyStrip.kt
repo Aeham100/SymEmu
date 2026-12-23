@@ -1,4 +1,4 @@
-package org.qembian.hosted
+package com.symemu.android
 
 import android.annotation.SuppressLint
 import android.content.Context

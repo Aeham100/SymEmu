@@ -13,7 +13,7 @@ holds, plus manifest.json with the arguments file (nk_rom.args) whose /rom/ and 
 
 QSPARSE (little endian): "QSPARSE1", u64 apparent size, u32 block size, then records (u64 offset, u64 length, bytes)
 in increasing offset order, ended by a record of length 0 at offset = apparent size. The app's reader:
-android-hosted/app/src/main/java/org/qembian/hosted/Firmware.kt. Firmware bytes stay out of git (build/android-hosted/).
+android-hosted/app/src/main/java/com/symemu/android/Firmware.kt. Firmware bytes stay out of git (build/android-hosted/).
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT = os.path.join(ROOT, 'build', 'android-hosted', 'pack')
-PACKAGE = 'org.qembian.hosted'
+PACKAGE = 'com.symemu.android'
 REMOTE = '/sdcard/Android/data/%s/files/import' % PACKAGE
 MAGIC = b'QSPARSE1'
 BLOCK = 65536

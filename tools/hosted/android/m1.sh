@@ -9,7 +9,7 @@
 # Never changes adb or developer settings (plan.md M1). ANDROID_SERIAL picks the phone.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-PKG=org.qembian.hosted
+PKG=com.symemu.android
 APK="$ROOT/android-hosted/app/build/outputs/apk/release/app-release.apk"
 case "${1:-}" in
 build)

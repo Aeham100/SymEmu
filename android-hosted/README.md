@@ -18,7 +18,7 @@ The 808 (Belle FP2) on our hosted-arm64 kernel and translator, run by an ordinar
   checks). Touch: each finger (up to 8) goes to the phone's pointer ring in the `PHONE` file, mapped with the server's
   own fit, so it lands on the guest pixel under it.
 - The firmware is never in the APK: `tools/hosted/android/firmware_pack.py` packs your composed 808 ROM, ROFS, reply
-  table and drive seeds (sparse: ~460 MB), pushes them to `/sdcard/Android/data/org.qembian.hosted/files/import/`, and
+  table and drive seeds (sparse: ~460 MB), pushes them to `/sdcard/Android/data/com.symemu.android/files/import/`, and
   the app imports them into its own storage and writes `nk_rom.args` with its paths (`ROM_ARGS`).
 - Before booting, the app checks the phone and tells what is wrong in plain words (`Checks.kt`): CPU (arm64-v8a, or armeabi-v7a
   on a 64-bit kernel; not through a native bridge), memory page size (4 KB only), Android version (10+), Linux version
@@ -29,7 +29,7 @@ The 808 (Belle FP2) on our hosted-arm64 kernel and translator, run by an ordinar
   `src/hosted/nucleus/nu_probe.c`; on 32-bit-only phones `libsymbian32.so --preflight`, `src/hosted/rt/arm/preflight32.c`) and shows each step; a refusal or a signal (SIGSYS = blocked system call) is
   explained with what to do.
 - Boot: a foreground service starts the phone program; Details shows the probe lines (`PROBE 7 wserv`), the serial
-  log's tail; a report per run, the serial logs and `gl.log` are in `/sdcard/Android/data/org.qembian.hosted/files/run/`.
+  log's tail; a report per run, the serial logs and `gl.log` are in `/sdcard/Android/data/com.symemu.android/files/run/`.
 
 ## Build, install, run (PC, phone on USB)
 

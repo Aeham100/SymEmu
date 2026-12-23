@@ -1,5 +1,5 @@
 // DeviceFacts.kt: the Android side of the checks (Checks.kt): reads the device into a Facts value.
-package org.qembian.hosted
+package com.symemu.android
 
 import android.app.ActivityManager
 import android.app.NotificationManager

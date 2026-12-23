@@ -1,7 +1,7 @@
 // MainActivity.kt: the start screen. It checks the device (Checks.kt), imports the firmware, runs the phone program's
 // own start check (--preflight: the probe's steps 1-7) and boots the phone headless (M1), showing every result in
 // words a person can act on, the probe lines and the serial log's tail.
-package org.qembian.hosted
+package com.symemu.android
 
 import android.Manifest
 import android.app.Activity

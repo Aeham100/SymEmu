@@ -1,4 +1,4 @@
-package org.qembian.hosted
+package com.symemu.android
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

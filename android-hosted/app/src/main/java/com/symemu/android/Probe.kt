@@ -1,6 +1,6 @@
 // Probe.kt: the phone program's probe lines and how it ended (src/hosted/nucleus/nu_probe.h; the PC's copy is
 // tools/hosted/android/probe.py, both tested on the same cases). Pure Kotlin.
-package org.qembian.hosted
+package com.symemu.android
 
 data class ProbeLine(val step: Int, val check: String, val status: String, val kv: Map<String, String>)
 

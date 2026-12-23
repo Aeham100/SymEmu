@@ -2,7 +2,7 @@
 // The PC packs it (tools/hosted/android/firmware_pack.py: QSPARSE files + manifest.json) and pushes it with adb to
 // <external files>/import/<rom>/; the app imports it into <files>/fw/<rom>/ and writes nk_rom.args with its own paths
 // (the phone program reads ROM_ARGS, src/hosted/tests/romload.h). Qsparse and ElfCheck are pure (unit-tested).
-package org.qembian.hosted
+package com.symemu.android
 
 import java.io.DataInputStream
 import java.io.EOFException

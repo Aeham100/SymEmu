@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 import probe  # noqa: E402
 
 APP = os.path.join(ROOT, 'android-hosted', 'app')
-KT = os.path.join(APP, 'src', 'main', 'java', 'org', 'qembian', 'hosted')
+KT = os.path.join(APP, 'src', 'main', 'java', 'com', 'symemu', 'android')
 NUC = os.path.join(ROOT, 'src', 'hosted', 'nucleus')
 KN = os.path.join(ROOT, 'build', 'hosted', 'htest', 'a64', 'nokia-808-rm807', 't', 'kn_efile')
 KN32 = os.path.join(ROOT, 'build', 'hosted', 'htest', 'dev', 'nokia-808-rm807', 't', 'kn_efile')	# --arch arm
@@ -66,7 +66,7 @@ class Mirror(unittest.TestCase):
         self.assertIn('sideKeys(keys)', a)
         self.assertIn('KEYCODE_VOLUME_UP -> "volup"', a)
         self.assertIn('KEYCODE_BACK) return true', a)
-        self.assertIn('Java_org_qembian_hosted_Gl_key', open(os.path.join(APP, 'src/main/cpp/hostedgl.c')).read())
+        self.assertIn('Java_com_symemu_android_Gl_key', open(os.path.join(APP, 'src/main/cpp/hostedgl.c')).read())
         self.assertIn('external fun key(', kt('Gl.kt'))
         self.assertIn('Gl.key(', kt('KeyStrip.kt'))
 
@@ -164,7 +164,7 @@ class Mirror(unittest.TestCase):
 
     def test_same_probe_sample(self):
         import android_probe_test
-        k = re.search(r'private val sample = """(.*?)"""', open(os.path.join(APP, 'src/test/java/org/qembian/hosted/ProbeTest.kt')).read(), re.S).group(1)
+        k = re.search(r'private val sample = """(.*?)"""', open(os.path.join(APP, 'src/test/java/com/symemu/android/ProbeTest.kt')).read(), re.S).group(1)
         self.assertEqual([x.strip() for x in k.strip().splitlines()], android_probe_test.SAMPLE)
 
 

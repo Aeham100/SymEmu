@@ -3,7 +3,7 @@
 // /sys/devices/system/cpu/aarch32_el0 on phones where only some cores can: the S23's A510 + A710, not its X3 + A715).
 // XLAT64: the a64 kn_efile with the translator (libsymbian.so), for arm64-only phones. The choice and its reason are
 // shown on the start screen; adb can force one (--es engine native32|xlat64). Pure (unit-tested): DeviceFacts reads.
-package org.qembian.hosted
+package com.symemu.android
 
 enum class Engine(val id: String, val lib: String, val title: String) {
     NATIVE32("native32", "libsymbian32.so", "native ARM32"),

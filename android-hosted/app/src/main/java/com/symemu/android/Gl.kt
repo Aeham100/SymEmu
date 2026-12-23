@@ -2,7 +2,7 @@
 // syborg_gl.c). The phone program attaches to it through the channel file (GLCHAN); the server composes the phone's
 // screen on this phone's GPU and presents it into MainActivity's SurfaceView, fitted with its aspect kept (present=
 // window). One server per app process, reset before each new phone.
-package org.qembian.hosted
+package com.symemu.android
 
 import android.content.Context
 import android.util.Log

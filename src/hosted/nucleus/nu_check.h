@@ -1,6 +1,6 @@
 /* nu_check.h: the host checks the nucleus makes before it touches the address space, and its stable exit codes
  * (project android-app, docs/hosted-eka2/android/plan.md M0). Private to src/hosted/nucleus; the Android app mirrors
- * the codes and names (android-hosted/app/src/main/java/org/qembian/hosted/Checks.kt), tests/android_hosted_test.py
+ * the codes and names (android-hosted/app/src/main/java/com/symemu/android/Checks.kt), tests/android_hosted_test.py
  * keeps both in step.
  *
  * Every refusal the nucleus can make is one code: printed as "NUCLEUS: ERROR <name>: <text> ..." on fd 2, as a

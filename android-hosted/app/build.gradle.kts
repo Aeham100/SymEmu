@@ -1,4 +1,4 @@
-// qembian hosted: the app (android-hosted/README.md). The phone program is the a64 kn_efile, built by
+// SymEmu: the app (android-hosted/README.md). The phone program is the a64 kn_efile, built by
 // `python3 tools/hosted/htest.py --arch a64 --rom nokia-808-rm807 --build-only kn_efile`, shipped as
 // lib/arm64-v8a/libsymbian.so and run from nativeLibraryDir (docs/hosted-eka2/android/plan.md).
 plugins {
@@ -40,11 +40,11 @@ android {
         fatal += "NewApi"
         disable += "GestureBackNavigation"
     }
-    namespace = "org.qembian.hosted"
+    namespace = "com.symemu.android"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
     defaultConfig {
-        applicationId = "org.qembian.hosted"
+        applicationId = "com.symemu.android"
         minSdk = 29             // Android 10 (deps built at API 29: tools/hosted/android/gl_deps.sh)
         targetSdk = 36          // the newest installed platform: the release target (plan.md M1)
         versionCode = 1

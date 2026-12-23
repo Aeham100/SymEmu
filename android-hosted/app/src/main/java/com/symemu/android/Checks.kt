@@ -2,7 +2,7 @@
 // (project android-app; docs/hosted-eka2/android/plan.md). Pure Kotlin (no Android types): DeviceFacts.kt gathers the
 // facts, ChecksTest.kt tests the rules. The nucleus's codes mirror src/hosted/nucleus/nu_check.{h,c}
 // (tests/android_hosted_app_test.py keeps them in step).
-package org.qembian.hosted
+package com.symemu.android
 
 enum class Level { OK, INFO, WARN, ERROR }
 

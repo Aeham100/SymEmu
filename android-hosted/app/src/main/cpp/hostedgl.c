@@ -29,7 +29,7 @@ static void *gl_thread(void *unused)
 
 /* Gl.start(args, log): the server on its own thread (args as glserver's command line, without the program name);
    its stderr (the whole app's: Android discards it otherwise) goes to log. 0 started, 1 already running, <0 errno */
-JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_start(JNIEnv *env, jclass cls, jobjectArray args, jstring log)
+JNIEXPORT jint JNICALL Java_com_symemu_android_Gl_start(JNIEnv *env, jclass cls, jobjectArray args, jstring log)
 {
     (void)cls;
     if (__atomic_load_n(&GlRunning, __ATOMIC_ACQUIRE)) {
@@ -67,14 +67,14 @@ JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_start(JNIEnv *env, jclass cls,
 }
 
 /* 1 while the server runs; its exit code after (-1: never ran) as -100 - code when it ended */
-JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_state(JNIEnv *env, jclass cls)
+JNIEXPORT jint JNICALL Java_com_symemu_android_Gl_state(JNIEnv *env, jclass cls)
 {
     (void)env; (void)cls;
     return __atomic_load_n(&GlRunning, __ATOMIC_ACQUIRE) ? 1 : GlExit < 0 ? 0 : -100 - GlExit;
 }
 
 /* the SurfaceView's surface (null: destroyed); returns when the server let the old one go */
-JNIEXPORT jboolean JNICALL Java_org_qembian_hosted_Gl_setWindow(JNIEnv *env, jclass cls, jobject surface)
+JNIEXPORT jboolean JNICALL Java_com_symemu_android_Gl_setWindow(JNIEnv *env, jclass cls, jobject surface)
 {
     (void)cls;
     ANativeWindow *w = surface ? ANativeWindow_fromSurface(env, surface) : NULL;   /* a reference, the server's */
@@ -82,7 +82,7 @@ JNIEXPORT jboolean JNICALL Java_org_qembian_hosted_Gl_setWindow(JNIEnv *env, jcl
 }
 
 /* before each new phone */
-JNIEXPORT jboolean JNICALL Java_org_qembian_hosted_Gl_reset(JNIEnv *env, jclass cls)
+JNIEXPORT jboolean JNICALL Java_com_symemu_android_Gl_reset(JNIEnv *env, jclass cls)
 {
     (void)env; (void)cls;
     return glserver_android_reset() ? JNI_TRUE : JNI_FALSE;
@@ -100,7 +100,7 @@ static volatile uint32_t *Shm;
 static int ShmW, ShmH;
 
 /* Gl.attachShm(path, guest width, height): the PHONE file (4 MB, the app made it); 0 or -errno */
-JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_attachShm(JNIEnv *env, jclass cls, jstring path, jint w, jint h)
+JNIEXPORT jint JNICALL Java_com_symemu_android_Gl_attachShm(JNIEnv *env, jclass cls, jstring path, jint w, jint h)
 {
     (void)cls;
     const char *p = (*env)->GetStringUTFChars(env, path, NULL);
@@ -127,7 +127,7 @@ JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_attachShm(JNIEnv *env, jclass 
 
 /* Gl.touch(view width, height, x, y, down, finger 0..7: the ring's slot, hdisplay.cpp DrainPointer): one sample; 1 = the point is on the picture, 0 = outside (sent clamped to
    its edge), -1 = not sent (no PHONE file, ring full) */
-JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_touch(JNIEnv *env, jclass cls, jint vw, jint vh, jint x, jint y,
+JNIEXPORT jint JNICALL Java_com_symemu_android_Gl_touch(JNIEnv *env, jclass cls, jint vw, jint vh, jint x, jint y,
                                                         jboolean down, jint finger)
 {
     (void)env; (void)cls;
@@ -161,7 +161,7 @@ JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_touch(JNIEnv *env, jclass cls,
 #define KEY_SLOTS 64u
 
 /* Gl.key(scan, down): 1 sent, -1 not (no PHONE file, ring full) */
-JNIEXPORT jint JNICALL Java_org_qembian_hosted_Gl_key(JNIEnv *env, jclass cls, jint scan, jboolean down)
+JNIEXPORT jint JNICALL Java_com_symemu_android_Gl_key(JNIEnv *env, jclass cls, jint scan, jboolean down)
 {
     (void)env; (void)cls;
     volatile uint32_t *m = __atomic_load_n(&Shm, __ATOMIC_ACQUIRE);

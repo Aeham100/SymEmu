@@ -298,7 +298,8 @@ def newer(out, srcs):
 # ---- hosted-arm64: the ILP32 build (GCC 14 -mabi=ilp32; clang's ELF ILP32 emits the LP64 layout). Always
 # -ffreestanding: without it <stdint.h> comes from the LP64 sysroot and uint64_t is a 4-byte `unsigned long`
 # (docs/hosted-eka2/arm64/hacks.md). No libgcc exists for ILP32: -mno-outline-atomics keeps __atomic inline.
-GCC_A64 = 'aarch64-suse-linux-gcc'
+# openSUSE's name, or Debian's and Ubuntu's; the first name when there is neither, so that a build says what it wants
+GCC_A64 = next((n for n in ('aarch64-suse-linux-gcc', 'aarch64-linux-gnu-gcc') if shutil.which(n)), 'aarch64-suse-linux-gcc')
 CC_A64 = [GCC_A64, '-mabi=ilp32', '-march=armv8-a', '-mno-outline-atomics', '-O2', '-g', '-ffreestanding',
           '-fno-stack-protector', '-fno-pic', '-fno-builtin', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables',
           '-fno-omit-frame-pointer', '-ffixed-x18', '-Wall', '-Wno-unused-parameter', '-Wno-misleading-indentation',

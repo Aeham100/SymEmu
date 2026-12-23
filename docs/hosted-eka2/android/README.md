@@ -10,6 +10,6 @@ The Nokia 808 as an unrooted Android app on the hosted-arm64 kernel and translat
 | `hacks.md` | this project's shortcuts, guesses and surprises |
 | `../arm64/android.md` | the first assessment (possible / not possible, root, compared with QEMU); plan.md supersedes it where they differ |
 
-Code: `android-hosted/` (the app, `org.qembian.hosted`; `android/` is the QEMU app), `tools/hosted/android/` (firmware pack,
+Code: `android-hosted/` (the app, `com.symemu.android`; `android/` is the QEMU app), `tools/hosted/android/` (firmware pack,
 seccomp audit, probe parser, `m1.sh`), the nucleus's checks and probe (`src/hosted/nucleus/nu_check.c`, `nu_probe.c`).
 The phone itself is the a64 `kn_efile` (`../arm64/README.md`).

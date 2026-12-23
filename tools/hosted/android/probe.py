@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The M1 probe's lines and the phone process's end, read on the PC (project android-app;
 docs/hosted-eka2/android/plan.md "M1 probe", src/hosted/nucleus/nu_probe.h). The app has the same logic in Kotlin
-(android-hosted/app/src/main/java/org/qembian/hosted/Probe.kt); tests/android_probe_test.py checks both.
+(android-hosted/app/src/main/java/com/symemu/android/Probe.kt); tests/android_probe_test.py checks both.
 
     python3 tools/hosted/android/probe.py FILE [--exit STATUS | --signal N]   summary of a probe file
 

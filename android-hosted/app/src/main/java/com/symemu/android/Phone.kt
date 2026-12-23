@@ -1,7 +1,7 @@
 // Phone.kt: runs the phone program (nativeLibraryDir/libsymbian.so) as a child process and keeps what it reports:
 // the probe lines (PROBE_FD=3, src/hosted/nucleus/nu_probe.h), the serial log, how it ended, and a report per run
 // (docs/hosted-eka2/android/m1-report.md is made from them). One run at a time.
-package org.qembian.hosted
+package com.symemu.android
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
@@ -23,7 +23,7 @@ object Native {
 }
 
 object Phone {
-    const val TAG = "qembian-hosted"
+    const val TAG = "SymEmu"
     enum class Mode { PREFLIGHT, BOOT }
     enum class State { IDLE, RUNNING, ENDED }
 

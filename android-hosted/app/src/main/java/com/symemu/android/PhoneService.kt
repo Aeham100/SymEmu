@@ -1,6 +1,6 @@
 // PhoneService.kt: the foreground service that holds the running phone (a lifecycle aid, not an exemption from the
 // phantom process killer: plan.md M2). It starts the boot and stops itself when the phone program ends.
-package org.qembian.hosted
+package com.symemu.android
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -19,7 +19,7 @@ class PhoneService : Service() {
         nm.createNotificationChannel(NotificationChannel("phone", "Running phone", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "phone")
-            .setContentTitle("Nokia 808 running")
+            .setContentTitle("Nokia 808 is running")
             .setContentText("Symbian on the hosted kernel")
             .setSmallIcon(R.drawable.ic_app)
             .setContentIntent(open)
@@ -40,7 +40,7 @@ class PhoneService : Service() {
     }
 
     companion object {
-        const val ACTION_BOOT = "org.qembian.hosted.BOOT"
+        const val ACTION_BOOT = "com.symemu.android.BOOT"
         const val EXTRA_ENGINE = "engine"       // the engine the start screen chose (Engine.id)
     }
 }
