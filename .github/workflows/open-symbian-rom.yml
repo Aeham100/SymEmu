@@ -36,10 +36,19 @@ jobs:
         run: |
           # generated from the kernel's own execs.txt (tools/device.py build --kernel does the same)
           k=build/epocroot/sf/os/kernelhwsrv/kernel/eka/kernel
-          python3 -I tools/personality/gen_exec_map.py $k/execs.txt $k/execpers_map.h > kernel.log 2>&1
+          maps=$(for m in personalities/*/exec.map; do printf '%s=%s ' "$(basename "$(dirname "$m")")" "$m"; done)
+          python3 -I tools/personality/gen_exec_map.py $k/execs.txt $k/execpers_map.h $maps > kernel.log 2>&1
           scripts/build-kernel.sh $VARIANT >> kernel.log 2>&1
       - name: Base port and ROM
-        run: scripts/build-syborg.sh $VARIANT > syborg.log 2>&1
+        run: |
+          # the driver ABI of the default device's Symbian version (build/ is made by tools/device.py otherwise)
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'tools')
+          import device
+          print(device.write_kabi_mmh(device.load(None), True))
+          PY
+          scripts/build-syborg.sh $VARIANT > syborg.log 2>&1
       - name: What broke
         if: failure()
         run: |
