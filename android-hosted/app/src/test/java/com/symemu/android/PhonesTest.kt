@@ -31,6 +31,7 @@ class PhonesTest {
         val rows = KeypadLayout.rows(Pad.QWERTY, setOf("q", "e", "star", "1", "enter"))
         assertEquals(listOf(listOf("1", "star"), listOf("q", "e"), listOf("enter")), rows.map { r -> r.map { it.name } })
         assertTrue(KeypadLayout.rows(Pad.QWERTY, emptySet()).isEmpty())
+        assertEquals(listOf("esc", "tab", "left", "up", "right", "down"), KeypadLayout.rows(Pad.QWERTY, KeypadLayout.PC_KEYS.keys)[0].map { it.name })
         assertEquals(listOf("power" to "Power", "volup" to "Volume up"), KeypadLayout.extras(setOf("volup", "power", "q")))
     }
 }

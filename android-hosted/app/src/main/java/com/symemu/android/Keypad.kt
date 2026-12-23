@@ -67,7 +67,11 @@ object KeypadLayout {
 
     fun rows(pad: Pad, has: Set<String>): List<List<PadKey>> = when (pad) {
         Pad.NUMERIC -> NUMERIC.map { r -> r.map { if (it.name in has) it else GAP } }.filter { r -> r.any { it.name.isNotEmpty() } }
-        Pad.QWERTY -> QWERTY.map { r -> r.filter { it.name in has } }.filter { it.isNotEmpty() }
+        Pad.QWERTY -> QWERTY.map { r -> r.filter { it.name in has } }.filter { it.isNotEmpty() }.let { r ->
+            // no phone keys on top: the lone up key joins the other arrows
+            if (r.size < 2 || r[0] != listOf(UP) || LEFT !in r[1]) r
+            else listOf(r[1].flatMap { if (it == LEFT) listOf(LEFT, UP) else listOf(it) }) + r.drop(2)
+        }
         Pad.FRONT -> FRONT.map { r -> r.filter { it.name in has } }.filter { it.isNotEmpty() }
     }
 

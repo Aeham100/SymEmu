@@ -21,6 +21,7 @@ echo "Android $(sh_ getprop ro.build.version.release), $(sh_ getprop ro.product.
 adb root > /dev/null 2>&1; sleep 2; adb connect localhost:15555 > /dev/null 2>&1
 adb install -g "$APK" || exit 1
 
+sh_ settings put secure immersive_mode_confirmations confirmed      # Android's "Viewing full screen" notice takes the first keys
 adb logcat -c
 sh_ am start -W -n $P/.HomeActivity | grep -E 'Status|TotalTime|Error'
 sleep 4; shot 1-home
@@ -28,7 +29,7 @@ sleep 4; shot 1-home
 sh_ am start -W -n $P/.MainActivity --es action preflight | grep -E 'Status|Error'
 sleep 12; shot 2-808-check
 # without firmware the app offers no start check: its program by hand, as the app's user. Steps 1-6 are the host's (memory
-# layout, threads, signals, generated code); step 7 wants the phone's ROM and must be the one that fails
+# layout, threads, signals, generated code)
 lib=$(sh_ dumpsys package $P | sed -n 's/.*legacyNativeLibraryDir=//p' | sed -n 1p)/arm64/libsymbian.so
 uid=$(sh_ stat -c %u /data/data/$P)
 sh_ "cd /data/data/$P && su $uid sh -c 'PROBE_FD=1 $lib --preflight'; echo end \$?" > "$OUT/preflight.txt"
@@ -40,6 +41,8 @@ if grep -qx assets/open-symbian/rom.img.gzip "$OUT/apk-files.txt"; then
   sh_ am start -W -n $P/.EmulatorActivity --es phone open-symbian | grep -E 'Status|Error'
   sleep 25; shot 3-open-symbian
   sh_ input text help; sh_ input keyevent 66; sleep 5; shot 4-open-symbian-help
+  # the same by touch, on the app's own keys: "ps" and Enter (places for this 720x1480 screen)
+  for at in "684 1150" "120 1245" "655 1430"; do sh_ input swipe $at $at 120; sleep 1; done; sleep 4; shot 5-open-symbian-touch
   sh_ "cat /data/data/$P/files/data/*/engine.log" | tail -20 > "$OUT/engine.txt"
   [ -n "$(sh_ pidof $P:qemu)" ] || bad "the QEMU process is gone"
 else

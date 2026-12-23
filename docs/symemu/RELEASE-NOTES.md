@@ -10,7 +10,7 @@ The first version of SymEmu: classic Symbian phones on Android, based on [Qembia
 
 ## What you can do with it
 
-- Start **Symbian (open source)** right after installing. It is Symbian's own kernel, file server, window server and text
+- Start **Open Symbian** right after installing. It is Symbian's own kernel, file server, window server and text
   shell, built from the Symbian Foundation's published sources. There is no phone interface in it: you get a blue screen with a
   command line. Type `help`, `dir` or `ps`.
 - Add phones from your own firmware. A PC turns the firmware into one `.symphone` file ([how](FIRMWARE.md)); the app adds it
