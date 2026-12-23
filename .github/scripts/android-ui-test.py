@@ -14,6 +14,7 @@ OUT = sys.argv[1]
 TOP = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APP = TOP + '/android-hosted/app/src'
 P = 'com.symemu.android'
+SCREENS_ONLY = bool(os.environ.get('SCREENS_ONLY'))        # this Android cannot run a phone (android-screens-test.sh)
 FIX = APP + '/test/resources/builder'
 bad = []
 
@@ -437,6 +438,17 @@ def firmware():
             fail(f'no error for a file that is no package: {t[:6]}')
         back()
     # QEMU takes the package the app made. The ROM is made up, so no Symbian can start: the engine must run it
+    if not SCREENS_ONLY:
+        engine()
+    sh('cmd uimode night no')
+    stop()
+    if build('nokia-6680', 'Nokia 6680', False):           # the other kind: a compressed core, a 69 MB NAND image
+        start('HomeActivity')
+        shot('h-dark-phones')
+    stop()
+
+
+def engine():
     start('EmulatorActivity', '--es', 'phone', 'ngageqd')
     time.sleep(12)
     shot('e-1-dark')
@@ -444,12 +456,6 @@ def firmware():
         fail('the engine did not run the package: ' + sh(f'tail -5 /data/data/{P}/files/data/ngageqd/engine.log'))
     else:
         print('ngageqd: the engine runs the package')
-    sh('cmd uimode night no')
-    stop()
-    if build('nokia-6680', 'Nokia 6680', False):           # the other kind: a compressed core, a 69 MB NAND image
-        start('HomeActivity')
-        shot('h-dark-phones')
-    stop()
 
 
 def rotate():
@@ -480,6 +486,9 @@ def rtl_dark():
         tap('Open Symbian')
         shot('a-phone')
         stop()
+        if SCREENS_ONLY:
+            choose_language('en', 'ar')
+            return stop()
         start('EmulatorActivity', '--es', 'phone', 'ngageqd')
         time.sleep(6)
         shot('a-emulator')

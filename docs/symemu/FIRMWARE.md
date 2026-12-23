@@ -1,8 +1,11 @@
 # Phone packages: your own firmware in SymEmu
 
-SymEmu comes with one ready phone, "Symbian (open source)", built from the Symbian Foundation's EPL sources. Every other
-phone needs a package you make on a PC from **your own phone's flash files**. No firmware is in the app or this
-repository, and packages hold firmware: keep them to yourself.
+SymEmu comes with one ready phone, "Open Symbian", built from the Symbian Foundation's EPL sources. Every other phone needs a
+package made from **your own phone's flash files**. No firmware is in the app or this repository, and packages hold firmware:
+keep them to yourself.
+
+**For the 22 phones before Symbian 9 you need no PC:** the [Firmware Builder](FIRMWARE-BUILDER.md) in the app makes the package. This page
+is the way on a PC. It is the only one for the later phones and the 808, because they need a kernel built for each phone.
 
     flash files  ->  qembian's tools on a PC  ->  one .symphone file  ->  "Add a phone package" in the app
 
@@ -44,6 +47,8 @@ python3 tools/symemu/pack.py nokia-808-rm807
 
 ## Older phones (Symbian 6.0 to 8.1, UIQ 2, Series 80 and 90)
 
+The app can do this itself: [FIRMWARE-BUILDER.md](FIRMWARE-BUILDER.md). On a PC:
+
 These need no kernel build and no containers, only the extraction of their flash files. Each phone's page has its file
 names and commands:
 
@@ -82,7 +87,7 @@ adding it again. Older phones format their memory at the first start and show no
 
 | The app says | What to do |
 |---|---|
-| "... is damaged", "... is missing from it" | the copy is incomplete: copy the package again |
-| "it has format N and this SymEmu reads format 1" | update the app, or make the package again with this repository |
-| "it is not a phone package" | the file was not made by `pack.py`, or it was unpacked and zipped again |
-| an option or device it does not allow | the same: the app runs only the options `pack.py` writes |
+| "... is damaged or missing in the package" | the copy is incomplete: copy the package again |
+| "The package has format N. This version of SymEmu reads format 1" | update the app, or make the package again with this repository |
+| "This is not a phone package" | the file was not made by `pack.py` or the Firmware Builder, or it was unpacked and zipped again |
+| "The package asks for something a phone package may not do" | the same: the app runs only the options those two write |

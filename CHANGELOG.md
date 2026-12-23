@@ -25,8 +25,9 @@ SymEmu's own changes. What came from Qembian is in Qembian's history.
 
 ### Fixed
 
-- A package that cannot be read, a full storage or too little memory gives a message instead of ending the app.
-- The state of an open screen stays when Android makes it again (turning, theme, language).
+- Turning the device while a phone package was being added lost the progress and the result, and let a second one start.
+- Too little memory while adding a package ended the app; now it gives a message.
+- The Nokia 808 page drew its texts anew twice a second even when nothing had changed.
 
 ## 1.0.0-beta1 (2026-12-23)
 

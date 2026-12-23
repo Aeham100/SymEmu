@@ -1,5 +1,5 @@
-# Publishing a release on GitHub attaches the APK to it: the one "Android APK" built and tested for the tagged commit.
-# The tag is "v" + versionName (android-hosted/app/build.gradle.kts), for example v1.0.0-beta1.
+# Publishing a release on GitHub attaches the release and the debug APK that "Android APK" built and tested for the tagged commit.
+# The tag is "v" + versionName (android-hosted/app/build.gradle.kts), for example v1.0.0-beta1.5.
 name: APK for the release
 on:
   release:
@@ -33,11 +33,14 @@ jobs:
           left=$(git diff --name-only "$sha" HEAD -- . ':!*.md' ':!docs' ':!.github')
           [ -z "$left" ] || stop "changed since the build of $sha: $left"
           gh run download "$id" -n SymEmu -D apk
-          apk=$(find apk -name '*release*.apk'); [ "$(echo "$apk" | wc -l)" = 1 ] && [ -f "$apk" ] || stop "not one release APK: $apk"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/apksigner" verify --min-sdk-version 29 "$apk" || stop "the APK's signature is not valid"
-          info=$("$tools/aapt2" dump badging "$apk" | sed -n 1p); echo "$info"
-          case "$info" in *"versionName='${TAG#v}'"*) ;; *) stop "tag $TAG does not fit the APK: $info" ;; esac
-          mv "$apk" "SymEmu-${TAG#v}.apk"
-          echo "::notice title=APK::run $id, commit $sha, $(sha256sum "SymEmu-${TAG#v}.apk")"
-          gh release upload "$TAG" "SymEmu-${TAG#v}.apk" --clobber
+          for kind in release debug; do
+            apk=$(find apk -name "*$kind*.apk"); [ "$(echo "$apk" | wc -l)" = 1 ] && [ -f "$apk" ] || stop "not one $kind APK: $apk"
+            "$tools/apksigner" verify --min-sdk-version 29 "$apk" || stop "the $kind APK's signature is not valid"
+            info=$("$tools/aapt2" dump badging "$apk" | sed -n 1p); echo "$info"
+            case "$info" in *"versionName='${TAG#v}'"*) ;; *) stop "tag $TAG does not fit the $kind APK: $info" ;; esac
+            out="SymEmu-${TAG#v}.apk"; [ $kind = release ] || out="SymEmu-${TAG#v}-debug.apk"
+            mv "$apk" "$out"
+            echo "::notice title=$kind APK::run $id, commit $sha, $(stat -c %s "$out") bytes, $(sha256sum "$out")"
+          done
+          gh release upload "$TAG" "SymEmu-${TAG#v}.apk" "SymEmu-${TAG#v}-debug.apk" --clobber

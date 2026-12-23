@@ -3,7 +3,7 @@
 ## The easy way: GitHub Actions
 
 Every push builds everything from source ([android.yml](../../.github/workflows/android.yml)): both 808 kernels, the QEMU
-engine and the app with its unit tests and lint. Then it runs the APK in an arm64 Android
+engine and the app with its unit tests and lint. Then it runs the APK in arm64 Androids
 ([android-test.yml](../../.github/workflows/android-test.yml)). Open the run on the repository's Actions page and download
 the artifact **SymEmu**; it holds the debug and the release APK. The parts that did not change come from a cache.
 
@@ -58,15 +58,21 @@ Keep the key and its password out of git, and keep a copy: without it you cannot
 ## Releases
 
 1. Set `versionName` and `versionCode` in `android-hosted/app/build.gradle.kts`, push, and wait for "Android APK" to pass.
-2. On GitHub, publish a release with the tag `v` + `versionName` (for example `v1.0.0-beta1`) on that commit.
+2. On GitHub, publish a release with the tag `v` + `versionName` (for example `v1.0.0-beta1.5`) on that commit.
 
-`.github/workflows/release.yml` then attaches the APK that was built and tested for the tagged commit. It refuses a failed
+`.github/workflows/release.yml` then attaches the release and the debug APK that were built and tested for the tagged commit. It refuses a failed
 build, a tag that does not fit the APK's version, and code changed since the build.
 
 ## Tests
 
 ```sh
-python3 -m unittest tests.symemu_pack_test tests.hosted_sound_test tests.android_hosted_app_test
+pip install numpy                                # some extractors the Firmware Builder is compared with
+python3 -m unittest tests.symemu_pack_test tests.hosted_sound_test tests.android_hosted_app_test \
+  tests.symemu_builder_test tests.symemu_strings_test
 cd android-hosted && ./gradlew testDebugUnitTest
 .github/scripts/android-test.sh APK OUTDIR      # an arm64 Linux machine with Docker and binder
 ```
+
+The last one starts the APK in a real Android (`ANDROID=14.0.0` and others), then uses the app like a person
+(`android-ui-test.py`): it chooses each of the 20 languages and looks for English that is left, changes the theme and restarts the app, and
+takes made-up flash files through the Firmware Builder, the export, the import and the emulator.

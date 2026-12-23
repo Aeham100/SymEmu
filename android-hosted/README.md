@@ -18,6 +18,9 @@ Building: [docs/symemu/BUILD.md](../docs/symemu/BUILD.md). Phone packages: [docs
 | `EmulatorActivity.kt`, `Keypad.kt` | the running phone: its screen, touch, keys, lids, menu |
 | `QemuService.kt`, `Qemu.kt`, `Qmp.kt` | QEMU in its own process (`:qemu`), started once per run; its library is `android/native/` |
 | `SaveStates.kt`, `Settings.kt` | save states (phones without host GL), settings |
+| `BuilderActivity.kt`, `Projects.kt`, `FirmwareBuilder.kt`, `FlashFile.kt` | the Firmware Builder: screens, saved projects, the images and package, the flash file formats ([how it works](../docs/symemu/FIRMWARE-BUILDER.md)) |
+| `ManagerActivity.kt`, `SettingsActivity.kt` | the Firmware Manager, the settings |
+| `Screen.kt`, `Ui.kt`, `Look.kt`, `Text.kt` | what the screens share: long work, the look, theme and language, the texts ([translations](../docs/symemu/TRANSLATING.md)) |
 | `MainActivity.kt`, `Phone.kt`, `Checks.kt`, `Gl.kt`, ... | the 808 |
 
 # The 808

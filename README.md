@@ -20,8 +20,11 @@ Nokia S60 and Sony Ericsson UIQ Symbian firmware. It keeps Qembian's technology 
   phone.
 - **One Symbian is included:** the kernel, window server and text shell from the Symbian Foundation's open sources.
 
-**Status: beta.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real firmware has been tried
-in SymEmu's QEMU engine on Android yet. The app says for each phone what is known about it.
+**Status: beta, version 1.0.0-beta1.5.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real
+firmware has been tried in SymEmu's QEMU engine on Android yet. The app says for each phone what is known about it.
+
+New in this version: the **Firmware Builder**, **20 languages**, and **dark, light and system themes**
+([changelog](CHANGELOG.md)).
 
 <p>
 <img src="docs/symemu/images/home.webp" width="240" alt="SymEmu's start page: Open Symbian, and the phones you can add by Symbian version">
@@ -32,6 +35,13 @@ in SymEmu's QEMU engine on Android yet. The app says for each phone what is know
 ## Features
 
 - Native Android application, no root.
+- **Firmware Builder:** makes the phone package of 22 phones before Symbian 9 from your own phone's flash files, on the Android device
+  ([how](docs/symemu/FIRMWARE-BUILDER.md)). Later phones need a PC for that.
+- **Firmware Manager:** checks, exports and removes the phones on your device.
+- **20 languages:** English, Arabic, Spanish, French, German, Italian, Portuguese, Brazilian Portuguese, Russian, Turkish, Persian, Hindi,
+  Chinese (simplified and traditional), Japanese, Korean, Indonesian, Vietnamese, Polish, Ukrainian. Arabic and Persian run from
+  right to left. ([Corrections are welcome](docs/symemu/TRANSLATING.md).)
+- **Dark, light or system theme** on every screen.
 - A library of 48 phones, and one file per phone (`.symphone`) that you add with Android's file picker.
 - Keys on the screen to match each phone: number keypad, full keyboard or front keys. Touch with several fingers where the
   phone had it.
@@ -57,9 +67,11 @@ in SymEmu's QEMU engine on Android yet. The app says for each phone what is know
 1. Download the APK from the [Releases](https://github.com/Aeham100/SymEmu/releases) page.
 2. Install it and open SymEmu.
 3. Start "Open Symbian" to see whether the emulator runs on your phone.
-4. For another phone, make its package from your own firmware on a PC: [docs/symemu/FIRMWARE.md](docs/symemu/FIRMWARE.md).
+4. For another phone, make its package from your own firmware: with the
+   [Firmware Builder](docs/symemu/FIRMWARE-BUILDER.md) in the app (phones before Symbian 9), or
+   [on a PC](docs/symemu/FIRMWARE.md) (all phones).
 
-What is tested and what is not: [release notes](docs/symemu/RELEASE-NOTES.md).
+More: [docs/symemu/INSTALL.md](docs/symemu/INSTALL.md). What is tested and what is not: [release notes](docs/symemu/RELEASE-NOTES.md).
 
 ## Building
 
@@ -76,6 +88,8 @@ GitHub Actions builds everything on each push. For your own PC: [docs/symemu/BUI
 - [x] Update Android application ID.
 - [x] Improve device selection.
 - [x] Improve firmware management.
+- [x] Firmware Builder in the app (1.0.0-beta1.5). Not yet tried with a real firmware file.
+- [x] 20 languages, dark and light themes (1.0.0-beta1.5).
 - [ ] Test Android compatibility on real phones.
 - [x] Publish first APK (beta, signed with the test key).
 - [ ] Publish signed release APK.

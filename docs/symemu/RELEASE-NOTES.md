@@ -1,37 +1,58 @@
-# SymEmu 1.0.0-beta1
+# SymEmu 1.0.0-beta1.5 – Firmware Builder & Customization Update
 
-The first version of SymEmu: classic Symbian phones on Android, based on [Qembian](https://github.com/emgfc/qembian).
+Classic Symbian phones on Android, based on [Qembian](https://github.com/emgfc/qembian).
+
+## New
+
+- **Firmware Builder.** Makes the phone package of 22 phones before Symbian 9 (Nokia 7650 to N90, N-Gage, Communicators, 7710,
+  Sony Ericsson P800 to P910i) from your own phone's flash files, on the Android device, without a PC. It recognises the
+  files, chooses the phone, checks checksums and versions, shows its progress, explains errors, and keeps your projects.
+  [How it works](FIRMWARE-BUILDER.md)
+- **Firmware Manager.** Shows, checks, exports and removes the phones on your device.
+- **20 languages.** English, Arabic, Spanish, French, German, Italian, Portuguese, Brazilian Portuguese, Russian, Turkish, Persian,
+  Hindi, Chinese (simplified and traditional), Japanese, Korean, Indonesian, Vietnamese, Polish and Ukrainian. The app changes at
+  once and remembers your choice. Arabic and Persian run from right to left.
+- **Dark Mode**, Light Mode and System Default, on every screen.
+- **New Settings:** Appearance, Language, Firmware, Emulator (performance, graphics, audio, input controls) and About, with the
+  open-source licenses.
+
+## Fixed
+
+- Turning the device while a phone package was being added lost the progress and the result.
+- Too little memory while adding a package ended the app; now it gives a message.
+- The Nokia 808 page drew its texts anew twice a second even when nothing had changed.
 
 ## Which APK
 
-- `SymEmu-1.0.0-beta1.apk`, one file for Android 10 and newer. ARM64 devices get everything; 32-bit ARM devices get the Nokia 808 only.
-- It is signed with the project's public test key. A later version signed with another key cannot update it: Android will ask
-  you to uninstall first, which also deletes the phones you added.
+- `SymEmu-1.0.0-beta1.5.apk` is the one to install: Android 10 and newer. ARM64 devices get everything; 32-bit ARM devices get the
+  Nokia 808 only.
+- `SymEmu-1.0.0-beta1.5-debug.apk` is the same app for developers (a debugger can attach).
+- Both are signed with the project's public test key, like beta1, so they install over it and your phones stay. If a later version
+  has another key, Android will ask you to uninstall first, which also deletes the phones you added: export them before.
 
-## What you can do with it
-
-- Start **Open Symbian** right after installing. It is Symbian's own kernel, file server, window server and text
-  shell, built from the Symbian Foundation's published sources. There is no phone interface in it: you get a blue screen with a
-  command line. Type `help`, `dir` or `ps`.
-- Add phones from your own firmware. A PC turns the firmware into one `.symphone` file ([how](FIRMWARE.md)); the app adds it
-  with Android's file picker.
-- On-screen keys for each phone, touch, lids and slides, outer displays, save states (phones without GPU graphics), sound.
+[Installing, step by step](INSTALL.md)
 
 ## What has been tested, and what has not
 
 | | State |
 |---|---|
-| The app and Open Symbian | Start, and take commands by keyboard and touch, in an ARM64 Android 14 (in a container on a server). Not yet tried on a real phone |
-| Nokia 808 | Qembian ran it on real Android phones. SymEmu's version passes its start check on Android 14, but has not been tried with firmware: not its new sound, and not its new package format |
+| The app | @TESTED@. Not yet tried on a real phone |
+| Languages and themes | Each of the 20 languages chosen in the running app: no English left on its screens, still there after a restart. Themes the same. The translations were not checked by native speakers |
+| Firmware Builder | For nine phones, at least one of each kind of firmware file, it makes the same images as Qembian's own PC tools, from made-up test files in the makers' formats. **Not yet tried with a real firmware file** |
+| Open Symbian | Starts and takes commands by keyboard and touch |
+| Nokia 808 | Qembian ran it on real Android phones. SymEmu's version passes its start check, but has not been tried with firmware |
 | 35 phones marked "Boots on PC" | Boot to the home screen in Qembian on a PC. Not tried in this app |
 | 12 phones marked "Experimental" | Stop before a usable home screen, or were never started |
 
 ## Known limits
 
 - No firmware is included, and none is offered for download.
-- MP3 and AAC are silent on all phones. Older phones (before S60 3rd Edition) have no sound at all.
+- Phones after Symbian 9 (N73, N95, E71, 5800, N8, 808 and others) still need a PC to make their package
+  ([how](FIRMWARE.md)): each needs a kernel built for it. The Firmware Builder recognises their files and says so.
+- A phone works best with the firmware version Qembian was made for; the Firmware Builder names it and warns about others.
+- MP3 and AAC are silent on all phones. Phones before S60 3rd Edition have no sound at all.
 - The phones are offline: the app has no internet permission. They do not use Android's camera, GPS or mobile network either.
 - The 808 needs a device with 4 KB memory pages. Some new devices use 16 KB pages.
-- A save state takes about 120 MB.
+- A save state takes about 120 MB. Phones before Symbian 9 and those with GPU graphics have none.
 - Speed on real devices is not measured yet. The first start of an older phone can show a black screen for minutes while it
   formats its memory.

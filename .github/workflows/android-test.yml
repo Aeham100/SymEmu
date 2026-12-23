@@ -1,5 +1,5 @@
-# Runs the APK in real arm64 Androids 12, 14, 15 and 16 (redroid on GitHub's arm64 runner) without phone firmware, uses it through its
-# screens and takes pictures.
+# Runs the APK in real arm64 Androids 12, 14 and 15 (redroid on GitHub's arm64 runner) without phone firmware, uses it through its
+# screens and takes pictures; and its screens alone in Google's emulator with Android 16.
 # Called by android.yml after each build; when only the test changes, it takes the branch's last built APK.
 name: App on Android
 on:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['arena/**', main]
-    paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/android-ui-test.py', '.github/scripts/annotate-pictures.py']
+    paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/android-ui-test.py', '.github/scripts/android-screens-test.sh', '.github/scripts/annotate-pictures.py']
 permissions:
   contents: write        # the pictures become blobs, nothing is committed
   actions: read
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        android: ['14.0.0', '12.0.0', '15.0.0', '16.0.0']       # 12: the app keeps the language itself; 13 and newer: Android does
+        android: ['14.0.0', '12.0.0', '15.0.0']       # 12: the app keeps the language itself; 13 and newer: Android does
     steps:
       - uses: actions/checkout@v4
       - name: The APK
@@ -66,4 +66,42 @@ jobs:
         if: always()
         with:
           name: SymEmu-on-Android-${{ matrix.android }}
+          path: test-out
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n SymEmu -D apk 2>/dev/null || {
+            # the newest one on this branch; a failed build leaves a small artifact with logs only
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=SymEmu&per_page=50" --jq \
+              "[.artifacts[] | select(.workflow_run.head_branch == \"$GITHUB_REF_NAME\" and .size_in_bytes > 20000000 and (.expired | not))][0].workflow_run.id")
+            echo "APK of run $id"
+            gh run download "$id" -n SymEmu -D apk
+          }
+          find apk -name '*.apk' | xargs ls -l
+      - name: Run it
+        run: |
+          sudo chmod 666 /dev/kvm; sudo apt-get install -yq python3-pil > setup-android.log 2>&1
+          .github/scripts/android-screens-test.sh "$(find apk -name '*release*.apk' | head -1)" test-out 36 2>&1 | tee run.log; exit "${PIPESTATUS[0]}"
+      - name: What it looked like
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/annotate-pictures.py $(ls -tr test-out/*.png 2>/dev/null | head -90) || true
+          .github/scripts/annotate-logs.sh setup-android.log run.log test-out/crash.txt
+      - name: What it said
+        if: always()
+        run: |
+          split -C 3500 run.log said-
+          for f in $(ls said-* | head -9); do echo "::notice title=$f::$(sed -e 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SymEmu-screens-on-Android-16
           path: test-out
