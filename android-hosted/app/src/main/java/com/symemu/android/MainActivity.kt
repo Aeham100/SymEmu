@@ -4,12 +4,10 @@
 package com.symemu.android
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,40 +15,39 @@ import android.view.Gravity
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.Button
-import android.widget.CheckBox
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 
-class MainActivity : Activity() {
+class MainActivity : LookActivity() {
+    private lateinit var look: Ui
     private lateinit var fw: Firmware
     private lateinit var checksView: LinearLayout
     private lateinit var preflightView: LinearLayout
     private lateinit var status: TextView
     private lateinit var probeText: TextView
     private lateinit var logText: TextView
-    private lateinit var importBtn: Button
-    private lateinit var preflightBtn: Button
-    private lateinit var bootBtn: Button
-    private lateinit var stopBtn: Button
-    private lateinit var screenBtn: Button
-    private lateinit var details: ScrollView
+    private lateinit var importBtn: View
+    private lateinit var preflightBtn: View
+    private lateinit var bootBtn: View
+    private lateinit var stopBtn: View
+    private lateinit var screenBtn: View
+    private lateinit var details: View
     private lateinit var screen: FrameLayout       // the phone's screen (SurfaceView) and its status line
     private lateinit var screenStatus: TextView
     private lateinit var keyStrip: KeyStrip
-    private lateinit var aaNote: TextView
+    private lateinit var aaNote: View
+    private lateinit var engineView: LinearLayout
     private var keys: List<HwKey> = emptyList()    // the phone's hardware keys (keys.json from the import)
     private var showScreen = true                  // while a boot runs: the screen, unless Details was asked for
     private var screenPid = 0                      // the phone process showScreen belongs to
     private val ui = Handler(Looper.getMainLooper())
     private var checks: List<Check> = emptyList()
     private var engineForce: String? = null      // adb: --es engine native32|xlat64 (this session; over the setting)
-    private lateinit var translateBox: CheckBox
+    private lateinit var translateBox: Switch
+    private lateinit var translateNote: TextView
     private val translateListener = android.widget.CompoundButton.OnCheckedChangeListener { _, on ->
         enginePrefs().edit().putBoolean("translate", on).apply()
         engineForce = null
@@ -60,114 +57,77 @@ class MainActivity : Activity() {
     private var importing: String? = null
     private var preflightPassed = false
     private var autoPreflight = true
+    private var shownLines = ""                    // what the start check's list was made from
 
     companion object {
         fun firmware(ctx: Context) = Firmware(ctx.filesDir, ctx.getExternalFilesDir(null),
             bundle = AssetSource(ctx.assets, "nokia-808-rm807"))     // a bundled build's own pack (-PbundleRom)
 
         /** a probe step's name for people */
-        const val TRANSLATE_TEXT = "Translate to arm64 instead (can use the fastest cores; stores translated code, uses more power)"
         val STEP_NAMES = mapOf(
-            "start" to "Program started", "host" to "Page size and CPU", "maps" to "Address space read",
-            "reserve" to "Low 4 GB reserved", "memfd" to "Shared memory (two views)", "thread" to "Thread started",
-            "affinity" to "CPU affinity", "futex" to "Thread wake-up (futex)", "fault-signal" to "Fault signal handled",
-            "thread-signal" to "Signal to a thread", "jit-run" to "Generated code runs", "unit-store" to "Code store",
-            "jit-chain" to "Code loaded, linked, run on another thread", "image" to "Kernel image loaded",
-            "preflight" to "Start check complete", "boot" to "Kernel running", "wserv" to "Window server (WSERV) started",
-            "probe" to "Start check", "view" to "Guest view reserved (8 GB)", "jit-map" to "Memory for generated code",
-            "layout" to "Memory layout regions free (32-bit)",
+            "start" to R.string.ps_start, "host" to R.string.ps_host, "maps" to R.string.ps_maps, "reserve" to R.string.ps_reserve,
+            "memfd" to R.string.ps_memfd, "thread" to R.string.ps_thread, "affinity" to R.string.ps_affinity, "futex" to R.string.ps_futex,
+            "fault-signal" to R.string.ps_fault, "thread-signal" to R.string.ps_signal, "jit-run" to R.string.ps_jit_run,
+            "unit-store" to R.string.ps_store, "jit-chain" to R.string.ps_chain, "image" to R.string.ps_image,
+            "preflight" to R.string.ps_preflight, "boot" to R.string.ps_boot, "wserv" to R.string.ps_wserv,
+            "probe" to R.string.start_check, "view" to R.string.ps_view, "jit-map" to R.string.ps_jit_map, "layout" to R.string.ps_layout,
         )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        look = Ui(this)
         fw = firmware(this)
         keys = fw.keys()
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 32, 32, 32) }
-        fun text(size: Float, bold: Boolean = false, mono: Boolean = false) = TextView(this).apply {
-            textSize = size
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-            if (mono) typeface = Typeface.MONOSPACE
-            col.addView(this)
-        }
-        text(22f, bold = true).text = "Nokia 808 PureView"
-        text(12f).text = DeviceFacts.describe()
-        text(16f, bold = true).text = "\nThis phone"
-        checksView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(checksView)
+        val col = look.column()
+        fun button(label: Int, primary: Boolean = false, f: () -> Unit) = look.button(tr(label), primary, f = f).also { col.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }) }
+        fun mono() = look.text("", 10f, look.c.dim).apply { typeface = Typeface.MONOSPACE; textDirection = View.TEXT_DIRECTION_LTR; setTextIsSelectable(true) }
+        status = look.text("", 14f).also { col.addView(it); col.addView(look.gap(12)) }
+        bootBtn = button(R.string.start, primary = true) { boot() }
+        screenBtn = button(R.string.show_screen, primary = true) { showScreen = true; refresh() }
+        stopBtn = button(R.string.stop_phone) { Phone.stop() }
+        importBtn = button(R.string.import_fw, primary = true) { importFirmware() }
+        preflightBtn = button(R.string.start_check) { startPreflight() }
+        col.addView(look.head(tr(R.string.this_device)))
+        checksView = look.column().also { col.addView(it) }
         // the user's choice where both engines run: native ARM32 by default; translation uses the fastest (64-bit-only)
         // cores but stores translated code and costs more power (android/hacks.md "Engines")
-        translateBox = CheckBox(this).apply {
-            text = TRANSLATE_TEXT
-            textSize = 13f
-            isChecked = enginePrefs().getBoolean("translate", false)
-            setOnCheckedChangeListener(translateListener)
-        }
-        col.addView(translateBox)
+        col.addView(look.head(tr(R.string.chk_engine)))
+        engineView = look.column().also { col.addView(it) }
+        val box = look.toggle(tr(R.string.translate), tr(R.string.translate_note), enginePrefs().getBoolean("translate", false)) { } as LinearLayout
+        translateBox = box.getChildAt(1) as Switch
+        translateNote = (box.getChildAt(0) as LinearLayout).getChildAt(1) as TextView
+        translateBox.setOnCheckedChangeListener(translateListener)
         // OpenVG anti-aliasing: the GL server reads it when it starts (once per app process)
-        val aaRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        aaRow.addView(TextView(this).apply { text = "Anti-aliasing (OpenVG MSAA)  "; textSize = 13f })
-        val aa = android.widget.Spinner(this)
-        aa.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-            GlArgs.MSAA_CHOICES.map { if (it == 0) "off" else "${it}x" })
-        aa.setSelection(maxOf(0, GlArgs.MSAA_CHOICES.indexOf(GlArgs.msaa(this))))
-        aa.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                GlArgs.setMsaa(this@MainActivity, GlArgs.MSAA_CHOICES[pos]); refresh()
-            }
-            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+        val aa = look.item(tr(R.string.aa), end = "›") {
+            val s = Sheet(look, tr(R.string.aa))
+            for (n in GlArgs.MSAA_CHOICES) s.choice(if (n == 0) tr(R.string.off) else "${n}x", "", GlArgs.msaa(this) == n) { GlArgs.setMsaa(this, n); refresh() }
+            s.show()
         }
-        aaRow.addView(aa)
-        col.addView(aaRow)
-        aaNote = text(12f)
-        aaNote.setTextColor(Color.rgb(0xc0, 0x80, 0x00))
-        aaNote.setOnClickListener { restartApp() }
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fun button(label: String, f: () -> Unit) = Button(this).apply {
-            text = label
-            isAllCaps = false
-            setOnClickListener { f() }
-            buttons.addView(this)
-        }
-        importBtn = button("Import firmware") { importFirmware() }
-        preflightBtn = button("Start check") { startPreflight() }
-        bootBtn = button("Boot") { boot() }
-        stopBtn = button("Stop") { Phone.stop() }
-        screenBtn = button("Screen") { showScreen = true; refresh() }
-        col.addView(android.widget.HorizontalScrollView(this).apply { addView(buttons) })   // never cut off at the edge
-        text(16f, bold = true).text = "\nStart check (the phone program on this phone)"
-        preflightView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(preflightView)
-        status = text(14f)
-        text(16f, bold = true).text = "\nProbe lines"
-        probeText = text(10f, mono = true)
-        text(16f, bold = true).text = "\nSerial log (tail)"
-        logText = text(10f, mono = true)
-        actionBar?.hide()       // edge to edge (targetSdk 35+): the window is the whole display; no title bar over it
-        details = ScrollView(this).apply {
-            addView(col)
-            setOnApplyWindowInsetsListener { v, ins ->   // the details stay clear of the status and navigation bars
-                if (Build.VERSION.SDK_INT >= 30) {
-                    val b = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                    v.setPadding(b.left, b.top, b.right, b.bottom)
-                } else {        // Android 10: no WindowInsets.Type (the call crashed the app before its first frame)
-                    @Suppress("DEPRECATION")
-                    v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight,
-                        ins.systemWindowInsetBottom)
-                }
-                ins
-            }
-        }
+        engineView.addView(look.card(box, aa))
+        aaNote = look.column(14).apply {
+            addView(look.text(tr(R.string.aa_pending), 14f, look.c.warn)); addView(look.gap(8))
+            addView(look.button(tr(R.string.restart_app)) { restartApp() })
+        }.also { col.addView(it) }
+        col.addView(look.head(tr(R.string.start_check)))
+        preflightView = look.column().also { col.addView(it) }
+        col.addView(look.head(tr(R.string.details)))
+        col.addView(look.text(DeviceFacts.describe(), 12f, look.c.dim).apply { setTextIsSelectable(true) })
+        col.addView(look.head(tr(R.string.probe_lines)))
+        probeText = mono().also { col.addView(it) }
+        col.addView(look.head(tr(R.string.phone_log)))
+        logText = mono().also { col.addView(it) }
+        details = look.pageView("Nokia 808 PureView", "Belle FP2", { finish() }, null, col)
         screen = phoneScreen()
         setContentView(FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
             addView(details)
             addView(screen)
         })
+        look.bars(window)
         if (intent?.getStringExtra("action") in setOf("preflight", "boot")) autoPreflight = false   // adb runs it: not twice
         recheck()
         if (fw.bundleNeedsImport()) importFirmware()        // a bundled build's first start (or a new pack in an update)
-        handle(intent)
+        if (savedInstanceState == null) handle(intent)      // not again when the screen is made again (theme, language)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -221,11 +181,7 @@ class MainActivity : Activity() {
         val nativeHere = Engines.choose(ef).engine == Engine.NATIVE32
         // always shown; usable only where both engines run (32-bit-only phone: no translator; 64-bit-only CPU: no native)
         translateBox.isEnabled = nativeHere && ef.has64
-        translateBox.text = when {
-            !ef.has64 -> "Translate to arm64: not available (32-bit-only CPU or Android)"
-            !nativeHere -> "Translate to arm64: always on here (this CPU has no 32-bit mode)"
-            else -> TRANSLATE_TEXT
-        }
+        translateNote.text = tr(if (!ef.has64) R.string.translate_off else if (!nativeHere) R.string.translate_on else R.string.translate_note)
         val wantXlat = nativeHere && ef.has64 && enginePrefs().getBoolean("translate", false)
         if (translateBox.isChecked != (wantXlat || (!nativeHere && ef.has64))) {
             translateBox.setOnCheckedChangeListener(null)
@@ -234,8 +190,8 @@ class MainActivity : Activity() {
         }
         engine = Engines.choose(ef, engineForce ?: if (wantXlat) Engine.XLAT64.id else null)
         checksView.removeAllViews()
-        for (c in checks) checksView.addView(row(c.level, c.title, c.detail, c.fix))
-        checksView.addView(row(Level.OK, "Engine", "${engine.engine.title}: ${engine.why}", ""))
+        checksView.addView(look.card(*(checks.map { look.finding(it.level, it.title, it.detail, it.fix) } +
+            look.finding(Level.OK, tr(R.string.chk_engine), "${engine.engine.title}: ${engine.why}")).toTypedArray()))
         if (autoPreflight && Checks.canBoot(checks) && Phone.state != Phone.State.RUNNING) {
             autoPreflight = false
             startPreflight()
@@ -301,8 +257,9 @@ class MainActivity : Activity() {
         }
         return FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
+            layoutDirection = View.LAYOUT_DIRECTION_LTR         // a phone and its keys are not mirrored
             addView(column, FrameLayout.LayoutParams(-1, -1))
-            addView(floatingButton(), FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP or Gravity.END).apply {
+            addView(floatingButton(), FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP or Gravity.RIGHT).apply {
                 topMargin = dp(72); rightMargin = dp(12)
             })
             visibility = View.GONE
@@ -315,6 +272,7 @@ class MainActivity : Activity() {
     private fun floatingButton(): View {
         val b = TextView(this).apply {
             text = "≡"
+            contentDescription = tr(R.string.emu_menu)
             textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(0xCCFFFFFF.toInt())
@@ -337,7 +295,7 @@ class MainActivity : Activity() {
                     v.x = nx
                     v.y = ny
                 }
-                android.view.MotionEvent.ACTION_UP -> if (!moved) showMenu(v)
+                android.view.MotionEvent.ACTION_UP -> if (!moved) showMenu()
             }
             true
         }
@@ -346,27 +304,18 @@ class MainActivity : Activity() {
 
     /** the menu: the side keys (Lock first: it unlocks the 808), a long Power press (switch-off menu), Details,
      *  Restart, Stop */
-    private fun showMenu(anchor: View) {
-        val m = android.widget.PopupMenu(this, anchor)
-        val side = sideKeys(keys).sortedBy { if (it.key == "lock") 0 else 1 }
-        side.forEachIndexed { i, k -> m.menu.add(0, i, i, if (k.key == "lock") "${k.label} (lock / unlock)" else k.label) }
-        val power = side.indexOfFirst { it.key == "power" }
-        if (power >= 0) m.menu.add(0, 900, 900, "Power (hold: switch-off menu)")
-        if (keys.isEmpty()) m.menu.add(0, 901, 901, "No keys: push and import the firmware again").isEnabled = false
-        m.menu.add(0, 1000, 1000, "Details")
-        m.menu.add(0, 1001, 1001, "Restart the phone")
-        m.menu.add(0, 1002, 1002, "Stop the phone")
-        m.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                900 -> press(side[power].scan, 1500)
-                1000 -> { showScreen = false; refresh() }
-                1001 -> restart()
-                1002 -> Phone.stop()
-                else -> if (item.itemId < side.size) press(side[item.itemId].scan, 150)
-            }
-            true
+    private fun showMenu() {
+        val s = Sheet(look, "Nokia 808 PureView")
+        for (k in sideKeys(keys).sortedBy { if (it.key == "lock") 0 else 1 }) {
+            val name = KeypadLayout.name(k.key) ?: k.label
+            s.item(if (k.key == "lock") tr(R.string.lock_note, name) else name) { press(k.scan, 150) }
+            if (k.key == "power") s.item(tr(R.string.hold_power), tr(R.string.hold_power_note)) { press(k.scan, 1500) }
         }
-        m.show()
+        if (keys.isEmpty()) s.item(tr(R.string.no_keys), enabled = false) { }
+        s.item(tr(R.string.details)) { showScreen = false; refresh() }
+        s.item(tr(R.string.restart)) { restart() }
+        s.item(tr(R.string.stop_phone), color = look.c.bad) { Phone.stop() }
+        s.show()
     }
 
     private fun press(scan: Int, ms: Long) {
@@ -411,43 +360,28 @@ class MainActivity : Activity() {
     /** one line over the screen: the run, the last milestone, why there is no picture */
     private fun screenLine(): String {
         val s = Phone.summary()
-        val parts = mutableListOf("${Phone.engine.engine.title}, ${Phone.state.name.lowercase()}")
-        if (Phone.restarts > 0) parts += "restart ${Phone.restarts}"
-        s.milestones["wserv"]?.let { parts += "WSERV at $it ms" }
+        val parts = mutableListOf(Phone.engine.engine.title)
+        if (Phone.restarts > 0) parts += tr(R.string.run_restarts, Phone.restarts)
+        s.milestones["wserv"]?.let { parts += "WSERV $it ms" }
         Phone.lines.lastOrNull { it.startsWith("PROBE 7 process") }?.let { l ->
             Probe.parse(l)?.kv?.get("name")?.substringBefore('[')?.let { parts += it }
         }
-        Phone.glProblem?.let { parts += "no screen: $it" }
+        Phone.glProblem?.let { parts += tr(R.string.no_screen, it) }
         if (Phone.state == Phone.State.ENDED) parts += Phone.endText
         return parts.joinToString(" · ")
     }
 
     private fun enginePrefs() = getSharedPreferences("engine", Context.MODE_PRIVATE)
 
-    private fun row(level: Level, title: String, detail: String, fix: String): View {
-        val (mark, color) = when (level) {
-            Level.OK -> "✓" to Color.rgb(0x2e, 0x9e, 0x4f)
-            Level.INFO -> "i" to Color.GRAY
-            Level.WARN -> "!" to Color.rgb(0xd0, 0x8a, 0x00)
-            Level.ERROR -> "✗" to Color.rgb(0xd0, 0x30, 0x30)
-        }
-        return TextView(this).apply {
-            textSize = 13f
-            setPadding(0, 8, 0, 8)
-            text = "$mark  $title: $detail" + if (fix.isNotEmpty()) "\n     → $fix" else ""
-            setTextColor(color)
-        }
-    }
-
     private fun importFirmware() {
-        if (importing != null) return
-        importing = "starting"
+        if (importing?.endsWith("%") == true) return
+        importing = "0%"
         Thread({
             try {
                 fw.import { p -> importing = p }
                 importing = null
             } catch (e: Exception) {
-                importing = "import failed: ${e.message}"
+                importing = tr(R.string.import_failed, why(e))
             }
             runOnUiThread { recheck() }
         }, "firmware-import").start()
@@ -484,70 +418,60 @@ class MainActivity : Activity() {
         val s = Phone.summary()
         if (Phone.mode == Phone.Mode.PREFLIGHT && Phone.state == Phone.State.ENDED)
             preflightPassed = s.failure == null && "preflight" in s.passed && Phone.endKind == "ok"
-        importBtn.isEnabled = !running && importing == null && fw.facts().state == "importable"
+        fun offer(b: View, on: Boolean) { b.visibility = if (on) View.VISIBLE else View.GONE }
+        offer(importBtn, !running && importing?.endsWith("%") != true && fw.facts().state == "importable")
         val aaPending = Gl.startedMsaa >= 0 && Gl.startedMsaa != GlArgs.msaa(this)
-        aaNote.visibility = if (aaPending) View.VISIBLE else View.GONE
-        aaNote.text = if (running) "Anti-aliasing changes when the app restarts (stop the phone first)."
-                      else "Anti-aliasing changes when the app restarts: tap here to restart it now."
-        preflightBtn.isEnabled = ok && !running
-        bootBtn.isEnabled = ok && !running && preflightPassed
-        stopBtn.isEnabled = running
+        offer(aaNote, aaPending && !running)
+        offer(preflightBtn, ok && !running)
+        offer(bootBtn, ok && !running && preflightPassed)
+        offer(stopBtn, running)
         val booting = running && Phone.mode == Phone.Mode.BOOT
         // every new phone process (Boot, adb, a restart) shows its screen: Details holds for one run only. Bug
         // 2026-12-02: Details stayed set, and a later Boot showed only the checks and logs
         if (booting && Phone.pid != screenPid) { screenPid = Phone.pid; showScreen = true }
-        screenBtn.isEnabled = booting
+        offer(screenBtn, booting)
         val onScreen = booting && showScreen
         if ((screen.visibility == View.VISIBLE) != onScreen) {
             screen.visibility = if (onScreen) View.VISIBLE else View.GONE
             // the phone's screen gets the whole display: system bars hidden (a swipe shows them for a while)
             if (onScreen) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            if (android.os.Build.VERSION.SDK_INT < 30) {     // Android 10: the old full-screen flags
-                @Suppress("DEPRECATION")
-                window.decorView.systemUiVisibility = if (onScreen) (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                    View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE) else 0
-            } else {
-                val ic = window.insetsController
-                if (onScreen) {
-                    ic?.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    ic?.hide(WindowInsets.Type.systemBars())
-                } else {
-                    ic?.show(WindowInsets.Type.systemBars())
-                }
-            }
+            if (onScreen) hideBars(window) else { if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.show(android.view.WindowInsets.Type.systemBars()); look.bars(window) }
         }
         if (onScreen) screenStatus.text = screenLine()
 
-        preflightView.removeAllViews()
-        for (l in Phone.lines.mapNotNull { Probe.parse(it) }) {
-            if (l.check == "lowmap" || l.check == "process" || l.status == "info") continue
-            val name = STEP_NAMES[l.check] ?: l.check
-            if (l.status == "fail") {
-                val code = l.kv["code"] ?: "?"
-                val (what, fix) = NucleusCodes.explain(code)
-                preflightView.addView(row(Level.ERROR, name, what, fix))
-            } else preflightView.addView(row(Level.OK, name, l.kv.entries.joinToString(" ") { "${it.key}=${it.value}" }, ""))
-        }
-        if (Phone.state == Phone.State.ENDED && s.failure == null && Phone.endKind != "ok") {
-            val where = if (s.lastStep in 1..6) " after step ${s.lastStep} (${Phone.lines.lastOrNull { Probe.parse(it)?.status == "ok" }?.let { Probe.parse(it)?.check } ?: "?"})" else ""
-            preflightView.addView(row(Level.ERROR, "Phone program ended", Phone.endText + where,
-                if (Phone.endKind == "signal" && Phone.endText.startsWith("SIGSYS")) "Report it: this Android build's app sandbox blocks a call the audit did not expect." else ""))
-        }
+        val listed = Phone.lines.size.toString() + Phone.state + Phone.pid
+        if (listed != shownLines) { shownLines = listed; steps(s) }
 
         val st = StringBuilder()
-        importing?.let { st.append("Firmware: ").append(it).append('\n') }
+        importing?.let { st.append(tr(R.string.set_firmware)).append(": ").append(it).append('\n') }
         st.append(when (Phone.state) {
-            Phone.State.IDLE -> "Not started."
-            Phone.State.RUNNING -> "${Phone.mode.name.lowercase()} running (pid ${Phone.pid}), store ${if (Phone.cold) "cold" else "warm"}" +
-                (if (Phone.restarts > 0) ", restarted ${Phone.restarts}x after a start-up reset" else "")
-            Phone.State.ENDED -> "${Phone.mode.name.lowercase()} ended: ${Phone.endText}"
+            Phone.State.IDLE -> tr(R.string.run_idle)
+            Phone.State.RUNNING -> tr(if (Phone.mode == Phone.Mode.BOOT) R.string.run_phone else R.string.run_check)
+            Phone.State.ENDED -> tr(R.string.run_ended, Phone.endText)
         })
-        s.milestones["wserv"]?.let { st.append("\nWSERV after $it ms (kernel time)") }
-        Phone.reportFile?.let { st.append("\nReport: ").append(it.path) }
+        if (Phone.restarts > 0) st.append(' ').append(tr(R.string.run_restarts, Phone.restarts)).append('.')
+        Phone.glProblem?.let { st.append('\n').append(tr(R.string.no_screen, it)) }
+        Phone.reportFile?.let { st.append('\n').append(tr(R.string.run_report, it.path)) }
         status.text = st
         probeText.text = Phone.lines.filter { !it.contains(" lowmap ") }.takeLast(40).joinToString("\n")
         logText.text = Phone.logTail()
+    }
+
+    /** the start check's steps, and how the phone program ended when that was no step's failure */
+    private fun steps(s: ProbeSummary) {
+        val l = ArrayList<View>()
+        for (p in Phone.lines.mapNotNull { Probe.parse(it) }) {
+            if (p.check == "lowmap" || p.check == "process" || p.status == "info") continue
+            val name = STEP_NAMES[p.check]?.let { tr(it) } ?: p.check
+            l += if (p.status == "fail") NucleusCodes.explain(p.kv["code"] ?: "?").let { (what, fix) -> look.finding(Level.ERROR, name, what, fix) }
+                else look.finding(Level.OK, name, p.kv.entries.joinToString(" ") { "${it.key}=${it.value}" })
+        }
+        if (Phone.state == Phone.State.ENDED && s.failure == null && Phone.endKind != "ok") {
+            val last = Phone.lines.lastOrNull { Probe.parse(it)?.status == "ok" }?.let { Probe.parse(it)?.check }
+            l += look.finding(Level.ERROR, tr(R.string.chk_program), Phone.endText + if (last != null) " ($last)" else "", if (Phone.endKind == "signal") tr(R.string.nu_fix_report) else "")
+        }
+        preflightView.removeAllViews()
+        if (l.isEmpty()) preflightView.addView(look.text(tr(R.string.run_idle), 14f, look.c.dim)) else preflightView.addView(look.card(*l.toTypedArray()))
     }
 }

@@ -25,11 +25,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class Palette(val dark: Boolean) {
-    val background = if (dark) 0xFF0F1417.toInt() else 0xFFF3F6F7.toInt()
-    val card = if (dark) 0xFF1A2126.toInt() else 0xFFFFFFFF.toInt()
-    val line = if (dark) 0xFF2B353C.toInt() else 0xFFDCE3E6.toInt()
-    val text = if (dark) 0xFFE8EEF0.toInt() else 0xFF14201F.toInt()
-    val dim = if (dark) 0xFF9FADB3.toInt() else 0xFF55646B.toInt()
+    // the dark one is the deep blue of Symbian's own dark themes; `pane` is the title pane's upper edge, which fades into it
+    val background = if (dark) 0xFF0B1119.toInt() else 0xFFF3F6F8.toInt()
+    val pane = if (dark) 0xFF1B3A5C.toInt() else 0xFFCFE3EE.toInt()
+    val card = if (dark) 0xFF151F2B.toInt() else 0xFFFFFFFF.toInt()
+    val line = if (dark) 0xFF2A3848.toInt() else 0xFFDCE3E8.toInt()
+    val text = if (dark) 0xFFE9EFF5.toInt() else 0xFF14202A.toInt()
+    val dim = if (dark) 0xFFA3B1BF.toInt() else 0xFF52616B.toInt()
     val accent = if (dark) 0xFF4CC9B0.toInt() else 0xFF00796B.toInt()
     val onAccent = if (dark) 0xFF06231E.toInt() else 0xFFFFFFFF.toInt()
     val good = if (dark) 0xFF6FD08C.toInt() else 0xFF1E7D3C.toInt()
@@ -73,6 +75,126 @@ class Ui(val ctx: Context) {
                 super.onInitializeAccessibilityNodeInfo(v, i); i.className = "android.widget.Button"
             }
         }
+    }
+
+    /** a line with a note below, a value or arrow at its end */
+    fun item(label: String, note: String = "", color: Int = c.text, enabled: Boolean = true, end: String = "", f: () -> Unit): View {
+        val t = column()
+        t.addView(text(label, 16f, if (enabled) color else c.dim))
+        if (note.isNotEmpty()) t.addView(text(note, 12.5f, c.dim))
+        val r = row()
+        r.setPadding(dp(14), dp(11), dp(14), dp(11))
+        r.minimumHeight = dp(52)
+        r.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        if (end.isNotEmpty()) r.addView(text(end, 14f, c.accent).apply { setPaddingRelative(dp(12), 0, 0, 0); maxWidth = dp(170) })
+        if (enabled) { r.background = pressable(Color.TRANSPARENT, 12); r.isClickable = true; r.isFocusable = true; r.setOnClickListener { f() } }
+        return r
+    }
+
+    fun toggle(label: String, note: String, on: Boolean, f: (Boolean) -> Unit): View {
+        val r = row()
+        r.setPadding(dp(14), dp(8), dp(14), dp(8))
+        r.minimumHeight = dp(52)
+        val t = column()
+        t.addView(text(label, 16f))
+        if (note.isNotEmpty()) t.addView(text(note, 12.5f, c.dim))
+        val s = android.widget.Switch(ctx).apply {
+            isChecked = on
+            contentDescription = label
+            val on_ = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = ColorStateList(on_, intArrayOf(c.accent, c.dim))
+            trackTintList = ColorStateList(on_, intArrayOf(c.accent and 0x00FFFFFF or 0x66000000, c.dim and 0x00FFFFFF or 0x55000000))
+            setOnCheckedChangeListener { _, v -> f(v) }
+        }
+        r.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        r.addView(s, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
+        r.background = pressable(Color.TRANSPARENT, 12)
+        r.setOnClickListener { s.toggle() }
+        return r
+    }
+
+    /** one of several values: a round mark says which */
+    fun choice(label: String, note: String, on: Boolean, f: () -> Unit): View = (item(label, note, f = f) as LinearLayout).apply {
+        addView(text(if (on) "●" else "○", 18f, if (on) c.accent else c.dim).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, 0,
+            LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(12) })
+        isSelected = on
+        contentDescription = if (on) "$label, " + tr(R.string.chosen) else label
+    }
+
+    fun head(s: String) = text(s, 15f, c.accent, bold = true).apply {
+        setPaddingRelative(dp(6), dp(20), dp(6), dp(8))
+        if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+    }
+
+    /** a check's result: its mark says in form and colour how it went */
+    fun finding(l: Level, title: String, detail: String, fix: String = ""): View {
+        val (mark, col) = when (l) { Level.OK -> "✓" to c.good; Level.INFO -> "i" to c.dim; Level.WARN -> "!" to c.warn; Level.ERROR -> "✕" to c.bad }
+        val r = row()
+        r.gravity = Gravity.TOP
+        r.setPadding(dp(14), dp(10), dp(14), dp(10))
+        r.addView(text(mark, 15f, col, bold = true).apply { gravity = Gravity.CENTER_HORIZONTAL }, LinearLayout.LayoutParams(dp(18), -2).apply { marginEnd = dp(10) })
+        val t = column()
+        t.addView(text(title, 14.5f, bold = true))
+        t.addView(text(detail, 13f, if (l == Level.WARN || l == Level.ERROR) col else c.dim))
+        if (fix.isNotEmpty()) t.addView(text(fix, 13f, c.text))
+        r.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        return r
+    }
+
+    /** lines in one card */
+    fun card(vararg v: View) = column().apply {
+        background = shape(c.card, 14, c.line)
+        clipToOutline = true
+        v.forEachIndexed { i, x ->
+            if (i > 0) addView(View(ctx).apply { setBackgroundColor(c.line) }, LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2)).apply { marginStart = dp(14); marginEnd = dp(14) })
+            addView(x, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    /** a whole screen: the title pane (with a way back, and one button at its end), then `body`, scrolling */
+    fun page(a: android.app.Activity, title: String, sub: String = "", back: (() -> Unit)? = null, end: View? = null, body: LinearLayout) {
+        a.setContentView(pageView(title, sub, back, end, body))
+        bars(a.window)
+    }
+
+    fun pageView(title: String, sub: String = "", back: (() -> Unit)? = null, end: View? = null, body: LinearLayout): View {
+        val h = row()
+        if (back != null) h.addView(text("‹", 32f, c.accent).apply {
+            gravity = Gravity.CENTER
+            if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) scaleX = -1f
+            background = pressable(Color.TRANSPARENT, 24)
+            contentDescription = tr(R.string.back)
+            isFocusable = true
+            setOnClickListener { back() }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
+        val t = column()
+        t.addView(text(title, if (back == null) 30f else 23f, bold = true).apply { if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
+        if (sub.isNotEmpty()) t.addView(text(sub, 13.5f, c.dim))
+        h.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        if (end != null) h.addView(end, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val col = column()
+        col.addView(h)
+        col.addView(gap(12))
+        col.addView(body)
+        val inner = android.widget.FrameLayout(ctx)
+        inner.addView(col, android.widget.FrameLayout.LayoutParams(minOf(ctx.resources.displayMetrics.widthPixels - dp(32), dp(640)), -2, Gravity.CENTER_HORIZONTAL))
+        return android.widget.ScrollView(ctx).apply {
+            background = android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(c.background),
+                GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(c.pane, c.background)))).apply { setLayerHeight(1, dp(150)); setLayerGravity(1, Gravity.TOP) }
+            id = android.R.id.list              // keeps its place when the screen is made again
+            addView(inner); clipToPadding = false; isFillViewport = true
+            insets(this, 16)
+        }
+    }
+
+    /** a text field in the app's colours */
+    fun field(value: String, hint: String) = android.widget.EditText(ctx).apply {
+        setText(value); setSelection(value.length)
+        this.hint = hint
+        setTextColor(c.text); setHintTextColor(c.dim); textSize = 16f
+        isSingleLine = true
+        background = shape(c.background, 12, c.line)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
     }
 
     fun gap(h: Int) = View(ctx).apply { layoutParams = LinearLayout.LayoutParams(1, dp(h)) }
@@ -155,16 +277,31 @@ class PhoneArt(private val m: PhoneModel, private val c: Palette) : Drawable() {
     }
 
     private fun hue(): Int = when (m.group) {
-        "Included" -> 0xFF26A69A.toInt()
-        "S60 1st Edition" -> 0xFF7E57C2.toInt()
-        "S60 2nd Edition" -> 0xFF5C6BC0.toInt()
-        "S60 3rd Edition" -> 0xFF1E88E5.toInt()
-        "S60 5th Edition" -> 0xFF039BE5.toInt()
-        "Symbian^3, Anna and Belle" -> 0xFF00897B.toInt()
-        "Sony Ericsson UIQ" -> 0xFF43A047.toInt()
-        else -> 0xFFEF6C00.toInt()
+        Group.INCLUDED -> 0xFF26A69A.toInt()
+        Group.S60_1 -> 0xFF7E57C2.toInt()
+        Group.S60_2 -> 0xFF5C6BC0.toInt()
+        Group.S60_3 -> 0xFF1E88E5.toInt()
+        Group.S60_5 -> 0xFF039BE5.toInt()
+        Group.SYMBIAN3 -> 0xFF00897B.toInt()
+        Group.UIQ -> 0xFF43A047.toInt()
+        Group.COMMUNICATORS -> 0xFFEF6C00.toInt()
     }
 
+    override fun setAlpha(a: Int) { p.alpha = a }
+    override fun setColorFilter(f: ColorFilter?) { p.colorFilter = f }
+    @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+/** the settings sign */
+class Gear(color: Int) : Drawable() {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    override fun draw(cv: Canvas) {
+        val x = bounds.exactCenterX(); val y = bounds.exactCenterY(); val r = minOf(bounds.width(), bounds.height()) / 2f
+        p.strokeWidth = r * 0.2f
+        cv.drawCircle(x, y, r * 0.58f, p)
+        cv.drawCircle(x, y, r * 0.16f, p)
+        for (i in 0 until 8) { cv.save(); cv.rotate(i * 45f, x, y); cv.drawLine(x, y - r * 0.68f, x, y - r * 0.88f, p); cv.restore() }
+    }
     override fun setAlpha(a: Int) { p.alpha = a }
     override fun setColorFilter(f: ColorFilter?) { p.colorFilter = f }
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
@@ -199,34 +336,29 @@ class Sheet(private val ui: Ui, title: String, sub: String = "") {
     }
 
     fun item(label: String, note: String = "", color: Int = c.text, enabled: Boolean = true, f: () -> Unit): Sheet {
-        val r = ui.column()
-        r.setPadding(ui.dp(12), ui.dp(11), ui.dp(12), ui.dp(11))
-        r.addView(ui.text(label, 16f, if (enabled) color else c.dim))
-        if (note.isNotEmpty()) r.addView(ui.text(note, 12.5f, c.dim))
-        if (enabled) { r.background = ui.pressable(c.card, 12); r.isClickable = true; r.isFocusable = true; r.setOnClickListener { close(); f() } }
-        body.addView(r, LinearLayout.LayoutParams(-1, -2))
+        body.addView(ui.item(label, note, color, enabled) { close(); f() }, LinearLayout.LayoutParams(-1, -2))
         return this
     }
 
     fun toggle(label: String, note: String, on: Boolean, f: (Boolean) -> Unit): Sheet {
-        val r = ui.row()
-        r.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
-        val t = ui.column()
-        t.addView(ui.text(label, 16f))
-        if (note.isNotEmpty()) t.addView(ui.text(note, 12.5f, c.dim))
-        val s = android.widget.Switch(ui.ctx).apply {
-            isChecked = on
-            contentDescription = label
-            thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(c.accent, c.dim))
-            setOnCheckedChangeListener { _, v -> f(v) }
-        }
-        r.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
-        r.addView(s)
-        r.setOnClickListener { s.toggle() }
-        body.addView(r, LinearLayout.LayoutParams(-1, -2))
+        body.addView(ui.toggle(label, note, on, f), LinearLayout.LayoutParams(-1, -2))
+        return this
+    }
+
+    fun choice(label: String, note: String, on: Boolean, f: () -> Unit): Sheet {
+        body.addView(ui.choice(label, note, on) { close(); f() }, LinearLayout.LayoutParams(-1, -2))
         return this
     }
 
     fun show(): Sheet { dialog.show(); return this }
     fun close() = dialog.dismiss()
+}
+
+/** asks before something is lost */
+fun ask(ui: Ui, title: String, what: String, yes: String, f: () -> Unit) {
+    val s = Sheet(ui, title, what)
+    s.body.addView(ui.button(yes, color = ui.c.bad) { s.close(); f() })
+    s.body.addView(ui.gap(10))
+    s.body.addView(ui.button(tr(R.string.keep_it), primary = true) { s.close() })
+    s.show()
 }

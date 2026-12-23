@@ -47,8 +47,8 @@ android {
         applicationId = "com.symemu.android"
         minSdk = 29             // Android 10 (deps built at API 29: tools/hosted/android/gl_deps.sh)
         targetSdk = 36          // the newest installed platform: the release target (plan.md M1)
-        versionCode = 10
-        versionName = "1.0.0-beta1"
+        versionCode = 11
+        versionName = "1.0.0-beta1.5"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // one APK for both; 32-bit-only phones run native only
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=none" } }
     }

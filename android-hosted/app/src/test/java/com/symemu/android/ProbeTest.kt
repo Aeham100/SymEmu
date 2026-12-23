@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // the same cases as tests/android_probe_test.py (the PC's parser)
-class ProbeTest {
+class ProbeTest : Words() {
     private val sample = """
         PROBE 1 start ok pagesz=4096 hwcap=0x119ffb hwcap2=0x0 uid=0 release=6.18.63 machine=aarch64 min_addr=4096
         PROBE 1 host ok
@@ -79,13 +79,13 @@ class ProbeTest {
         assertEquals("nucleus-check" to "execmem", Probe.explainEnd(Probe.End(108, null)))
         assertEquals("exit", Probe.explainEnd(Probe.End(113, null)).first)
         val sys = Probe.explainEnd(Probe.End(null, 31))
-        assertEquals("signal", sys.first); assertTrue(sys.second.contains("seccomp"))
+        assertEquals("signal", sys.first); assertTrue(sys.second.contains("sandbox"))
         assertEquals("ok", Probe.explainEnd(Probe.End(0, null)).first)
         assertEquals("nucleus", Probe.explainEnd(Probe.End(127, null)).first)
         assertEquals("no-rom", Probe.explainEnd(Probe.End(77, null)).first)
         // S23 cold boot 2026-12-02 ended "exit code 3" after WSERV: hmodem.cpp's reset, said in words
         assertEquals("reset", Probe.explainEnd(Probe.End(3, null)).first)
-        assertTrue(Probe.explainEnd(Probe.End(null, 9)).second.contains("killed"))
+        assertTrue(Probe.explainEnd(Probe.End(null, 9)).second.contains("stopped by the system"))
         assertEquals("SIGSEGV", Probe.explainEnd(Probe.End(null, 11)).second)
         assertEquals("signal 64", Probe.explainEnd(Probe.End(null, 64)).second)
     }

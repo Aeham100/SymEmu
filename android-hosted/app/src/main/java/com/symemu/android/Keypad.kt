@@ -18,52 +18,58 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import android.graphics.Rect
 
-data class PadKey(val name: String, val label: String, val sub: String = "", val weight: Float = 1f, val spoken: String = label)
+/** face: what is printed on the key ("" = its name, in the app's language); say: its name for TalkBack */
+data class PadKey(val name: String, private val face: String, val sub: String = "", val weight: Float = 1f, private val say: Int = 0, private val n: Int = 0) {
+    val spoken: String get() = if (say == 0) face else tr(say, n)
+    val label: String get() = face.ifEmpty { spoken }
+}
 
 object KeypadLayout {
-    private val LSK = PadKey("lsk", "—", spoken = "Left softkey")
-    private val RSK = PadKey("rsk", "—", spoken = "Right softkey")
-    private val UP = PadKey("up", "▲", spoken = "Up")
-    private val DOWN = PadKey("down", "▼", spoken = "Down")
-    private val LEFT = PadKey("left", "◀", spoken = "Left")
-    private val RIGHT = PadKey("right", "▶", spoken = "Right")
-    private val OK = PadKey("ok", "●", spoken = "Select")
-    private val CALL = PadKey("call", "Call")
-    private val END = PadKey("end", "End")
-    private val MENU = PadKey("menu", "Menu")
-    private val EDIT = PadKey("edit", "Edit", "abc")
-    private val CLEAR = PadKey("clear", "C", spoken = "Clear")
+    private val LSK = PadKey("lsk", "—", say = R.string.key_lsk)
+    private val RSK = PadKey("rsk", "—", say = R.string.key_rsk)
+    private val UP = PadKey("up", "▲", say = R.string.key_up)
+    private val DOWN = PadKey("down", "▼", say = R.string.key_down)
+    private val LEFT = PadKey("left", "◀", say = R.string.key_left)
+    private val RIGHT = PadKey("right", "▶", say = R.string.key_right)
+    private val OK = PadKey("ok", "●", say = R.string.key_select)
+    private val CALL = PadKey("call", "", say = R.string.key_call)
+    private val END = PadKey("end", "", say = R.string.key_end)
+    private val MENU = PadKey("menu", "", say = R.string.key_menu)
+    private val EDIT = PadKey("edit", "", "abc", say = R.string.key_edit)
+    private val CLEAR = PadKey("clear", "C", say = R.string.key_clear)
     private val GAP = PadKey("", "")
 
     private val DIGITS = listOf(
         listOf(PadKey("1", "1"), PadKey("2", "2", "abc"), PadKey("3", "3", "def")),
         listOf(PadKey("4", "4", "ghi"), PadKey("5", "5", "jkl"), PadKey("6", "6", "mno")),
         listOf(PadKey("7", "7", "pqrs"), PadKey("8", "8", "tuv"), PadKey("9", "9", "wxyz")),
-        listOf(PadKey("star", "*", spoken = "Star"), PadKey("0", "0"), PadKey("hash", "#", spoken = "Hash")),
+        listOf(PadKey("star", "*", say = R.string.key_star), PadKey("0", "0"), PadKey("hash", "#", say = R.string.key_hash)),
     )
     private val NUMERIC = listOf(listOf(LSK, UP, RSK), listOf(LEFT, OK, RIGHT), listOf(CALL, DOWN, END), listOf(MENU, EDIT, CLEAR)) + DIGITS
 
     private fun letters(s: String) = s.map { PadKey(it.toString(), it.toString()) }
     private val QWERTY = listOf(
-        listOf(LSK, PadKey("cmd1", "1st", spoken = "Command button 1"), PadKey("cmd2", "2nd", spoken = "Command button 2"),
-            PadKey("cmd3", "3rd", spoken = "Command button 3"), PadKey("cmd4", "4th", spoken = "Command button 4"), CALL, MENU, UP, END, RSK),
+        listOf(LSK, PadKey("cmd1", "1st", say = R.string.key_cmd, n = 1), PadKey("cmd2", "2nd", say = R.string.key_cmd, n = 2),
+            PadKey("cmd3", "3rd", say = R.string.key_cmd, n = 3), PadKey("cmd4", "4th", say = R.string.key_cmd, n = 4), CALL, MENU, UP, END, RSK),
         listOf(PadKey("esc", "Esc"), PadKey("tab", "Tab"), LEFT, OK, RIGHT, DOWN),
-        (1..9).map { PadKey("$it", "$it") } + PadKey("0", "0") + PadKey("star", "*", spoken = "Star") + PadKey("hash", "#", spoken = "Hash"),
+        (1..9).map { PadKey("$it", "$it") } + PadKey("0", "0") + PadKey("star", "*", say = R.string.key_star) + PadKey("hash", "#", say = R.string.key_hash),
         letters("qwertyuiop"),
         letters("asdfghjkl"),
-        listOf(PadKey("shift", "⇧", weight = 1.4f, spoken = "Shift")) + letters("zxcvbnm") + PadKey("clear", "⌫", weight = 1.4f, spoken = "Backspace"),
-        listOf(PadKey("ctrl", "Ctrl", weight = 1.3f), PadKey("fn", "Fn", weight = 1.3f), PadKey("comma", ","), PadKey("space", "space", weight = 4f),
-            PadKey("dot", "."), PadKey("enter", "↵", weight = 1.6f, spoken = "Enter")),
+        listOf(PadKey("shift", "⇧", weight = 1.4f, say = R.string.key_shift)) + letters("zxcvbnm") + PadKey("clear", "⌫", weight = 1.4f, say = R.string.key_backspace),
+        listOf(PadKey("ctrl", "Ctrl", weight = 1.3f), PadKey("fn", "Fn", weight = 1.3f), PadKey("comma", ","), PadKey("space", "", weight = 4f, say = R.string.key_space),
+            PadKey("dot", "."), PadKey("enter", "↵", weight = 1.6f, say = R.string.key_enter)),
     )
     private val FRONT = listOf(listOf(CALL, MENU, LEFT, UP, OK, DOWN, RIGHT, CLEAR, END))
 
     /** keys that go into the emulator's menu instead of the keypad */
-    val EXTRA = linkedMapOf("power" to "Power", "lock" to "Lock", "volup" to "Volume up", "voldown" to "Volume down", "camera" to "Camera",
-        "camera-half" to "Camera (half press)", "multimedia" to "Multimedia", "gallery" to "Gallery", "play" to "Play", "stop" to "Stop",
-        "prev" to "Previous track", "next" to "Next track", "music" to "Music", "radio" to "Radio", "side" to "Side key",
-        "jogup" to "Jog dial up", "jogdown" to "Jog dial down", "jogpress" to "Jog dial press", "keylock" to "Key lock",
-        "app1" to "Application key 1", "app2" to "Application key 2", "app3" to "Application key 3", "app4" to "Application key 4",
-        "app5" to "Application key 5", "app6" to "Application key 6", "app7" to "Application key 7", "app8" to "Application key 8")
+    private val EXTRA = linkedMapOf("power" to R.string.key_power, "lock" to R.string.key_lock, "volup" to R.string.key_volup, "voldown" to R.string.key_voldown,
+        "camera" to R.string.key_camera, "camera-half" to R.string.key_camera_half, "multimedia" to R.string.key_multimedia, "gallery" to R.string.key_gallery,
+        "play" to R.string.key_play, "stop" to R.string.key_stop, "prev" to R.string.key_prev, "next" to R.string.key_next, "music" to R.string.key_music,
+        "radio" to R.string.key_radio, "side" to R.string.key_side, "jogup" to R.string.key_jogup, "jogdown" to R.string.key_jogdown,
+        "jogpress" to R.string.key_jogpress, "keylock" to R.string.key_keylock) + (1..8).map { "app$it" to R.string.key_app }
+
+    /** a key's name in words, or null for one this app has no name for */
+    fun name(key: String): String? = EXTRA[key]?.let { if (it == R.string.key_app) tr(it, key.last()) else tr(it) }
 
     fun rows(pad: Pad, has: Set<String>): List<List<PadKey>> = when (pad) {
         Pad.NUMERIC -> NUMERIC.map { r -> r.map { if (it.name in has) it else GAP } }.filter { r -> r.any { it.name.isNotEmpty() } }
@@ -75,7 +81,7 @@ object KeypadLayout {
         Pad.FRONT -> FRONT.map { r -> r.filter { it.name in has } }.filter { it.isNotEmpty() }
     }
 
-    fun extras(has: Set<String>) = EXTRA.filterKeys { it in has }.toList()
+    fun extras(has: Set<String>) = EXTRA.keys.filter { it in has }.map { it to name(it)!! }
 
     /** the open-source ROM and the hardware keyboard send plain PC keys */
     val PC_KEYS: Map<String, String> = (('a'..'z') + ('0'..'9')).associate { "$it" to "$it" } + mapOf("up" to "up", "down" to "down",
@@ -93,7 +99,7 @@ class KeypadView(ctx: Context, private val rows: List<List<PadKey>>, private val
     private val icon = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val density = resources.displayMetrics.density
 
-    init { isFocusable = false; contentDescription = "Phone keys" }
+    init { isFocusable = false; contentDescription = tr(R.string.keys_phone) }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         releaseAll()

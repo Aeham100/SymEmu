@@ -3,7 +3,6 @@
 package com.symemu.android
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Configuration
@@ -45,7 +44,7 @@ private object Session {
     val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "phone-control") }
 }
 
-class EmulatorActivity : Activity() {
+class EmulatorActivity : LookActivity() {
     private lateinit var ui: Ui
     private lateinit var settings: Settings
     private lateinit var store: PhoneStore
@@ -104,39 +103,39 @@ class EmulatorActivity : Activity() {
     // ---- start and end
 
     private fun boot(slot: String?) {
-        say("Starting ${model.name}…")
+        say(tr(R.string.emu_starting, model.name))
         startForegroundService(Intent(this, QemuService::class.java).putExtra(PHONE, model.name))
         Session.worker.execute {
             try {
-                val p = load() ?: throw BadPack("The package of this phone is missing or damaged. Add it again.")
+                val p = load() ?: throw BadPack(tr(R.string.emu_no_pack))
                 pkg = p
                 val firstStart = !store.dataDir(p.id).exists()
                 val data = store.prepareDrives(p)
                 val states = SaveStates(data)
                 val restore = slot?.let { s ->
-                    val st = states.find(s) ?: throw BadPack("This save state is gone.")
-                    states.problem(st, p, engineVersion())?.let { throw BadPack("$it It cannot be loaded.") }
+                    val st = states.find(s) ?: throw BadPack(tr(R.string.emu_state_gone))
+                    states.problem(st, p, engineVersion())?.let { throw BadPack(it) }
                     states.restore(st, p).path
                 }
                 val sock = File(filesDir, "qmp.sock")
                 sock.delete()
                 Qemu.load()
-                val host = QemuArgs.Host(store.bundleDir(p.id).path, data.path, sock.path, settings.sound, restore = restore)
-                if (!Qemu.start(QemuArgs.build(p, model, host).toTypedArray(), File(data, "engine.log").path)) throw BadPack("The engine did not start.")
+                val host = QemuArgs.Host(store.bundleDir(p.id).path, data.path, sock.path, settings.sound, settings.codeCache, restore)
+                if (!Qemu.start(QemuArgs.build(p, model, host).toTypedArray(), File(data, "engine.log").path)) throw BadPack(tr(R.string.emu_engine_failed))
                 main.post {
                     started = true
                     model.switches.firstOrNull { it.outerAt == false }?.let { Qemu.outerScreen(true) }     // off at power-on
                     attach()
                     arrange()
                     if (firstStart && model.core == Core.EKA1)
-                        say("First start: the phone formats its memory. The screen can stay blank for some minutes.", 20_000)
+                        say(tr(R.string.emu_first), 20_000)
                     else say(null)
                 }
                 Session.qmp = Qmp.connect(sock.path, 15_000)
                 if (!visible && settings.pauseInBackground) Session.qmp?.run("stop")
             } catch (e: Throwable) {        // also UnsatisfiedLinkError
                 if (Qemu.runCatching { state() }.getOrDefault(0) == Qemu.ENDED) return@execute     // the tick tells it, with the log
-                main.post { if (started) say("Save states and pausing do not work in this run: ${e.message}", 6000) else fail(e.message ?: e.toString()) }
+                main.post { if (started) say(tr(R.string.emu_no_control, why(e)), 6000) else fail(why(e)) }
             }
         }
     }
@@ -154,7 +153,7 @@ class EmulatorActivity : Activity() {
                 val now = System.nanoTime()
                 val f = Qemu.frames()
                 if (now - lastTime > 1_000_000_000L) {
-                    if (lastTime != 0L) speed.text = "%.0f pictures/s".format((f - lastFrames) * 1e9 / (now - lastTime))
+                    if (lastTime != 0L) speed.text = tr(R.string.emu_fps, Math.round((f - lastFrames) * 1e9 / (now - lastTime)))
                     lastTime = now; lastFrames = f
                 }
             }
@@ -166,22 +165,22 @@ class EmulatorActivity : Activity() {
         ended = true
         if (Session.quitting || Qemu.status() == 0) { finish(); return }
         val log = try { File(store.dataDir(model.id), "engine.log").readLines().filter { it.isNotBlank() }.takeLast(4).joinToString("\n") } catch (e: Exception) { "" }
-        fail("The engine stopped.\n\n$log")
+        fail(tr(R.string.emu_ended) + "\n\n$log")
     }
 
     private fun fail(why: String) {
         ended = true
-        val s = Sheet(ui, "${model.name} could not run")
+        val s = Sheet(ui, tr(R.string.emu_failed, model.name))
         s.body.addView(ui.text(why, 14f).apply { setTextIsSelectable(true) })
         s.body.addView(ui.gap(16))
-        s.body.addView(ui.button("Close", primary = true) { s.close() })
+        s.body.addView(ui.button(tr(R.string.close), primary = true) { s.close() })
         s.onClosed = { finish() }
         if (!isFinishing) s.show()
     }
 
     private fun quit() {
         Session.quitting = true
-        say("Turning off…")
+        say(tr(R.string.emu_quitting))
         if (started) Qemu.quit() else finish()
         main.postDelayed({ if (!ended) finish() }, 15_000)     // an engine that does not answer
     }
@@ -224,9 +223,9 @@ class EmulatorActivity : Activity() {
 
     @SuppressLint("ClickableViewAccessibility", "SetTextI18n")
     private fun build() {
-        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK); layoutDirection = View.LAYOUT_DIRECTION_LTR }    // a phone and its keys are not mirrored
         picture = SurfaceView(this).apply {
-            contentDescription = "${model.name} screen"
+            contentDescription = tr(R.string.emu_screen, model.name)
             holder.addCallback(object : SurfaceHolder.Callback {
                 override fun surfaceCreated(h: SurfaceHolder) { surface = h.surface; attach() }
                 override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { surface = h.surface; attach() }
@@ -244,7 +243,7 @@ class EmulatorActivity : Activity() {
         menuButton = ui.text("≡", 22f, 0xE6FFFFFF.toInt()).apply {
             gravity = Gravity.CENTER
             background = ui.pressable(0x99303A40.toInt(), 24)
-            contentDescription = "SymEmu menu"
+            contentDescription = tr(R.string.emu_menu)
             setOnClickListener { menu() }
         }
         root.addView(picture)
@@ -359,20 +358,20 @@ class EmulatorActivity : Activity() {
         val s = Sheet(ui, model.name, model.os)
         s.onClosed = { sheetOpen = false }
         if (model.saveStates) {
-            s.item("Save state") { save(null) }
-            s.item("Load or replace a state") { states() }
+            s.item(tr(R.string.save_state)) { save(null) }
+            s.item(tr(R.string.load_state)) { states() }
         }
         val extra = KeypadLayout.extras(pkg?.keys?.keys ?: emptySet())
-        if (extra.isNotEmpty()) s.item("More keys", extra.take(4).joinToString { it.second }) { moreKeys(extra) }
+        if (extra.isNotEmpty()) s.item(tr(R.string.more_keys), extra.take(4).joinToString { it.second }) { moreKeys(extra) }
         for (w in model.switches) {
             val on = Session.switches[w.property] == true
             s.item(if (on) w.turnOff else w.turnOn) { move(w, !on) }
         }
-        s.item("Screenshot") { screenshot() }
-        s.item(if (settings.showKeys) "Hide the keys" else "Show the keys") { settings.showKeys = !settings.showKeys; arrange() }
-        s.item("Screen and sound") { options() }
-        s.item("Restart the phone", "Like taking the battery out: anything not saved in the phone is lost") { restart() }
-        s.item("Turn off and leave", if (model.core == Core.EKA1) "The phone's memory is written when you leave this way" else "", ui.c.bad) { quit() }
+        s.item(tr(R.string.screenshot)) { screenshot() }
+        s.item(tr(if (settings.showKeys) R.string.hide_keys else R.string.show_keys)) { settings.showKeys = !settings.showKeys; arrange() }
+        s.item(tr(R.string.screen_sound)) { options() }
+        s.item(tr(R.string.restart), tr(R.string.restart_note)) { restart() }
+        s.item(tr(R.string.quit), if (model.core == Core.EKA1) tr(R.string.quit_note) else "", ui.c.bad) { quit() }
         s.show()
     }
 
@@ -394,30 +393,30 @@ class EmulatorActivity : Activity() {
     /** the lid, fold, slide or flip */
     private fun move(w: Switch, on: Boolean) = Session.worker.execute {
         try {
-            val q = Session.qmp ?: throw BadPack("the phone is still starting")
+            val q = Session.qmp ?: throw BadPack(tr(R.string.still_starting))
             q.run("qom-set", org.json.JSONObject().put("path", "/machine").put("property", w.property).put("value", on))
             Session.switches[w.property] = on
             if (w.outerAt != null) Qemu.outerScreen(on == w.outerAt)
-        } catch (e: Exception) { main.post { say("That did not work: ${e.message}", 3000) } }
+        } catch (e: Exception) { main.post { say(tr(R.string.did_not_work, why(e)), 3000) } }
     }
 
     private fun moreKeys(k: List<Pair<String, String>>) {
-        val s = Sheet(ui, "More keys")
+        val s = Sheet(ui, tr(R.string.more_keys))
         for ((n, label) in k) {
             s.item(label) { tap(n) }
-            if (n == "power") s.item("Hold Power", "Opens the phone's power menu or turns it off") { tap(n, 2500) }
+            if (n == "power") s.item(tr(R.string.hold_power), tr(R.string.hold_power_note)) { tap(n, 2500) }
         }
         s.show()
     }
 
     private fun options() {
-        val s = Sheet(ui, "Screen and sound")
-        s.toggle("Sharp pixels", "Off: smoother picture", settings.sharpPixels) { settings.sharpPixels = it; attach() }
-        s.toggle("Key vibration", "", settings.haptics) { settings.haptics = it; arrange() }
-        if (!model.gl) s.toggle("Show pictures per second", "", settings.showSpeed) { settings.showSpeed = it; arrange() }
-        if (model.sound) s.toggle("Sound", "Changes at the phone's next start", settings.sound) { settings.sound = it }
+        val s = Sheet(ui, tr(R.string.screen_sound))
+        s.toggle(tr(R.string.sharp), tr(R.string.sharp_note), settings.sharpPixels) { settings.sharpPixels = it; attach() }
+        s.toggle(tr(R.string.haptics), "", settings.haptics) { settings.haptics = it; arrange() }
+        if (!model.gl) s.toggle(tr(R.string.show_fps), "", settings.showSpeed) { settings.showSpeed = it; arrange() }
+        if (model.sound) s.toggle(tr(R.string.sound), tr(R.string.next_start), settings.sound) { settings.sound = it }
         if (model.pad != Pad.FRONT) for ((v, n) in Settings.KEYPAD_SIZES)
-            s.item("Keys: $n" + if (settings.keypadSize == v) "  ✓" else "") { settings.keypadSize = v; arrange() }
+            s.choice(tr(R.string.key_size) + ": " + tr(n), "", settings.keypadSize == v) { settings.keypadSize = v; arrange() }
         s.show()
     }
 
@@ -432,15 +431,15 @@ class EmulatorActivity : Activity() {
     }
 
     private fun save(slot: String?) {
-        say("Saving…")
+        say(tr(R.string.saving))
         Session.worker.execute {
             val r = try {
-                val p = pkg ?: throw BadPack("the phone is still starting")
-                val q = Session.qmp ?: throw BadPack("the phone is still starting")
+                val p = pkg ?: throw BadPack(tr(R.string.still_starting))
+                val q = Session.qmp ?: throw BadPack(tr(R.string.still_starting))
                 val st = SaveStates(store.dataDir(p.id))
                 val s = st.save(q, p, slot ?: st.nextSlot(), engineVersion(), System.currentTimeMillis(), ::writePicture)
-                "Saved as state ${s.slot}"
-            } catch (e: Exception) { "Not saved: ${e.message}" }
+                tr(R.string.saved_as, s.slot)
+            } catch (e: Exception) { tr(R.string.not_saved, why(e)) }
             main.post { say(r, 3000) }
         }
     }
@@ -449,10 +448,12 @@ class EmulatorActivity : Activity() {
         val p = pkg ?: return
         val st = SaveStates(store.dataDir(p.id))
         val list = st.list()
-        val s = Sheet(ui, "Save states", if (list.isEmpty()) "None yet." else "Tap one to load, save over or delete it.")
+        val s = Sheet(ui, tr(R.string.states), tr(if (list.isEmpty()) R.string.states_none else R.string.states_hint))
         for (x in list) s.body.addView(stateRow(x) { s.close(); stateActions(st, x, p) })
         s.show()
     }
+
+    private fun name(x: SaveState) = if (x.slot == SaveStates.AUTO) tr(R.string.state_auto) else tr(R.string.state_n, x.slot)
 
     private fun stateRow(x: SaveState, f: () -> Unit): View = ui.row().apply {
         setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
@@ -460,7 +461,7 @@ class EmulatorActivity : Activity() {
         val iv = ImageView(context).apply { android.graphics.BitmapFactory.decodeFile(x.picture.path)?.let { setImageBitmap(it) }; setBackgroundColor(Color.BLACK) }
         addView(iv, LinearLayout.LayoutParams(ui.dp(72), ui.dp(72)))
         val t = ui.column(12)
-        t.addView(ui.text(if (x.slot == SaveStates.AUTO) "When you last left" else "State ${x.slot}", 16f, bold = true))
+        t.addView(ui.text(name(x), 16f, bold = true))
         t.addView(ui.text(DateUtils.getRelativeTimeSpanString(x.savedAt), 13f, ui.c.dim))
         addView(t)
         setOnClickListener { f() }
@@ -468,22 +469,22 @@ class EmulatorActivity : Activity() {
 
     private fun stateActions(st: SaveStates, x: SaveState, p: PhonePackage) {
         val why = st.problem(x, p, engineVersion())
-        val s = Sheet(ui, if (x.slot == SaveStates.AUTO) "When you last left" else "State ${x.slot}", why ?: "")
-        s.item("Load it", "The phone goes back to that moment; what happened since then is lost", enabled = why == null) {
+        val s = Sheet(ui, name(x), why ?: "")
+        s.item(tr(R.string.state_load), tr(R.string.state_load_note), enabled = why == null) {
             Session.quitting = true
             setResult(RESULT_RELOAD, Intent().putExtra(PHONE, model.id).putExtra(SLOT, x.slot))
-            say("Loading…")
+            say(tr(R.string.loading))
             Qemu.quit()
         }
-        if (x.slot != SaveStates.AUTO) s.item("Save over it") { save(x.slot) }
-        s.item("Delete it", color = ui.c.bad) { Session.worker.execute { st.delete(x.slot) } }
+        if (x.slot != SaveStates.AUTO) s.item(tr(R.string.state_over)) { save(x.slot) }
+        s.item(tr(R.string.delete), color = ui.c.bad) { Session.worker.execute { st.delete(x.slot) } }
         s.show()
     }
 
     // ---- screenshots
 
     private fun screenshot() {
-        val done = { b: Bitmap? -> Session.worker.execute { val ok = b != null && store(b); main.post { say(if (ok) "Screenshot saved in Pictures/SymEmu" else "No picture to save yet", 2500) } } }
+        val done = { b: Bitmap? -> Session.worker.execute { val ok = b != null && store(b); main.post { say(tr(if (ok) R.string.shot_saved else R.string.shot_none), 2500) } } }
         if (!model.gl) {
             val wh = IntArray(2)
             val px = if (started) Qemu.screenshot(wh) else null

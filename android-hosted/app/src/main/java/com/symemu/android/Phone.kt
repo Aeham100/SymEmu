@@ -91,7 +91,7 @@ object Phone {
 
     @Synchronized
     fun start(ctx: Context, fw: Firmware, m: Mode, e: EngineChoice = Engines.choose(DeviceFacts.engineFacts(ctx))): String? {
-        if (state == State.RUNNING) return "already running"
+        if (state == State.RUNNING) return tr(R.string.already_running)
         restarts = 0
         stopRequested = false
         // the start check: the nucleus's (the a64 program) where it runs: the app sandbox, memory, generated code for
@@ -169,14 +169,8 @@ object Phone {
 
     /** a start that failed before the phone program ran (hostedjni.c spawn: stage 0 app, 1 child before exec, 2 exec) */
     fun spawnError(stage: Int, errno: Int): String {
-        val what = when (stage) { 0 -> "preparing the start"; 1 -> "setting up the child"; else -> "executing libsymbian.so" }
-        val why = when {
-            stage == 2 && (errno == 13 || errno == 1) -> ": Android refused to execute the phone program (SELinux / W^X exec policy)"
-            stage == 2 && errno == 8 -> ": not an executable this kernel runs (ENOEXEC)"
-            stage == 0 && errno == 13 -> ": no permission to write the log"
-            else -> ""
-        }
-        return "could not start the phone program: $what failed, errno $errno$why"
+        val refused = stage == 2 && (errno == 13 || errno == 1)        // SELinux / W^X exec policy
+        return if (refused) tr(R.string.spawn_refused, errno) else tr(R.string.spawn_failed, stage, errno)
     }
 
     private fun readProbe(fd: ParcelFileDescriptor) {
@@ -191,7 +185,7 @@ object Phone {
 
     private fun waitEnd(p: Int) {
         val st = Native.waitExit(p)
-        val (kind, text) = if (st < 0) "wait" to "the end status was lost (errno ${-st})"
+        val (kind, text) = if (st < 0) "wait" to tr(R.string.end_lost)
         else Probe.explainEnd(Probe.decodeWaitStatus(st))
         endKind = kind
         endText = text

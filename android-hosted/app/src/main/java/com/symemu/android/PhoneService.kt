@@ -16,11 +16,11 @@ class PhoneService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("phone", "Running phone", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel("phone", tr(R.string.ch_phone), NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "phone")
-            .setContentTitle("Nokia 808 is running")
-            .setContentText("Symbian on the hosted kernel")
+            .setContentTitle(tr(R.string.ntf_running, Phones.find(Phones.N808)!!.name))
+            .setContentText(tr(R.string.ntf_back))
             .setSmallIcon(R.drawable.ic_running)
             .setContentIntent(open)
             .setOngoing(true)

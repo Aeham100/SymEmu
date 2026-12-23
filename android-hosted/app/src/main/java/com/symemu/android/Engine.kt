@@ -5,9 +5,10 @@
 // shown on the start screen; adb can force one (--es engine native32|xlat64). Pure (unit-tested): DeviceFacts reads.
 package com.symemu.android
 
-enum class Engine(val id: String, val lib: String, val title: String) {
-    NATIVE32("native32", "libsymbian32.so", "native ARM32"),
-    XLAT64("xlat64", "libsymbian.so", "translated to arm64"),
+enum class Engine(val id: String, val lib: String, private val titleId: Int) {
+    NATIVE32("native32", "libsymbian32.so", R.string.eng_native),
+    XLAT64("xlat64", "libsymbian.so", R.string.eng_xlat);
+    val title get() = tr(titleId)
 }
 
 data class EngineFacts(
@@ -56,20 +57,19 @@ object Engines {
         val x = EngineChoice(Engine.XLAT64, "", c32, fastest(all, f.maxFreqKhz))
         val n = EngineChoice(Engine.NATIVE32, "", c32, fastest(c32, f.maxFreqKhz))
         // a 32-bit-only phone (armv7, or 32-bit Android): no translator, whatever else is asked
-        if (!f.has64) return n.copy(why = "32-bit phone: the CPU runs the phone's ARM code itself (no translator here)")
-        if (force == Engine.XLAT64.id) return x.copy(why = "chosen by hand")
+        if (!f.has64) return n.copy(why = tr(R.string.eng_32only))
+        if (force == Engine.XLAT64.id) return x.copy(why = tr(R.string.eng_by_hand))
         val can = when {
-            c32.isEmpty() -> "this phone's CPU or Android runs no 32-bit code"
-            f.lib32 != "ok" -> "the app has no usable 32-bit phone program (${f.lib32})"
+            c32.isEmpty() -> tr(R.string.eng_no32)
+            f.lib32 != "ok" -> tr(R.string.eng_no_prog, f.lib32)
             else -> null
         }
-        val failed = f.native32Failed?.let { "native ARM32 failed on this phone ($it)" }
+        val failed = f.native32Failed?.let { tr(R.string.eng_failed, it) }
         if (force == Engine.NATIVE32.id)
-            return if (can == null) n.copy(why = "chosen by hand") else x.copy(why = "native ARM32 asked for, but $can")
+            return if (can == null) n.copy(why = tr(R.string.eng_by_hand)) else x.copy(why = can)
         if (can != null) return x.copy(why = can)
         if (failed != null) return x.copy(why = failed)
-        val part = if (c32.size < f.cpus) " (on ${c32.size} of ${f.cpus} cores: ${c32.joinToString(",")})" else ""
-        return n.copy(why = "the CPU runs the phone's ARM code itself$part")
+        return n.copy(why = tr(R.string.eng_cores, c32.size, f.cpus))
     }
 
     /** a native boot that died before its kernel ran ("PROBE 7 boot"): the 32-bit program cannot run here (exec

@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PhonesTest {
+class PhonesTest : Words() {
     @Test fun catalogue() {
         assertEquals(Phones.all.size, Phones.all.map { it.id }.toSet().size)
         assertEquals(Phones.all.size, Phones.all.map { it.name }.toSet().size)

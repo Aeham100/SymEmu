@@ -13,7 +13,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 // QSPARSE as tools/hosted/android/firmware_pack.py writes it (tests/android_firmware_pack_test.py has the writer's cases)
-class FirmwareTest {
+class FirmwareTest : Words() {
     private fun qsp(size: Long, vararg recs: Pair<Long, ByteArray>, end: Long = size, trailing: ByteArray = ByteArray(0)): ByteArray {
         val o = ByteArrayOutputStream()
         fun u64(v: Long) = o.write(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(v).array())

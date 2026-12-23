@@ -128,7 +128,7 @@ class Mirror(unittest.TestCase):
         emitted |= set(re.findall(r'(?:line|fail)\(\d+, "([a-z-]+)"', open(PREFLIGHT32).read()))
         self.assertTrue({'start', 'reserve', 'jit-chain', 'wserv', 'preflight'} <= emitted, emitted)
         body = re.search(r'val STEP_NAMES = mapOf\((.*?)\n        \)', kt('MainActivity.kt'), re.S).group(1)
-        named = set(re.findall(r'"([a-z-]+)" to "', body))
+        named = set(re.findall(r'"([a-z-]+)" to R\.string\.', body))
         # lowmap and process are info lines the screen does not list
         self.assertEqual(emitted - named - {'lowmap', 'process'}, set())
 
@@ -161,9 +161,13 @@ class Mirror(unittest.TestCase):
     def test_android10_no_api30_calls(self):
         # bug 2026-12-03: WindowInsets.getInsets(WindowInsets.Type...) (API 30) in the details' insets listener crashed the
         # app on Android 10 (Realme 5i) before its first frame; now guarded, and lint's NewApi fails the release build
-        m = kt('MainActivity.kt')
-        i = m.index('ins.getInsets(WindowInsets.Type')
-        self.assertIn('Build.VERSION.SDK_INT >= 30', m[i - 200:i])
+        n = 0
+        for f in glob.glob(os.path.join(KT, '*.kt')):
+            m = kt(os.path.basename(f))
+            for i in [x.start() for x in re.finditer(r'ins\.getInsets\(WindowInsets\.Type', m)]:
+                n += 1
+                self.assertIn('Build.VERSION.SDK_INT >= 30', m[max(0, i - 200):i], f)
+        self.assertTrue(n)
         g = open(os.path.join(APP, 'build.gradle.kts')).read()
         self.assertIn('fatal += "NewApi"', g)
 

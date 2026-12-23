@@ -24,31 +24,31 @@ object Qsparse {
     fun decode(input: InputStream, out: RandomAccessFile, progress: (Long) -> Unit = {}): Long {
         val d = DataInputStream(input.buffered(1 shl 20))
         val h = ByteArray(20)
-        try { d.readFully(h) } catch (e: EOFException) { throw BadPack("not a QSPARSE file (too short)") }
-        if (!h.copyOfRange(0, 8).contentEquals(MAGIC)) throw BadPack("not a QSPARSE file")
+        try { d.readFully(h) } catch (e: EOFException) { throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x0")) }
+        if (!h.copyOfRange(0, 8).contentEquals(MAGIC)) throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x0"))
         val size = le(h).getLong(8)
-        if (size < 0) throw BadPack("bad size")
+        if (size < 0) throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x8"))
         out.setLength(size)
         var last = 0L
         var read = 20L
         val r = ByteArray(16)
         val buf = ByteArray(1 shl 20)
         while (true) {
-            try { d.readFully(r) } catch (e: EOFException) { throw BadPack("truncated (no end record)") }
+            try { d.readFully(r) } catch (e: EOFException) { throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x${read.toString(16)}")) }
             val b = le(r)
             val off = b.getLong(0)
             val n = b.getLong(8)
             read += 16
             if (n == 0L) {
-                if (off != size) throw BadPack("end record at $off, size $size")
+                if (off != size) throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x${read.toString(16)}"))
                 break
             }
-            if (off < last || n < 0 || off + n > size) throw BadPack("record $off+$n out of order or past the end")
+            if (off < last || n < 0 || off + n > size) throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x${read.toString(16)}"))
             out.seek(off)
             var left = n
             while (left > 0) {
                 val k = minOf(left, buf.size.toLong()).toInt()
-                try { d.readFully(buf, 0, k) } catch (e: EOFException) { throw BadPack("truncated record at $off") }
+                try { d.readFully(buf, 0, k) } catch (e: EOFException) { throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x${read.toString(16)}")) }
                 out.write(buf, 0, k)
                 left -= k
                 read += k
@@ -56,7 +56,7 @@ object Qsparse {
             last = off + n
             progress(read)
         }
-        if (d.read() != -1) throw BadPack("bytes after the end record")
+        if (d.read() != -1) throw BadPack(tr(R.string.pack_broken, "QSPARSE 0x${read.toString(16)}"))
         return size
     }
 }
@@ -163,7 +163,7 @@ class DirSource(private val d: File) : PackSource {
     override fun manifest() = File(d, "manifest.json").takeIf { it.exists() }?.readText()
     override fun open(pack: String): java.io.InputStream {
         val f = File(d, pack)
-        if (!f.exists()) throw BadPack("${f.name} was not pushed")
+        if (!f.exists()) throw BadPack(tr(R.string.pack_damaged, f.name))
         return f.inputStream()
     }
     override val removable = true
@@ -171,7 +171,8 @@ class DirSource(private val d: File) : PackSource {
 
 /** the pack inside the APK (gradle -PbundleRom=DIR: assets/<rom>/...; android-hosted/README.md "APK with the firmware") */
 class AssetSource(private val am: android.content.res.AssetManager, private val rom: String) : PackSource {
-    override val where = "inside the app"
+    override val where = WHERE
+    companion object { const val WHERE = "inside the app" }
     override fun manifest() = try { am.open("$rom/manifest.json").bufferedReader().use { it.readText() } } catch (e: java.io.IOException) { null }
     override fun open(pack: String): java.io.InputStream = am.open("$rom/$pack", android.content.res.AssetManager.ACCESS_STREAMING)
     override val removable = false
@@ -208,6 +209,8 @@ class Firmware(private val files: File, private val external: File?, val rom: St
     /** gl.args lines, or null when the import had no GL settings */
     fun glArgLines(): List<String>? = if (glArgs.exists()) glArgs.readLines().filter { it.isNotEmpty() } else null
 
+    fun remove() { dir.deleteRecursively() }
+
     /** the longest path nk_rom.args will name (romload.h keeps 120 characters) */
     fun longestPath(): Int = File(dir, "rom/gen/isi-replies-hosted.tab.xxxxxxxx").path.length
 
@@ -230,7 +233,7 @@ class Firmware(private val files: File, private val external: File?, val rom: St
             if (src != null && src === bundle && src.manifest() != text) return importable!!
             val missing = try {
                 manifestFiles(text).filter { (n, s) -> File(dir, n).length() != s }.map { it.first }
-            } catch (e: Exception) { listOf("manifest: ${e.message}") }
+            } catch (e: Exception) { listOf("manifest.json") }
             return if (missing.isEmpty()) FirmwareFacts("installed", rom, dir.path, 0)
             else importable?.takeIf { src != null && src === bundle } ?: FirmwareFacts("damaged", rom, missing.joinToString(), 0)
         }
@@ -244,11 +247,11 @@ class Firmware(private val files: File, private val external: File?, val rom: St
 
     /** the pack (pushed, else bundled) -> dir; writes nk_rom.args last, removes a pushed pack after success */
     fun import(from: PackSource? = null, progress: (String) -> Unit) {
-        val src = from ?: source() ?: throw BadPack("no firmware pack (pushed or in the app)")
-        val text = src.manifest() ?: throw BadPack("no manifest")
+        val src = from ?: source() ?: throw BadPack(tr(R.string.fw_none))
+        val text = src.manifest() ?: throw BadPack(tr(R.string.pack_not))
         val o = org.json.JSONObject(text)
-        if (o.optInt("format") != 1) throw BadPack("pack format ${o.optInt("format")}, this app reads 1")
-        if (o.optString("rom") != rom) throw BadPack("pack is for ${o.optString("rom")}, not $rom")
+        if (o.optInt("format") != 1) throw BadPack(tr(R.string.pack_format, o.optInt("format"), 1))
+        if (o.optString("rom") != rom) throw BadPack(tr(R.string.pack_unknown_phone, o.optString("rom")))
         args.delete()
         manifest.delete()
         val a = o.getJSONArray("files")
@@ -262,7 +265,7 @@ class Firmware(private val files: File, private val external: File?, val rom: St
                 r.setLength(0)
                 src.open(f.getString("pack")).use { Qsparse.decode(it, r) { done -> progress("$name ${done * 100 / maxOf(total, 1)}%") } }
             }
-            if (size != f.getLong("size")) throw BadPack("$name: $size bytes, the manifest says ${f.getLong("size")}")
+            if (size != f.getLong("size")) throw BadPack(tr(R.string.pack_damaged, name))
         }
         glArgs.delete()
         glScreen.delete()
@@ -277,6 +280,6 @@ class Firmware(private val files: File, private val external: File?, val rom: St
         args.writeText(argText)
         manifest.writeText(text)
         if (src.removable) importDir?.deleteRecursively()
-        progress("imported")
+        progress("100%")
     }
 }

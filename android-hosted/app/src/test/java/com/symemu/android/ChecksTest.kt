@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ChecksTest {
+class ChecksTest : Words() {
     private val MB = 1L shl 20
     private fun facts(
         abis: List<String> = listOf("arm64-v8a", "armeabi-v7a", "armeabi"),
@@ -106,7 +106,7 @@ class ChecksTest {
         assertTrue(Checks.lib(facts(lib = ok.copy(exists = false))).detail.contains("did not extract"))
         assertEquals(Level.ERROR, Checks.lib(facts(lib = ok.copy(executable = false))).level)
         assertEquals(Level.ERROR, Checks.lib(facts(lib = ok.copy(elf = "not arm64 code (machine 62)"))).level)
-        assertTrue(Checks.lib(facts(lib = ok.copy(trailer = false))).detail.contains("kernel image"))
+        assertTrue(Checks.lib(facts(lib = ok.copy(trailer = false))).detail.contains("damaged"))
     }
 
     @Test fun firmwareStates() {

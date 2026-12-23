@@ -17,8 +17,8 @@ class Qmp(input: InputStream, private val out: OutputStream, private val closer:
     private val r: BufferedReader = input.bufferedReader()
 
     init {
-        val hello = JSONObject(r.readLine() ?: throw QmpError("the emulator closed its control channel"))
-        if (!hello.has("QMP")) throw QmpError("unexpected greeting")
+        val hello = JSONObject(r.readLine() ?: throw QmpError(tr(R.string.qmp_closed)))
+        if (!hello.has("QMP")) throw QmpError(tr(R.string.qmp_closed))
         run("qmp_capabilities")
     }
 
@@ -33,7 +33,7 @@ class Qmp(input: InputStream, private val out: OutputStream, private val closer:
         out.write((o.toString() + "\n").toByteArray())
         out.flush()
         while (true) {
-            val a = JSONObject(r.readLine() ?: throw QmpError("the emulator closed its control channel"))
+            val a = JSONObject(r.readLine() ?: throw QmpError(tr(R.string.qmp_closed)))
             a.optJSONObject("error")?.let { throw QmpError("$cmd: ${it.optString("desc")}") }
             if (a.has("return")) return a.get("return")
         }

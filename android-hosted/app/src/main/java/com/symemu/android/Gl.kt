@@ -43,9 +43,9 @@ object Gl {
     @Synchronized
     fun ready(ctx: Context, fw: Firmware): String? {
         if (state() == 1) {
-            return if (reset()) null else "the GL server did not answer its reset"
+            return if (reset()) null else tr(R.string.gl_no_answer)
         }
-        val profile = fw.glArgLines() ?: return "no GL settings in the imported firmware (push and import it again)"
+        val profile = fw.glArgLines() ?: return tr(R.string.gl_no_settings)
         val chan = chanFile(ctx)
         chan.parentFile?.mkdirs()
         val log = File(Phone.runDir(ctx), "gl.log")
@@ -53,7 +53,7 @@ object Gl {
         val r = start(GlArgs.args(chan.path, profile, m), log.path)
         if (r >= 0) startedMsaa = m
         Log.i(Phone.TAG, "GL server start: $r, log $log")
-        if (r < 0) return "the GL server could not start (errno ${-r})"
+        if (r < 0) return tr(R.string.gl_failed, -r)
         return null
     }
 }

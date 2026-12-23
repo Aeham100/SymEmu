@@ -4,7 +4,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
+        android:name=".App"
         android:label="SymEmu"
+        android:supportsRtl="true"
+        android:localeConfig="@xml/locales"
         android:icon="@mipmap/ic_app"
         android:extractNativeLibs="true"
         android:allowBackup="false"
@@ -19,12 +22,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".SettingsActivity" android:exported="false" android:theme="@style/App" />
+        <activity android:name=".BuilderActivity" android:exported="false" android:theme="@style/App" />
+        <activity android:name=".ManagerActivity" android:exported="false" android:theme="@style/App" />
         <!-- the QEMU phones: one process per run (QEMU starts only once in a process) -->
         <activity
             android:name=".EmulatorActivity"
             android:exported="false"
             android:process=":qemu"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection|fontScale"
             android:theme="@style/App.Phone" />
         <service
             android:name=".QemuService"
@@ -40,7 +46,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"
-            android:theme="@android:style/Theme.Material" />
+            android:theme="@style/App" />
         <service
             android:name=".PhoneService"
             android:exported="false"

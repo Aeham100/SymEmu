@@ -6,7 +6,6 @@ package com.symemu.android
 
 import org.json.JSONObject
 import java.io.File
-import java.io.IOException
 
 data class SaveState(val slot: String, val dir: File, val savedAt: Long, val fingerprint: String, val engine: Int) {
     val picture get() = File(dir, "screen.png")
@@ -45,7 +44,7 @@ class SaveStates(private val data: File) {
     fun save(q: Qmp, p: PhonePackage, slot: String, engine: Int, now: Long, picture: (File) -> Unit = {}, waitMs: Long = 120_000): SaveState {
         val tmp = File(root, "$slot.new")
         tmp.deleteRecursively()
-        if (!tmp.mkdirs()) throw IOException("no storage for the save state")
+        if (!tmp.mkdirs()) throw BadPack(tr(R.string.err_storage))
         val wasRunning = q.running()
         if (wasRunning) q.run("stop")
         var moved = false
@@ -57,9 +56,9 @@ class SaveStates(private val data: File) {
                 val m = q.run("query-migrate")
                 when (m.optString("status")) {
                     "completed" -> break
-                    "failed", "cancelled" -> throw IOException("the phone's memory could not be written: ${m.optString("error-desc", "no reason given")}")
+                    "failed", "cancelled" -> throw BadPack(tr(R.string.st_memory, m.optString("error-desc", "?")))
                 }
-                if (System.nanoTime() > end) { q.run("migrate_cancel"); throw IOException("writing the phone's memory took too long") }
+                if (System.nanoTime() > end) { q.run("migrate_cancel"); throw BadPack(tr(R.string.st_slow)) }
                 Thread.sleep(50)
             }
             for (n in driveFiles(p)) File(data, n).takeIf { it.exists() }?.let { Sparse.copy(it, File(tmp, n)) }
@@ -67,20 +66,20 @@ class SaveStates(private val data: File) {
             File(tmp, META).writeText(JSONObject().put("saved_at", now).put("fingerprint", p.fingerprint).put("engine", engine).toString())
             val dst = File(root, slot)
             dst.deleteRecursively()
-            if (!tmp.renameTo(dst)) throw IOException("the save state could not be moved into place")
+            if (!tmp.renameTo(dst)) throw BadPack(tr(R.string.err_storage))
         } finally {
             tmp.deleteRecursively()
             // a finished migration hands the drives over: take them back before the phone goes on
             if (moved) try { q.run("blockdev-set-active", JSONObject().put("active", true)) } catch (e: QmpError) { }
             if (wasRunning) q.run("cont")
         }
-        return find(slot) ?: throw IOException("the save state could not be read back")
+        return find(slot) ?: throw BadPack(tr(R.string.st_incomplete))
     }
 
     /** null, or why this state cannot be started */
     fun problem(s: SaveState, p: PhonePackage, engine: Int): String? = when {
-        s.fingerprint != p.fingerprint -> "The phone package was replaced after this state was saved."
-        s.engine != engine -> "Another version of SymEmu saved this state."
+        s.fingerprint != p.fingerprint -> tr(R.string.st_replaced)
+        s.engine != engine -> tr(R.string.st_version)
         else -> null
     }
 
@@ -89,12 +88,12 @@ class SaveStates(private val data: File) {
         val ready = ArrayList<Pair<File, File>>()
         for (n in driveFiles(p)) {
             val f = File(s.dir, n)
-            if (!f.exists()) { if (n != "rtc-offset") throw IOException("the save state has no $n"); continue }
+            if (!f.exists()) { if (n != "rtc-offset") throw BadPack(tr(R.string.st_incomplete)); continue }
             val t = File(data, "$n.new")
             Sparse.copy(f, t)
             ready += t to File(data, n)
         }
-        for ((t, dst) in ready) if (!t.renameTo(dst)) throw IOException("the drive ${dst.name} could not be put back")
+        for ((t, dst) in ready) if (!t.renameTo(dst)) throw BadPack(tr(R.string.err_storage))
         return s.memory
     }
 

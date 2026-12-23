@@ -18,7 +18,7 @@ object OpenSymbian {
 
     /** the phone.json a PC-made package would have */
     fun describe(sources: String, dtbSize: Long): String {
-        val m = SHA.find(sources) ?: throw IOException("the built-in ROM has no description")
+        val m = SHA.find(sources) ?: throw IOException(tr(R.string.pack_unreadable))
         val (sha, size) = m.destructured
         val model = Phones.find(Phones.OPEN)!!
         val files = JSONArray().put(JSONObject().put("name", "rom.img").put("size", size.toLong()).put("sha256", sha))
@@ -37,7 +37,7 @@ object OpenSymbian {
         val info = File(dir, PhonePackage.INFO)
         if (!info.exists() || info.readText() != text) {
             store.remove(Phones.OPEN)
-            if (!dir.mkdirs()) throw IOException("no storage for the built-in ROM")
+            if (!dir.mkdirs()) throw IOException(tr(R.string.err_storage))
             GZIPInputStream(am.open("$DIR/$ROM")).use { i -> File(dir, "rom.img").outputStream().use { i.copyTo(it) } }
             am.open("$DIR/board.dtb").use { i -> File(dir, "board.dtb").outputStream().use { i.copyTo(it) } }
             info.writeText(text)

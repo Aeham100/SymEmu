@@ -27,7 +27,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu clang lld llvm ninja-build \
             pkg-config flex bison device-tree-compiler xxd python3-venv
-          pip install --break-system-packages meson==1.6.1 tomli
+          pip install --break-system-packages meson==1.6.1 tomli numpy
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "platforms;android-36" \
             "build-tools;36.0.0" "cmake;3.22.1" > /dev/null
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
@@ -84,8 +84,8 @@ jobs:
       - name: App, unit tests, lint
         working-directory: android-hosted
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease > ../gradle.log 2>&1
-      - name: Tests on this PC (packages, 808 sound, the APK's layout)
-        run: python3 -m unittest -v tests.symemu_pack_test tests.hosted_sound_test tests.android_hosted_app_test > tests.log 2>&1
+      - name: Tests on this PC (packages, Firmware Builder against the PC tools, the 20 languages, 808 sound, the APK's layout)
+        run: python3 -m unittest -v tests.symemu_pack_test tests.hosted_sound_test tests.android_hosted_app_test tests.symemu_builder_test tests.symemu_strings_test > tests.log 2>&1
       - name: What broke
         if: failure()
         run: .github/scripts/annotate-logs.sh $(ls -t *.log build/symemu/logs/*.log build/android-hosted/deps/*/logs/*.log 2>/dev/null | head -3)

@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class EngineTest {
+class EngineTest : Words() {
     // the S23 Ultra (SM-S918B), read 2026-12-02: A510 0-2, A715 3-4, A710 5-6, X3 7; aarch32_el0 = 0-2,5-6
     private val s23Freq = mapOf(0 to 2016000L, 1 to 2016000L, 2 to 2016000L, 3 to 2803200L, 4 to 2803200L,
         5 to 2803200L, 6 to 2803200L, 7 to 3360000L)

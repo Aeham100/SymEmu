@@ -16,11 +16,11 @@ class QemuService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel("phone", "Running phone", NotificationManager.IMPORTANCE_LOW))
+            .createNotificationChannel(NotificationChannel("phone", tr(R.string.ch_phone), NotificationManager.IMPORTANCE_LOW))
         val back = PendingIntent.getActivity(this, 1, packageManager.getLaunchIntentForPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "phone")
-            .setContentTitle("${intent?.getStringExtra(EmulatorActivity.PHONE) ?: "A phone"} is on")
-            .setContentText("Tap to go back to it")
+            .setContentTitle(tr(R.string.ntf_running, intent?.getStringExtra(EmulatorActivity.PHONE) ?: "SymEmu"))
+            .setContentText(tr(R.string.ntf_back))
             .setSmallIcon(R.drawable.ic_running)
             .setContentIntent(back)
             .setOngoing(true)

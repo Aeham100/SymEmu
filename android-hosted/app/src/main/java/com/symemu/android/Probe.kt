@@ -62,25 +62,24 @@ object Probe {
     /** (kind, text): kinds ok, nucleus-check, nucleus, no-rom, signal, exit (the same as probe.py explain_end) */
     /** src/hosted/variant/hmodem.cpp HostPower: the phone asked its modem for a reset (start-up gave up) */
     const val RESET_EXIT = 3
-    const val RESET_TEXT = "the phone reset itself during start-up (sysstatemgr asked the modem for a reset)"
 
     fun explainEnd(end: End): Pair<String, String> {
         end.signal?.let { s ->
             val n = SIGNALS[s] ?: "signal $s"
             return "signal" to when (s) {
-                31 -> "$n: a system call is blocked by the app sandbox (seccomp)"
-                9 -> "$n: killed (low memory killer or phantom process killer?)"
+                31 -> tr(R.string.end_seccomp, n)
+                9 -> tr(R.string.end_killed, n)
                 else -> n
             }
         }
         val c = end.exitCode
-        if (c == 0) return "ok" to "exited normally"
+        if (c == 0) return "ok" to tr(R.string.end_ok)
         NucleusCodes.name(c ?: -1)?.let { return "nucleus-check" to it }
         return when (c) {
-            127 -> "nucleus" to "the loader stopped (see the log: NUCLEUS: ...)"
-            77 -> "no-rom" to "no phone ROM (nk_rom.args missing or incomplete)"
-            RESET_EXIT -> "reset" to RESET_TEXT
-            else -> "exit" to "exit code $c"
+            127 -> "nucleus" to tr(R.string.end_loader)
+            77 -> "no-rom" to tr(R.string.end_no_rom)
+            RESET_EXIT -> "reset" to tr(R.string.end_reset)
+            else -> "exit" to tr(R.string.end_exit, c)
         }
     }
 }

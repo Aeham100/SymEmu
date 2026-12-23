@@ -20,7 +20,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-class PhonePackageTest {
+class PhonePackageTest : Words() {
     private lateinit var root: File
     private lateinit var store: PhoneStore
     private val rom = ByteArray(5000) { (it * 7).toByte() }
@@ -68,20 +68,20 @@ class PhonePackageTest {
         refused(zip("a.txt" to rom), "not a phone package")
         refused(pack(info(schema = 2)), "format 2")
         refused(pack(info(id = "nokia-9999")), "does not know")
-        refused(pack(info(id = "../../x")), "no valid phone id")
+        refused(pack(info(id = "../../x")), "not valid (id)")
     }
 
     @Test fun refusesDamage() {
         refused(pack(info(sum = sha(byteArrayOf(1)))), "damaged")
         refused(pack(info(), "extra.bin" to rom), "does not list")
-        refused(zip("phone.json" to info().toByteArray()), "is missing")
+        refused(zip("phone.json" to info().toByteArray()), "missing")
     }
 
     @Test fun refusesFilesOutsideThePackage() {
-        for (n in listOf("../x", "/etc/x", "a/../../x", "a\\b", ".hidden", "phone.json", "a/b/c/d")) refused(pack(info(name = n)), "bad name")
-        refused(pack(info(drives = JSONArray("""[{"file":"../../phones/x","size_mb":1}]"""))), "drive that cannot be made")
-        refused(pack(info(drives = JSONArray("""[{"file":"a.img","from":"nothing.img"}]"""))), "drive that cannot be made")
-        refused(pack(info(drives = JSONArray("""[{"file":"a.img","size_mb":99999999}]"""))), "drive that cannot be made")
+        for (n in listOf("../x", "/etc/x", "a/../../x", "a\\b", ".hidden", "phone.json", "a/b/c/d")) refused(pack(info(name = n)), "not valid ($n)")
+        refused(pack(info(drives = JSONArray("""[{"file":"../../phones/x","size_mb":1}]"""))), "not valid")
+        refused(pack(info(drives = JSONArray("""[{"file":"a.img","from":"nothing.img"}]"""))), "not valid")
+        refused(pack(info(drives = JSONArray("""[{"file":"a.img","size_mb":99999999}]"""))), "not valid")
     }
 
     @Test fun qemuOptions() {

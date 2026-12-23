@@ -15,7 +15,7 @@ import java.io.PipedOutputStream
 import java.nio.file.Files
 
 /** SaveStates against a scripted QEMU: the order of the commands, and that the phone goes on whatever happens */
-class SaveStatesTest {
+class SaveStatesTest : Words() {
     private lateinit var data: File
     private val seen = java.util.Collections.synchronizedList(ArrayList<String>())
     private var migration = "completed"

@@ -70,6 +70,50 @@ KEYS = {
 QNAMES = {'qspace': 'space', 'qenter': 'enter', 'qshift': 'shift', 'qshiftr': 'shift_r', 'qfn': 'fn', 'qfnr': 'fn_r', 'qctrl': 'ctrl',
           'qcomma': 'comma', 'qdot': 'dot', 'qtab': 'tab', 'back': 'clear'}
 
+# The app's Firmware Builder makes the EKA1 packages on the Android device itself: the flash files it takes, per phone. The names are
+# the files the boards were written against (docs/devices/); `app_assets` writes this table for the app. rom: the ROM header's size;
+# the kernel's address comes from ngage_run.MODELS (a ROM with EKern.exe elsewhere is another firmware version).
+# keep: the records the 9500's board reads: number -> what its tag or content must hold.
+SHA = {
+    'RM1_6.050340_B4.C0R': '5fa64f072c060646cde277560bc2c6bb11cddbcef75b1a5d04e7be212b4cae3a',
+    'RM1_6.050340.v27': 'ce31ab3101d19a2e0aaf2a58a3c71d813f713d59138c9c2ce1d58b15127d0ee4',
+    'RM84_51003301.C0': 'b74582bd8052906ae9d7b22a53b6b01a86b574fb11493da70a3099bc4776af4f',
+    'RM84_51003301.V05': 'e6893e9f19fd1a93e0b36136fa89d61c174233bb29328fe1f6cd15051337e190',
+    'RM180_50819401.C0': '5359d7baa5a237a0e5bffa45e36d76a9300e9b29af18bd8c5a4f3fea3a2ed508',
+    'RM180_50819401.V05': '790c9450ec01ec07abbf4de0f49fc7b639e7bdaab750d2e32dcf250ddcf83b63',
+    '5060773_RM42.C0': '09d391c5d4cc2361d7ff5d6c5939ef9e988b2ac9c878ed13e590c2feee9696a9',
+    '5060773_RM42.V05': '5171868a96f650da45aba327a71b0239676951743fbfec8e9d582c7683121a32',
+}
+BUILDER = {
+    'nokia-7650': dict(family='dct4', rom=0xF00000, files=[('core', 'NHL23250.6C1'), ('ppm', 'NHL23250.677')]),
+    'ngageqd': dict(family='dct4', rom=0x1170000, files=[('core', 'RH2941.0C1'), ('ppm', 'RH2941.026')]),
+    'ngage': dict(family='dct4', rom=0x11C0000, files=[('core', 'nem440.3c1'), ('ppm', 'nem440.326')]),
+    'nokia-3650': dict(family='dct4', files=[('core', 'NHL83041.*'), ('ppm', 'NHL83041.726')]),
+    'nokia-3660': dict(family='dct4', files=[('core', 'NHL83050.*'), ('ppm', 'NHL83050.826')]),
+    'nokia-6600': dict(family='dct4', rom=0x1600000, files=[('core', 'NHL105530.C1'), ('ppm', 'NHL105530.26')]),
+    'nokia-3230': dict(family='dct4', rom=0x1B00000, files=[('core', 'RM51PE507170.C1'), ('ppm', 'RM51PE507170.26')]),
+    'nokia-7610': dict(family='dct4', rom=0x1900000, files=[('core', 'RH51_52_67_68PE706420.C1'), ('ppm', 'RH51PE706420.26')]),
+    'nokia-6670': dict(family='dct4', rom=0x1900000, files=[('core', 'RH51_52_67_68PE706420.C1'), ('ppm', 'RH67PE706420.26')]),
+    'nokia-6260': dict(family='dct4', rom=0x1D00000, files=[('core', 'RM25PE505360.C1'), ('ppm', 'RM25PE505360.26')]),
+    'nokia-6630': dict(family='bb5', rom=0xC00000, user=0x1000000, files=[('core', 'RM1_6.050340_B4.C0R'), ('variant?', 'RM1_6.050340.v27')]),
+    'nokia-6680': dict(family='bb5', user=0x1000000, files=[('core', 'RM36_5.050440_B5.C0R'), ('variant?', 'RM36_5.050440.v27')]),
+    'nokia-n70': dict(family='bb5', user=0x2600000, files=[('core', 'RM84_51003301.C0'), ('variant?', 'RM84_51003301.V05')]),
+    'nokia-n72': dict(family='bb5', user=0x2600000, files=[('core', 'RM180_50819401.C0'), ('variant?', 'RM180_50819401.V05')]),
+    'nokia-n90': dict(family='bb5', user=0x2600000, files=[('core', '5060773_RM42.C0'), ('variant?', '5060773_RM42.V05')]),
+    'nokia-9500': dict(family='a2', rom=0x1200000, files=[('core', 'RA2n6270.c01'), ('variant', 'RA2n6270.l18'), ('user', 'RA2n6270.u18')],
+                       keep={'core': {'01': 'C', '02': 'ROFS'}, 'variant': {'09': 'V', '06': 'ROFx'}, 'user': {'01': 'FAT'}}),
+    'nokia-7710': dict(family='a2', rom=0x1B00000, files=[('core', 'RM12mPR4.10.0.c1u'), ('variant', 'RM12mPR4.10.0.V10')],
+                       keep={'core': {'06': 'RM_12', '08': 'ROFS', '05': 'FAT'}, 'variant': {'02': 'ID10'}}),
+    'nokia-9210': dict(family='linda', rom=0xBD0000, files=[('core', 'RAE33004.130')]),
+    'nokia-9210i': dict(family='linda5', rom=0xFD0000, files=[('core', 'RAE53006.000'), ('variant?', 'RAE53006.00A')]),
+    'se-p800': dict(family='se', rom=0x1000000, files=[('core', 'P800_Symbian_CXC162001_R2D02.sym.bin'),
+                                                      ('rolf', 'P800_Language_5_Rolf_File.RLF.bin'), ('lng', 'P800_Language_5_EN.LNG.bin')]),
+    'se-p900': dict(family='se', files=[('core', 'P900_R5B02_Symbian.bin'), ('rolf', 'P900_EMEA2_Rolf_File.RLF.bin'),
+                                        ('fat', 'P900_EMEA2_IT_FR_DE.LNG.bin')]),
+    'se-p910i': dict(family='se', rom=0x1B00000, files=[('core', 'P910i_R5B01_EU-EMEA-APAC_Symbian.bin'), ('rolf', 'EAST-EMEA_Rolf_File.bin'),
+                                                        ('fat', 'EAST-EMEA_HU_RU_TR_PL_CS.bin')]),
+}
+
 
 class PackError(Exception):
     pass
@@ -161,10 +205,10 @@ def image_files(d):
     out = []
     for sub, _, names in os.walk(d):
         rel = os.path.relpath(sub, d)
-        if rel.count(os.sep) or rel.startswith('..'):
+        if rel.count(os.sep) or rel.startswith('..') or rel == 'blocks':       # blocks/: dct4_extract.py's single records
             continue
         for n in sorted(names):
-            if n.endswith(('.bin', '.img')):
+            if n.endswith(('.bin', '.img')) and n != 'header.bin':
                 out.append(('' if rel == '.' else rel + '/') + n)
     return sorted(out)
 
@@ -229,13 +273,43 @@ def eka2_ids():
     return out
 
 
+def app_assets(d):
+    """the Firmware Builder's data for the app: one table and the answers of the phones' radio parts"""
+    os.makedirs(d, exist_ok=True)
+    phones = []
+    tables = set()
+    for pid, b in BUILDER.items():
+        machine, w, h, kset = EKA1[pid]
+        m = eka1_model(pid)
+        isi = os.path.basename(str(m['isi'])) if os.path.exists(m['isi']) else None
+        if isi:
+            tables.add(isi)
+        files = [dict({'role': r.rstrip('?'), 'name': n}, **({'optional': True} if r.endswith('?') else {}), **({'sha256': SHA[n]} if n in SHA else {}))
+                 for r, n in b['files']]
+        p = dict(id=pid, machine=machine, width=w, height=h, family=b['family'], kernel='%08x' % m['code'][0], files=files, keys=KEYS[kset])
+        p.update({k: v for k, v in (('isi', isi), ('rom', b.get('rom')), ('user', b.get('user')), ('keep', b.get('keep'))) if v})
+        phones.append(p)
+    out = {'builder.json': '{"schema": %d, "phones": [\n%s\n]}\n' % (SCHEMA, ',\n'.join(json.dumps(p) for p in phones))}
+    for n in sorted(tables):
+        with open(os.path.join(ROOT, 'src', 'qemu-ngage', n)) as f:
+            out[n] = f.read()
+    for n, t in out.items():
+        with open(os.path.join(d, n), 'w') as f:
+            f.write(t)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog='See docs/symemu/FIRMWARE.md.')
     ap.add_argument('phone', nargs='?')
     ap.add_argument('-o', '--out')
     ap.add_argument('--variant', default='camera-hostbridge', help='the 808 ROM variant (default: %(default)s)')
+    ap.add_argument('--app-assets', metavar='DIR', help="write the app's Firmware Builder tables (android-hosted/app/src/main/assets/builder)")
     ap.add_argument('--list', action='store_true')
     a = ap.parse_args()
+    if a.app_assets:
+        print('%s: %s' % (a.app_assets, ', '.join(app_assets(a.app_assets))))
+        return 0
     if a.list or not a.phone:
         for pid in sorted(EKA1):
             print('%-24s %s' % (pid, 'ready' if os.path.exists(eka1_model(pid)['rom']) else 'no firmware extracted'))

@@ -65,52 +65,33 @@ object Checks {
 
     fun canBoot(list: List<Check>) = list.none { it.level == Level.ERROR }
 
+    private fun check(id: String, title: Int, level: Level, detail: String, fix: Int = 0) = Check(id, tr(title), level, detail, if (fix == 0) "" else tr(fix))
+
     fun cpu(f: Facts): Check {
-        val id = "cpu"
-        val t = "CPU architecture"
         val has64 = "arm64-v8a" in f.abis64
         val primary = f.supportedAbis.firstOrNull() ?: "?"
+        fun c(l: Level, detail: String, fix: Int = 0) = check("cpu", R.string.chk_cpu, l, detail, fix)
         return when {
             // a 32-bit-only phone (an armv7 CPU, or 32-bit Android on an arm64 CPU): the 808's code runs natively
             // a 32-bit Linux kernel (uname "armv7l"; an arm64 kernel says "aarch64" or "armv8l", S23 2026-12-02) keeps user space
             // below 0xC0000000, the 32-bit program is linked at 0xD0000000 [inferred: android/hacks.md "32-bit phones"]
-            !has64 && primary == "armeabi-v7a" && f.osArch == "armv7l" -> Check(id, t, Level.ERROR,
-                "32-bit Linux kernel ($primary, ${f.osArch}): its user space ends below where the phone program runs.",
-                "Not supported yet; a phone with a 64-bit kernel (even with 32-bit Android) works.")
-            !has64 && primary == "armeabi-v7a" -> Check(id, t, Level.OK,
-                "32-bit ARM (armeabi-v7a, ${f.osArch}), ${f.cpus} CPUs: native ARM32 only (no translator)")
-            !has64 -> Check(id, t, Level.ERROR,
-                "This device has no ARM support the app can use (ABIs: ${f.supportedAbis.joinToString()}).",
-                "Use a phone with an ARM CPU (arm64-v8a or armeabi-v7a).")
-            primary != "arm64-v8a" -> Check(id, t, Level.ERROR,
-                "The device's own CPU is $primary; arm64 code would run through a translation layer " +
-                    "(native bridge), which cannot run the Symbian kernel's memory layout.",
-                "Use a phone with an ARM CPU (not an x86 emulator or Chromebook).")
-            !f.is64BitProcess -> Check(id, t, Level.ERROR,
-                "The app runs as a 32-bit process although the device has arm64-v8a.",
-                "Reinstall the app (it ships arm64-v8a code only).")
-            else -> Check(id, t, Level.OK, "arm64-v8a (${f.osArch}), ${f.cpus} CPUs")
+            !has64 && primary == "armeabi-v7a" && f.osArch == "armv7l" -> c(Level.ERROR, tr(R.string.cpu_32kernel, f.osArch), R.string.cpu_32kernel_fix)
+            !has64 && primary == "armeabi-v7a" -> c(Level.OK, tr(R.string.cpu_32ok, "armeabi-v7a, ${f.osArch}", f.cpus))
+            !has64 -> c(Level.ERROR, tr(R.string.cpu_none, f.supportedAbis.joinToString()), R.string.cpu_arm)
+            primary != "arm64-v8a" -> c(Level.ERROR, tr(R.string.cpu_bridge, primary), R.string.cpu_arm)
+            !f.is64BitProcess -> c(Level.ERROR, tr(R.string.cpu_not64), R.string.fix_reinstall)
+            else -> c(Level.OK, tr(R.string.cpu_ok, "arm64-v8a (${f.osArch})", f.cpus))
         }
     }
 
-    fun pageSize(f: Facts): Check = when (f.pageSize) {
-        4096L -> Check("pagesize", "Memory page size", Level.OK, "4 KB")
-        else -> Check("pagesize", "Memory page size", Level.ERROR,
-            "This phone's Linux kernel uses ${f.pageSize / 1024} KB memory pages. The Symbian kernel and the " +
-                "translator protect memory in 4 KB pages (guard pages, page rights, code that changes), so they " +
-                "cannot run on it.",
-            "If the phone has a developer option \"Boot with 16 KB page size\", turn it off and restart. " +
-                "Otherwise this phone is not supported.")
-    }
+    fun pageSize(f: Facts): Check = if (f.pageSize == 4096L) check("pagesize", R.string.chk_pages, Level.OK, "4 KB")
+        else check("pagesize", R.string.chk_pages, Level.ERROR, tr(R.string.pages_bad, f.pageSize / 1024), R.string.pages_fix)
 
-    fun android(f: Facts): Check = when {
-        f.sdkInt < MIN_SDK -> Check("android", "Android version", Level.ERROR,
-            "Android ${f.androidRelease} (API ${f.sdkInt}) is older than Android 10.", "Android 10 or newer is needed.")
-        f.sdkInt > NEWEST_TESTED_SDK -> Check("android", "Android version", Level.WARN,
-            "Android ${f.androidRelease} (API ${f.sdkInt}) is newer than the newest tested (API $NEWEST_TESTED_SDK): " +
-                "its app sandbox may refuse a system call (the start check below will tell).")
-        else -> Check("android", "Android version", Level.OK, "Android ${f.androidRelease} (API ${f.sdkInt})")
-    }
+    fun android(f: Facts): Check = "${f.androidRelease} (API ${f.sdkInt})".let { v -> when {
+        f.sdkInt < MIN_SDK -> check("android", R.string.chk_android, Level.ERROR, tr(R.string.android_old, v))
+        f.sdkInt > NEWEST_TESTED_SDK -> check("android", R.string.chk_android, Level.WARN, tr(R.string.android_new, v))
+        else -> check("android", R.string.chk_android, Level.OK, "Android $v")
+    } }
 
     /** "5.15.123-android14-11-g..." -> (5, 15); null if it does not start with two numbers */
     fun kernelVersion(release: String): Pair<Int, Int>? {
@@ -123,94 +104,65 @@ object Checks {
         fun below(maj: Int, min: Int) = v != null && (v.first < maj || (v.first == maj && v.second < min))
         val old = below(MIN_KERNEL_MAJOR, MIN_KERNEL_MINOR)
         val can32 = f.abis32.any { it == "armeabi-v7a" }
+        fun c(l: Level, detail: String) = check("kernel", R.string.chk_kernel, l, detail)
         return when {
-            v == null -> Check("kernel", "Linux kernel", Level.WARN,
-                "Unknown kernel version \"${f.kernelRelease}\"; the start check will tell if it works.")
-            below(MIN_KERNEL32_MAJOR, MIN_KERNEL32_MINOR) -> Check("kernel", "Linux kernel", Level.ERROR,
-                "Linux ${v!!.first}.${v.second} is older than 3.17 (no memfd_create).", "A phone with a newer kernel is needed.")
-            old && can32 -> Check("kernel", "Linux kernel", Level.OK,
-                "${f.kernelRelease} (older than 4.17: native ARM32 only, no translator)")
-            old -> Check("kernel", "Linux kernel", Level.ERROR,
-                "Linux ${v.first}.${v.second} is older than 4.17: it cannot reserve memory at a fixed place " +
-                    "without replacing what is there (MAP_FIXED_NOREPLACE).",
-                "A phone with a newer kernel (Android 11+ phones usually have 4.19 or newer) is needed.")
-            else -> Check("kernel", "Linux kernel", Level.OK, f.kernelRelease)
+            v == null -> c(Level.WARN, tr(R.string.kernel_unknown, f.kernelRelease))
+            below(MIN_KERNEL32_MAJOR, MIN_KERNEL32_MINOR) -> c(Level.ERROR, tr(R.string.kernel_old, f.kernelRelease, "3.17"))
+            old && can32 -> c(Level.OK, tr(R.string.kernel_32, f.kernelRelease))
+            old -> c(Level.ERROR, tr(R.string.kernel_old, f.kernelRelease, "4.17"))
+            else -> c(Level.OK, f.kernelRelease)
         }
     }
 
     fun lib(f: Facts): Check {
         val l = f.lib
-        val t = "Phone program (${java.io.File(l.path).name})"
+        val name = java.io.File(l.path).name
+        fun c(v: Level, detail: String, fix: Int = 0) = check("lib", R.string.chk_program, v, detail, fix)
         return when {
-            !l.exists -> Check("lib", t, Level.ERROR,
-                "The phone program is not in ${l.path}: the installer did not extract the app's native libraries.",
-                "Reinstall the APK (it asks for extracted libraries: extractNativeLibs=true). Installs through an " +
-                    "app store that repacks APKs may drop this.")
-            !l.executable -> Check("lib", t, Level.ERROR,
-                "The phone program in ${l.path} is not executable.", "Reinstall the app.")
-            l.elf != "ok" -> Check("lib", t, Level.ERROR,
-                "The phone program is damaged: ${l.elf}.", "Reinstall the app.")
-            !l.trailer && !l.path.endsWith("libsymbian32.so") -> Check("lib", t, Level.ERROR,
-                "The phone program has lost its kernel image (the installer stripped it?).",
-                "Reinstall the APK built from this project (debug symbols are kept on purpose).")
-            else -> Check("lib", t, Level.OK, "${l.size / MB} MB, extracted and executable")
+            !l.exists -> c(Level.ERROR, tr(R.string.lib_missing, name), R.string.lib_missing_fix)
+            !l.executable -> c(Level.ERROR, tr(R.string.lib_damaged, name), R.string.fix_reinstall)
+            l.elf != "ok" -> c(Level.ERROR, tr(R.string.lib_damaged, name), R.string.fix_reinstall)
+            !l.trailer && name != "libsymbian32.so" -> c(Level.ERROR, tr(R.string.lib_damaged, name), R.string.fix_reinstall)
+            else -> c(Level.OK, tr(R.string.lib_ok, l.size / MB))
         }
     }
 
     fun firmware(f: Facts): Check {
         val fw = f.firmware
-        val t = "Nokia 808 firmware"
+        fun c(v: Level, detail: String, fix: Int = 0) = check("firmware", R.string.chk_firmware, v, detail, fix)
         return when (fw.state) {
-            "installed" -> Check("firmware", t, Level.OK, "${fw.rom}: ROM, ROFS, drives")
-            "importable" -> if (fw.detail == "inside the app") Check("firmware", t, Level.WARN,
-                "The firmware inside this app is being unpacked (first start: a minute or two).", "Wait; the phone can boot after it.")
-            else Check("firmware", t, Level.WARN,
-                "A firmware pack is waiting to be imported (${fw.detail}).", "Tap \"Import firmware\".")
-            "damaged" -> Check("firmware", t, Level.ERROR, "The imported firmware is incomplete: ${fw.detail}.",
-                "Add the phone package again on SymEmu's start page.")
-            else -> Check("firmware", t, Level.ERROR,
-                "No 808 firmware. The app never contains it: you provide your own phone's ROM and drives.",
-                "On a PC: python3 tools/symemu/pack.py nokia-808-rm807, then add that package on SymEmu's start page.")
+            "installed" -> c(Level.OK, fw.rom)
+            "importable" -> c(Level.WARN, if (fw.detail == AssetSource.WHERE) tr(R.string.fw_unpacking) else tr(R.string.fw_waiting, fw.detail))
+            "damaged" -> c(Level.ERROR, tr(R.string.fw_incomplete, fw.detail), R.string.fw_add)
+            else -> c(Level.ERROR, tr(R.string.fw_none), R.string.fw_add)
         }
     }
 
-    fun paths(f: Facts): Check = if (f.filesDirLength <= MAX_PATH)
-        Check("paths", "File paths", Level.OK, "longest ${f.filesDirLength} characters")
-    else Check("paths", "File paths", Level.ERROR,
-        "The app's storage path is ${f.filesDirLength} characters long; the phone program keeps $MAX_PATH.",
-        "Install the app for the main user (secondary users and work profiles have longer paths).")
+    fun paths(f: Facts): Check = if (f.filesDirLength <= MAX_PATH) check("paths", R.string.chk_paths, Level.OK, "${f.filesDirLength} / $MAX_PATH")
+        else check("paths", R.string.chk_paths, Level.ERROR, tr(R.string.paths_long, f.filesDirLength, MAX_PATH), R.string.paths_fix)
 
     fun storage(f: Facts): Check {
         val need = (if (f.firmware.state == "importable") f.firmware.bytesNeeded else 0) + 200 * MB
-        val want = need + f.storeBudgetMb * MB
+        val free = f.freeBytes / MB
+        fun c(v: Level, detail: String) = check("storage", R.string.chk_storage, v, detail)
         return when {
-            f.freeBytes < need -> Check("storage", "Free storage", Level.ERROR,
-                "${f.freeBytes / MB} MB free; at least ${need / MB} MB are needed (firmware and the first run).",
-                "Free some storage on the phone.")
-            f.freeBytes < want -> Check("storage", "Free storage", Level.WARN,
-                "${f.freeBytes / MB} MB free: the translation store (up to ${f.storeBudgetMb} MB) will be cut " +
-                    "short, so later starts translate more.")
-            else -> Check("storage", "Free storage", Level.OK, "${f.freeBytes / MB} MB free")
+            f.freeBytes < need -> c(Level.ERROR, tr(R.string.space_low, free, need / MB))
+            f.freeBytes < need + f.storeBudgetMb * MB -> c(Level.WARN, tr(R.string.space_short, free))
+            else -> c(Level.OK, tr(R.string.space_ok, free))
         }
     }
 
     fun memory(f: Facts): Check = when {
-        f.totalMem in 1 until 2048 * MB -> Check("memory", "Memory", Level.ERROR,
-            "${f.totalMem / MB} MB of RAM; the 808 needs about 1 GB on top of Android.", "Use a phone with 3 GB or more.")
-        f.lowRamDevice || f.availMem in 1 until 1024 * MB -> Check("memory", "Memory", Level.WARN,
-            "${f.availMem / MB} MB available now: Android may stop the phone program to free memory.",
-            "Close other apps.")
-        else -> Check("memory", "Memory", Level.OK, "${f.totalMem / MB} MB, ${f.availMem / MB} MB available")
+        f.totalMem in 1 until 2048 * MB -> check("memory", R.string.chk_memory, Level.ERROR, tr(R.string.mem_low, f.totalMem / MB))
+        f.lowRamDevice || f.availMem in 1 until 1024 * MB -> check("memory", R.string.chk_memory, Level.WARN, tr(R.string.mem_tight, f.availMem / MB))
+        else -> check("memory", R.string.chk_memory, Level.OK, tr(R.string.mem_ok, f.totalMem / MB, f.availMem / MB))
     }
 
-    fun power(f: Facts): Check = if (f.powerSave)
-        Check("power", "Battery saver", Level.WARN, "Battery saver is on: the phone program runs slower and may be stopped in the background.")
-    else Check("power", "Battery saver", Level.OK, "off")
+    fun power(f: Facts): Check = if (f.powerSave) check("power", R.string.chk_saver, Level.WARN, tr(R.string.saver_on))
+        else check("power", R.string.chk_saver, Level.OK, tr(R.string.off))
 
-    fun notifications(f: Facts): Check = if (f.notificationsAllowed)
-        Check("notify", "Notifications", Level.OK, "allowed (the running phone shows one)")
-    else Check("notify", "Notifications", Level.INFO,
-        "Not allowed: the phone still runs, but its \"running\" notification is hidden.")
+    fun notifications(f: Facts): Check = if (f.notificationsAllowed) check("notify", R.string.chk_notify, Level.OK, tr(R.string.notify_ok))
+        else check("notify", R.string.chk_notify, Level.INFO, tr(R.string.notify_off))
 }
 
 /** the nucleus's refusals: exit status = EXIT_BASE + index (src/hosted/nucleus/nu_check.h, NU_CHECK_*) */
@@ -224,26 +176,22 @@ object NucleusCodes {
     fun name(exit: Int): String? = (exit - EXIT_BASE).takeIf { it in 1 until NAMES.size }?.let { NAMES[it] }
 
     /** what a person reads for a refusal, and what they can do */
-    fun explain(name: String): Pair<String, String> = when (name) {
-        "pagesize" -> "The phone's kernel does not use 4 KB memory pages." to
-            "Turn off a \"16 KB page size\" developer option if there is one; otherwise this phone is not supported."
-        "no-pagesz" -> "The phone program was not started normally (no page size from Linux)." to "Reinstall the app."
-        "no-fp" -> "The CPU has no floating point / SIMD unit." to "This phone is not supported."
-        "reserve" -> "The low 4 GB of the program's address space are not free after it starts." to
-            "Something (a security tool, a hooking framework) loads into every program; disable it, or report the " +
-            "probe's address list."
-        "view" -> "There is not enough virtual address space (8 GB) for the guest view." to
-            "Report it with the probe lines (the kernel may use a small address space)."
-        "memfd" -> "Android refused the shared memory (memfd) the phone's memory lives in." to
-            "Report it with the probe lines: this Android build's sandbox differs from AOSP."
-        "image" -> "The phone program has no kernel image (damaged install)." to "Reinstall the app."
-        "execmem" -> "Android refused memory that is written and then run (the translator needs it)." to
-            "This Android build forbids JIT for helper programs; report it with the probe lines."
-        "thread" -> "A thread could not be started or synchronised." to "Report it with the probe lines."
-        "signal" -> "Signals (fault handling, thread interrupts) did not work as Linux defines them." to
-            "Report it with the probe lines."
-        "jit" -> "Generated code did not run as written (instruction cache)." to "Report it with the probe lines."
-        "store" -> "The translation store directory is not writable." to "Clear the app's storage and try again."
-        else -> "Unknown refusal \"$name\"." to "Report it with the probe lines."
+    fun explain(name: String): Pair<String, String> {
+        val report = tr(R.string.nu_fix_report)
+        return when (name) {
+            "pagesize" -> tr(R.string.nu_pagesize) to tr(R.string.pages_fix)
+            "no-pagesz" -> tr(R.string.nu_start) to tr(R.string.fix_reinstall)
+            "no-fp" -> tr(R.string.nu_fp) to tr(R.string.nu_fix_none)
+            "reserve" -> tr(R.string.nu_reserve) to tr(R.string.nu_fix_tools)
+            "view" -> tr(R.string.nu_view) to report
+            "memfd" -> tr(R.string.nu_memfd) to report
+            "image" -> tr(R.string.lib_damaged, "NUIMAGE1") to tr(R.string.fix_reinstall)
+            "execmem" -> tr(R.string.nu_execmem) to report
+            "thread" -> tr(R.string.nu_thread) to report
+            "signal" -> tr(R.string.nu_signal) to report
+            "jit" -> tr(R.string.nu_jit) to report
+            "store" -> tr(R.string.nu_store) to tr(R.string.nu_fix_clear)
+            else -> tr(R.string.nu_unknown, name) to report
+        }
     }
 }

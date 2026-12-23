@@ -18,7 +18,12 @@ class Settings(ctx: Context) {
     var pauseInBackground get() = flag("pause", true); set(v) = set("pause", v)
     /** the keypad's share of the screen in portrait, percent */
     var keypadSize: Int get() = p.getInt("keypad", 42).coerceIn(30, 60); set(v) = p.edit().putInt("keypad", v).apply()
+    /** QEMU's memory for translated code, MB */
+    var codeCache: Int get() = p.getInt("cache", 256).takeIf { it in CACHES } ?: 256; set(v) = p.edit().putInt("cache", v).apply()
     var lastPhone: String? get() = p.getString("last", null); set(v) = p.edit().putString("last", v).apply()
 
-    companion object { val KEYPAD_SIZES = listOf(34 to "Small", 42 to "Medium", 50 to "Large") }
+    companion object {
+        val KEYPAD_SIZES = listOf(34 to R.string.small, 42 to R.string.medium, 50 to R.string.large)
+        val CACHES = listOf(128, 256, 512)
+    }
 }

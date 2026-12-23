@@ -34,8 +34,8 @@ object Qemu {
 
     /** null, or why this device cannot run the QEMU phones */
     fun missing(ctx: Context): String? = when {
-        !Process.is64Bit() -> "This phone or its Android is 32-bit. QEMU phones need a 64-bit Android."
-        !File(ctx.applicationInfo.nativeLibraryDir, LIB).exists() -> "This build of SymEmu has no QEMU engine."
+        !Process.is64Bit() -> tr(R.string.qemu_64)
+        !File(ctx.applicationInfo.nativeLibraryDir, LIB).exists() -> tr(R.string.qemu_none)
         else -> null
     }
 }
