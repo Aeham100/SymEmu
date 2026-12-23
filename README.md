@@ -81,7 +81,7 @@ Requirements
 
 Clone the repository
 
-git clone https://github.com/YOUR_USERNAME/SymEmu.git
+git clone https://github.com/Aeham100/SymEmu.git
 
 cd SymEmu
 
