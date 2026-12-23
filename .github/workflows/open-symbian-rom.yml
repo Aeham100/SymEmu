@@ -33,7 +33,11 @@ jobs:
       - name: Host tools
         run: scripts/build-hosttools.sh > hosttools.log 2>&1
       - name: Kernel
-        run: scripts/build-kernel.sh $VARIANT > kernel.log 2>&1
+        run: |
+          # generated from the kernel's own execs.txt (tools/device.py build --kernel does the same)
+          k=build/epocroot/sf/os/kernelhwsrv/kernel/eka/kernel
+          python3 -I tools/personality/gen_exec_map.py $k/execs.txt $k/execpers_map.h > kernel.log 2>&1
+          scripts/build-kernel.sh $VARIANT >> kernel.log 2>&1
       - name: Base port and ROM
         run: scripts/build-syborg.sh $VARIANT > syborg.log 2>&1
       - name: What broke
@@ -59,5 +63,9 @@ jobs:
           ls -l "$OUT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # onto the branch as it is now: a rebase would replay the merged upstream history
+          cp -r "$OUT" "$RUNNER_TEMP/rom"
+          git fetch --depth 1 origin "$GITHUB_REF_NAME" && git checkout -qf FETCH_HEAD
+          mkdir -p "$OUT" && cp "$RUNNER_TEMP"/rom/* "$OUT/"
           git add -f "$OUT" && git commit -m "Open-source Symbian ROM (text shell), built from EPL sources"
-          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
