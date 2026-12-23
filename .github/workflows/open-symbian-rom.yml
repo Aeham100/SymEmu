@@ -6,7 +6,7 @@ name: Open-source Symbian ROM
 on:
   push:
     branches: ['arena/**', main]
-    paths: ['.github/workflows/open-symbian-rom.yml', 'patches/kernelhwsrv/**', 'patches/qemu-baseport/**', 'personalities/**']
+    paths: ['.github/workflows/open-symbian-rom.yml', 'patches/kernelhwsrv/**', 'patches/qemu-baseport/**', 'patches/linux_build/**', 'personalities/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -71,7 +71,7 @@ jobs:
           {
             echo "Built by .github/workflows/open-symbian-rom.yml from commit $GITHUB_SHA ($VARIANT)"
             echo "sha256 of rom.img: $(sha256sum < "$rom" | cut -d' ' -f1), $(stat -c %s "$rom") bytes"
-            echo; echo "Sources (Eclipse Public License 1.0; our changes: patches/kernelhwsrv, patches/qemu-baseport, personalities/*/patches):"
+            echo; echo "Sources (Eclipse Public License 1.0; our changes: patches/{kernelhwsrv,qemu-baseport,linux_build}, personalities/*/patches):"
             grep -E 'kernelhwsrv|adapt.Qemu' sources.lock
             echo; echo "Files in the ROM (rombuild):"
             grep -hE '^(file|data|primary|variant|extension|device|secondary)' build/epocroot/epoc32/rom/syborg_tshell_ARMV5_$VARIANT.oby 2>/dev/null ||
@@ -86,3 +86,18 @@ jobs:
           mkdir -p "$OUT" && cp "$RUNNER_TEMP"/rom/* "$OUT/"
           git add -f "$OUT" && git commit -m "Open-source Symbian ROM (text shell), built from EPL sources"
           git push origin "HEAD:$GITHUB_REF_NAME"
+      # for whoever debugs a ROM that stops: names for its addresses, and the unoptimised build of the same sources. Blobs belong
+      # to no commit; read them with: gh api repos/OWNER/REPO/git/blobs/SHA
+      - name: Symbols and the debug ROM
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          blob() {
+            gzip -9nc "$1" | base64 -w0 | jq -R '{encoding: "base64", content: .}' |
+              gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha | sed "s|^|::notice title=$(basename "$1").gz::|"
+          }
+          blob build/epocroot/epoc32/rom/syborg/syborg_tshell_ARMV5_$VARIANT.symbol
+          { scripts/build-kernel.sh udeb && scripts/build-syborg.sh udeb; } > udeb.log 2>&1 || { tail -30 udeb.log; exit 1; }
+          blob build/epocroot/epoc32/rom/syborg_tshell_ARMV5_udeb.img
+          blob build/epocroot/epoc32/rom/syborg/syborg_tshell_ARMV5_udeb.symbol

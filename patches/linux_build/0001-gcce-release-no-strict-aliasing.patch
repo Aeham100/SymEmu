@@ -1,0 +1,17 @@
+Release (urel) builds: no type-based alias analysis.
+
+The EPL sources change variables through references of another type, e.g. ((TInt&)drive)++ on a TDriveNumber in
+RefreshDriveInfo (f32/sfile/sf_cache.cpp). GCC 4.4 -O2 may then use the value from before the change: the loader looked up
+Z: as drive 26, found no Z:, and the file server stopped with "Fserv fault 11" because it could not load ESTART.EXE.
+Debug (udeb) builds do not optimise and are not affected.
+--- a/sbsv2/raptor/lib/config/gcce.xml
++++ b/sbsv2/raptor/lib/config/gcce.xml
+@@ -93,7 +93,7 @@
+ 		<set name="PREINCLUDE" value="$(EPOCINCLUDE)/gcce/gcce.h"/>
+ 		<set name="PREINCLUDE_OPTION" value="-include"/>
+ 		<set name="PREPROCESSOR_OPTION" value="-E"/>
+-		<set name="REL_OPTIMISATION" value="-O2"/>
++		<set name="REL_OPTIMISATION" value="-O2 -fno-strict-aliasing"/>
+ 		<set name="RELOCATABLE_IMAGE_OPTION" value=""/>
+ 		<set name="RUNTIME_SYMBOL_VISIBILITY_OPTION" value=""/>
+ 		<set name="RVCTBIN" value="" />
