@@ -53,9 +53,12 @@ object Look {
 
     fun setLanguage(c: Context, tag: String) {
         prefs(c).edit().putString("language", tag).commit()
-        if (Build.VERSION.SDK_INT >= 33) c.getSystemService(LocaleManager::class.java).applicationLocales = if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+        if (Build.VERSION.SDK_INT >= 33) c.getSystemService(LocaleManager::class.java).applicationLocales = if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList(locale(tag))
         else words(c)
     }
+
+    /** for "en" alone some Androids take their test language en-XC, whose texts are full of invisible marks */
+    private fun locale(tag: String): Locale = if (tag == "en") Locale.US else Locale.forLanguageTag(tag)
 
     /** the app's tag for a locale Android gives ("zh-CN" and "zh-Hans-CN" are "zh-Hans") */
     private fun known(l: Locale): String = LANGUAGES.keys.firstOrNull { it == l.toLanguageTag() }
@@ -69,7 +72,7 @@ object Look {
         return Configuration().apply {
             fontScale = 0f          // not ours to set
             if (t != Theme.SYSTEM) uiMode = if (t == Theme.DARK) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-            if (l.isNotEmpty()) { val loc = Locale.forLanguageTag(l); setLocales(LocaleList(loc)); setLayoutDirection(loc) }
+            if (l.isNotEmpty()) { val loc = locale(l); setLocales(LocaleList(loc)); setLayoutDirection(loc) }
         }
     }
 
@@ -87,7 +90,7 @@ object Look {
     /** dates and sizes, which Android writes in the process's default language. Before 13 Android sets that back to the system's
      *  whenever it opens a screen, so every screen says it again */
     fun dates(c: Context) {
-        if (!localeByAndroid) LocaleList.setDefault(if (language(c).isEmpty()) Resources.getSystem().configuration.locales else LocaleList.forLanguageTags(language(c)))
+        if (!localeByAndroid) LocaleList.setDefault(if (language(c).isEmpty()) Resources.getSystem().configuration.locales else LocaleList(locale(language(c))))
     }
     fun use(r: Resources) { Text.lookup = { r.getString(it) } }
 

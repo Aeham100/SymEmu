@@ -61,6 +61,7 @@ class Node:
         self.text, self.desc = (re.sub('[\u2066\u2069]', '', t) for t in (self.text, self.desc))      # the marks around a name in Arabic
         self.checked = e.get('checked') == 'true'
         self.enabled = e.get('enabled') == 'true'
+        self.focused = e.get('focused') == 'true'
         self.x0, self.y0, self.x1, self.y1 = map(int, re.findall(r'-?\d+', e.get('bounds')))
 
     def free(self):
@@ -172,7 +173,7 @@ def english_left(tag, nodes):
             for part in [t, *re.split(r' · |: |\n|, ', t)]:
                 if part in english and w[english[part]] != part and part not in LANGS.values():
                     out.append(part)
-            if re.search(r'%\d\$', t):
+            if re.search(r'%\d\$|[\u200e\u200f]{4}', t):       # a text without its values, or in Android's test language
                 out.append(t)
     return sorted(set(out))
 
@@ -239,7 +240,7 @@ def languages():
                     left += english_left(tag, screen())
                     if tag in ('ar', 'ja'):
                         shot(f'l-{tag}-project')
-        if left and tag != 'en':
+        if left:
             fail(f'{tag}: English is left: {sorted(set(left))[:12]}')
         stop()
         print(f'language {tag}: ' + ('ok' if len(bad) == n0 else 'BAD'), flush=True)
@@ -286,6 +287,20 @@ def themes():
 
 # ---- firmware
 
+def pick_by_keys(name):
+    """Android 11's `input tap` does not say that it is a finger, and the file list of that version ignores such touches"""
+    for i in range(32):
+        sh('input keyevent ' + ('61' if i % 4 == 0 else '20'))          # Tab: the next part of the screen; down: the next file
+        s = screen()
+        n = next((x for x in s if x.text.startswith(name)), None)
+        if n is not None and any(f.focused and f.x0 <= n.x0 and f.y0 <= n.y0 and f.x1 >= n.x1 and f.y1 >= n.y1 and f.y1 - f.y0 < 300 for f in s):
+            sh('input keyevent 66')
+            time.sleep(2)
+            if not any('documentsui' in x.pkg for x in screen()):
+                return True
+    return False
+
+
 def picker(name):
     """Android's file picker is open: takes the file from Downloads"""
     for turn in range(3):
@@ -302,7 +317,8 @@ def picker(name):
                 if not any('documentsui' in x.pkg for x in screen()):
                     return True
                 time.sleep(1.5)
-            # Android 11's list of recent files moves up while it opens, and the touch missed: take the folder's
+            if pick_by_keys(name):
+                return True
         roots = next((x for x in screen() if x.desc == 'Show roots'), None)
         if roots is not None:
             roots.tap()
