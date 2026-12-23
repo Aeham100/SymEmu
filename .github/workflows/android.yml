@@ -4,7 +4,7 @@ name: Android APK
 on:
   push:
     branches: [main, 'arena/**']
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', '.github/workflows/open-symbian-rom.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,27 +30,56 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "platforms;android-36" \
             "build-tools;36.0.0" "cmake;3.22.1" > /dev/null
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      # each part is kept as soon as it is built, so that a later failure or a newer push does not cost it again
+      - uses: actions/cache/restore@v4
+        id: kernel
         with:
-          path: |
-            build/android-hosted/deps
-            downloads
-          key: deps-${{ env.NDK_VERSION }}-${{ hashFiles('sources.lock', 'android/native/**', 'src/syvg/**', 'src/qemu-syborg/**', 'src/hosted/glserver/**') }}
+          path: build/hosted/htest/*/nokia-808-rm807/t/kn_efile
+          key: kernel-${{ hashFiles('sources.lock', 'scripts/setup-hosted-epocroot.py', 'src/hosted/**', 'tools/hosted/**/*.py', 'tools/personality/**', 'patches/kernelhwsrv/**', 'personalities/**') }}
       - name: Kernel sources (EPL, GitHub)
+        if: steps.kernel.outputs.cache-hit != 'true'
         run: python3 scripts/setup-hosted-epocroot.py > epocroot.log 2>&1
       - name: Hosted 808 kernel, ARM32 and arm64
+        if: steps.kernel.outputs.cache-hit != 'true'
         run: |
           python3 tools/hosted/htest.py --arch arm --rom nokia-808-rm807 --build-only kn_efile > kernel-arm.log 2>&1
           python3 tools/hosted/htest.py --arch a64 --rom nokia-808-rm807 --build-only kn_efile > kernel-a64.log 2>&1
+      - uses: actions/cache/save@v4
+        if: steps.kernel.outputs.cache-hit != 'true'
+        with:
+          path: build/hosted/htest/*/nokia-808-rm807/t/kn_efile
+          key: ${{ steps.kernel.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
+        id: deps
+        with:
+          path: build/android-hosted/deps
+          key: deps-${{ env.NDK_VERSION }}-${{ hashFiles('sources.lock', 'tools/hosted/android/gl_deps.sh', 'android/native/build.sh', 'android/native/gen_epoxy_shim.py', 'src/syvg/**', 'src/qemu-syborg/**', 'src/hosted/glserver/**') }}
       - name: glib, OpenVG and GL headers for Android
+        if: steps.deps.outputs.cache-hit != 'true'
         run: tools/hosted/android/gl_deps.sh > gl-deps.log 2>&1
+      - uses: actions/cache/save@v4
+        if: steps.deps.outputs.cache-hit != 'true'
+        with:
+          path: build/android-hosted/deps
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
+        id: engine
+        with:
+          path: build/symemu/jniLibs
+          key: engine-${{ env.NDK_VERSION }}-${{ hashFiles('sources.lock', 'scripts/build-qemu-symemu.sh', 'android/native/**', 'patches/qemu-modern/**', 'patches/qemu-ngage/**', 'src/syvg/**', 'src/qemu-syborg/**', 'src/qemu-ngage/**') }}
       - name: QEMU engine
+        if: steps.engine.outputs.cache-hit != 'true'
         run: |
           mkdir -p downloads
           line=$(grep ' qemu-11.1.3.tar.xz ' sources.lock); set -- $line
-          [ -f "downloads/$2" ] || curl -fsSL --retry 5 -o "downloads/$2" "$3"
+          curl -fsSL --retry 5 -o "downloads/$2" "$3"
           echo "$4  downloads/$2" | sha256sum -c
           scripts/build-qemu-symemu.sh android > qemu.log 2>&1
+      - uses: actions/cache/save@v4
+        if: steps.engine.outputs.cache-hit != 'true'
+        with:
+          path: build/symemu/jniLibs
+          key: ${{ steps.engine.outputs.cache-primary-key }}
       - name: App, unit tests, lint
         working-directory: android-hosted
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease > ../gradle.log 2>&1
