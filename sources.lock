@@ -7,6 +7,7 @@
 git oss.FCL.sf.os.kernelhwsrv          https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv.git          e0036b02d8a5b370c89e7d4245d856de365e330a
 git oss.FCL.sf.adapt.Qemu              https://github.com/SymbianSource/oss.FCL.sf.adapt.Qemu.git              59747f31a442657782b1c58682c9a9e20fe9c495
 git oss.FCL.sf.os.graphics            https://github.com/SymbianSource/oss.FCL.sf.os.graphics.git            ff133bc50e6158bfb08cc093b0f0055321dcde99
+git oss.API_REF.Public_API            https://github.com/SymbianSource/oss.API_REF.Public_API.git            c8cfcfafc002d82a4e96f1197865cc7acf7f6fc3
 git oss.FCL.interim.SFTools.LinuxBuild https://github.com/SymbianSource/oss.FCL.interim.SFTools.LinuxBuild.git 5da968bda7c82d2e7cb5392a40447a2523eac077
 # Reference only (not used by the build): Symbian^3 alf/uiaccelerator (N8 EGL/OpenVG needs), QEMU forks.
 git oss.FCL.sf.mw.uiaccelerator        https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator.git        773fc5e215e04584c3e00a1b1fa05c5a8c50440a

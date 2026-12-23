@@ -786,7 +786,7 @@ def rom_setup(dev, variant=None, stock_core=False, hosted_image=None):
                              capture_output=True, text=True, check=True).stdout
     except subprocess.CalledProcessError:
         return None, None
-    paths = dict(l.split(None, 1) for l in out.splitlines() if ' ' in l)
+    paths = dict(l.split(None, 1) for l in out.splitlines() if len(l.split(None, 1)) == 2)     # a path the profile lacks is blank
     # the composed (hybrid) ROM, as the ARM machine boots it: the phone's user side at its own addresses,
     # our kernel-side modules (the hosted kernel substitutes its own builds of them by name) and our
     # header (personality bits). EUSER is the phone's: its exports/stubs come from the stock index.
