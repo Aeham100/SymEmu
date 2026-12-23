@@ -23,6 +23,10 @@ enum class Touch { NONE, PEN, FINGERS }
 /** the on-screen keys: a classic numeric keypad, a computer-style keyboard, or the few front keys of a touch phone */
 enum class Pad { NUMERIC, QWERTY, FRONT }
 
+/** a part of the phone that moves: a property of its QEMU machine and what the two actions are called. outerAt: the
+ *  value at which the phone's outer display is the one to look at */
+data class Switch(val property: String, val turnOn: String, val turnOff: String, val outerAt: Boolean? = null)
+
 data class PhoneModel(
     val id: String, val name: String, val maker: String, val os: String, val group: String,
     val core: Core, val width: Int, val height: Int, val proof: Proof,
@@ -32,6 +36,14 @@ data class PhoneModel(
 ) {
     /** QEMU can write the whole machine to a file: the EKA1 boards and the GPU state have no such support yet */
     val saveStates get() = core == Core.SYBORG && !gl
+    val switches: List<Switch> get() = when (id) {
+        "nokia-9500" -> listOf(Switch("cover-open", "Open the lid", "Close the lid", outerAt = false))
+        "nokia-n90" -> listOf(Switch("fold-closed", "Close the fold", "Open the fold", outerAt = true), Switch("twisted", "Twist the display", "Turn the display back"))
+        "nokia-7650" -> listOf(Switch("slide-closed", "Close the slide", "Open the slide"))
+        "nokia-6680", "nokia-n70", "nokia-n72" -> listOf(Switch("slide-closed", "Close the lens cover", "Open the lens cover"))
+        "se-p800", "se-p900", "se-p910i" -> listOf(Switch("flip-closed", "Close the flip", "Open the flip"))
+        else -> emptyList()
+    }
     val needsFirmware get() = proof != Proof.INCLUDED
     val sound get() = core == Core.SYBORG && id != Phones.OPEN
 }
@@ -117,7 +129,8 @@ object Phones {
 
         eka1("nokia-9210", "Nokia 9210 Communicator", "Symbian 6.0, Series 80", CO, Proof.DESKTOP, 640, 200, pad = Pad.QWERTY),
         eka1("nokia-9210i", "Nokia 9210i Communicator", "Symbian 6.0, Series 80", CO, Proof.DESKTOP, 640, 200, pad = Pad.QWERTY),
-        eka1("nokia-9500", "Nokia 9500 Communicator", "Symbian 7.0s, Series 80", CO, Proof.DESKTOP, 640, 200, pad = Pad.QWERTY),
+        eka1("nokia-9500", "Nokia 9500 Communicator", "Symbian 7.0s, Series 80", CO, Proof.DESKTOP, 640, 200, pad = Pad.QWERTY,
+            note = "Starts with its lid closed, so you see the outer display. Open the lid from the menu once it has started."),
         eka1("nokia-7710", "Nokia 7710", "Symbian 7.0s, Series 90", CO, Proof.DESKTOP, 640, 320, touch = Touch.PEN, pad = Pad.FRONT),
     )
 

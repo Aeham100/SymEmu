@@ -21,6 +21,10 @@ object Qemu {
     @JvmStatic external fun key(qcode: String, down: Boolean): Boolean
     /** x, y: 0..0x7fff over the picture; state: 1 down or moved, 0 up, 2 cancelled */
     @JvmStatic external fun touch(finger: Int, x: Int, y: Int, state: Int, fingers: Boolean)
+    /** a phone with two displays shows the outer one (true) or the main one */
+    @JvmStatic external fun outerScreen(on: Boolean)
+    /** width shl 16 or height of the last picture; 0: none yet, or the GPU shows it */
+    @JvmStatic external fun pictureSize(): Int
     @JvmStatic external fun setWindow(surface: Surface?, scale: Int)
     @JvmStatic external fun quit()
     @JvmStatic external fun reset()

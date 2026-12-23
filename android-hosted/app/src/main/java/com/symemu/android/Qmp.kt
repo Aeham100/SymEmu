@@ -23,8 +23,11 @@ class Qmp(input: InputStream, private val out: OutputStream, private val closer:
     }
 
     /** the "return" object (empty for commands that return nothing) */
+    fun run(cmd: String, args: JSONObject? = null): JSONObject = value(cmd, args) as? JSONObject ?: JSONObject()
+
+    /** what the command returns, whatever its type */
     @Synchronized
-    fun run(cmd: String, args: JSONObject? = null): JSONObject {
+    fun value(cmd: String, args: JSONObject? = null): Any? {
         val o = JSONObject().put("execute", cmd)
         if (args != null) o.put("arguments", args)
         out.write((o.toString() + "\n").toByteArray())
@@ -32,7 +35,7 @@ class Qmp(input: InputStream, private val out: OutputStream, private val closer:
         while (true) {
             val a = JSONObject(r.readLine() ?: throw QmpError("the emulator closed its control channel"))
             a.optJSONObject("error")?.let { throw QmpError("$cmd: ${it.optString("desc")}") }
-            if (a.has("return")) return a.optJSONObject("return") ?: JSONObject()
+            if (a.has("return")) return a.get("return")
         }
     }
 

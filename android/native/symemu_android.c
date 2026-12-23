@@ -238,9 +238,24 @@ static const DisplayChangeListenerOps con_ops = {
 };
 static DisplayChangeListener con_dcl;
 
+/* the phone's main display, or the outer one of a phone with two (Nokia 9500, N90: hw/arm/nokia9500_cover.c, id "cover") */
+static QemuConsole *screen_console(bool outer)
+{
+    QemuConsole *cover = qemu_console_lookup_by_device_name("cover", 0, NULL);
+    if (outer) {
+        return cover;
+    }
+    for (int i = 0;; i++) {
+        QemuConsole *con = qemu_console_lookup_by_index(i);
+        if (!con || (con != cover && qemu_console_is_graphic(con))) {
+            return con;
+        }
+    }
+}
+
 static void display_start(void)
 {
-    QemuConsole *con = qemu_console_lookup_by_index(0);
+    QemuConsole *con = screen_console(false);
     pthread_t t;
     if (!con) {
         error_report("SymEmu: this board has no screen");
@@ -351,7 +366,7 @@ JNIEXPORT jlong JFN(frames)(JNIEnv *env, jclass cls)
 
 /* ---- input: queued as bottom halves on QEMU's main loop */
 typedef struct { int kind, id, a, b, c; } InEv;
-enum { EV_TOUCH, EV_POINTER, EV_KEY, EV_QUIT, EV_RESET };
+enum { EV_TOUCH, EV_POINTER, EV_KEY, EV_QUIT, EV_RESET, EV_SCREEN };
 
 void syborg_pointer_touch(int slot, int x, int y, int down, int cancel);   /* hw/arm/syborg_input.c */
 
@@ -375,6 +390,16 @@ static void in_bh(void *opaque)
             qemu_input_event_send_key_linux(NULL, qemu_input_map_qcode_to_linux[e->a], e->b);
         }
         break;
+    case EV_SCREEN: {                   /* a = 1: the outer display */
+        QemuConsole *con = window_is_gl ? NULL : screen_console(e->a);
+        if (con && con != con_dcl.con) {
+            qemu_console_unregister_listener(&con_dcl);
+            qemu_console_register_listener(con, &con_dcl, &con_ops);
+            qemu_console_listener_set_refresh(&con_dcl, 16);
+            qemu_console_hw_invalidate(con);
+        }
+        break;
+    }
     case EV_QUIT:
         qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_UI);
         break;
@@ -426,6 +451,21 @@ JNIEXPORT void JFN(quit)(JNIEnv *env, jclass cls)
 JNIEXPORT void JFN(reset)(JNIEnv *env, jclass cls)
 {
     in_post(EV_RESET, 0, 0, 0, 0);
+}
+
+/* Qemu.outerScreen(on): a phone with two displays shows its outer (true) or its main one */
+JNIEXPORT void JFN(outerScreen)(JNIEnv *env, jclass cls, jboolean on)
+{
+    in_post(EV_SCREEN, 0, on, 0, 0);
+}
+
+/* Qemu.pictureSize(): width << 16 | height of the last picture, 0 before the first and when syborg-gl shows it */
+JNIEXPORT jint JFN(pictureSize)(JNIEnv *env, jclass cls)
+{
+    pthread_mutex_lock(&pic_lock);
+    jint r = pic_w << 16 | pic_h;
+    pthread_mutex_unlock(&pic_lock);
+    return r;
 }
 
 /* ---- the window: the presenter thread's, or syborg-gl's with present=window. Returns when nobody draws into the

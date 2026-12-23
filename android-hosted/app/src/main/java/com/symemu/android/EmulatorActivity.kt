@@ -39,6 +39,8 @@ private object Session {
     var phone: String? = null
     var qmp: Qmp? = null
     var quitting = false
+    /** the moving parts' positions (Switch.property); all start as "off" */
+    val switches = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
     /** everything that talks to QEMU's control channel or its files, in order */
     val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "phone-control") }
 }
@@ -65,6 +67,7 @@ class EmulatorActivity : Activity() {
     private val fingers = HashMap<Int, Int>()   // Android pointer -> phone finger
     private var lastFrames = 0L
     private var lastTime = 0L
+    private var shape = 0                       // Qemu.pictureSize() the layout was made for
 
     companion object {
         const val PHONE = "phone"
@@ -122,6 +125,7 @@ class EmulatorActivity : Activity() {
                 if (!Qemu.start(QemuArgs.build(p, model, host).toTypedArray(), File(data, "engine.log").path)) throw BadPack("The engine did not start.")
                 main.post {
                     started = true
+                    model.switches.firstOrNull { it.outerAt == false }?.let { Qemu.outerScreen(true) }     // off at power-on
                     attach()
                     arrange()
                     if (firstStart && model.core == Core.EKA1)
@@ -142,6 +146,10 @@ class EmulatorActivity : Activity() {
     private val tick = object : Runnable {
         override fun run() {
             if (started && !ended && Qemu.state() == Qemu.ENDED) onEnded()
+            if (started && !model.gl && model.switches.any { it.outerAt != null }) {
+                val s = Qemu.pictureSize()
+                if (s != 0 && s != shape) { shape = s; arrange() }
+            }
             if (started && settings.showSpeed && !model.gl) {
                 val now = System.nanoTime()
                 val f = Qemu.frames()
@@ -249,7 +257,7 @@ class EmulatorActivity : Activity() {
         hideBars(window)
     }
 
-    private fun size(): Pair<Int, Int> = pkg?.let { it.width to it.height } ?: (model.width to model.height)
+    private fun size(): Pair<Int, Int> = if (shape != 0) (shape shr 16) to (shape and 0xffff) else pkg?.let { it.width to it.height } ?: (model.width to model.height)
 
     /** the picture as large as it fits with its proportions, the keys below it, or beside it in landscape */
     private fun arrange() {
@@ -356,12 +364,41 @@ class EmulatorActivity : Activity() {
         }
         val extra = KeypadLayout.extras(pkg?.keys?.keys ?: emptySet())
         if (extra.isNotEmpty()) s.item("More keys", extra.take(4).joinToString { it.second }) { moreKeys(extra) }
+        for (w in model.switches) {
+            val on = Session.switches[w.property] == true
+            s.item(if (on) w.turnOff else w.turnOn) { move(w, !on) }
+        }
         s.item("Screenshot") { screenshot() }
         s.item(if (settings.showKeys) "Hide the keys" else "Show the keys") { settings.showKeys = !settings.showKeys; arrange() }
         s.item("Screen and sound") { options() }
-        s.item("Restart the phone", "Like taking the battery out: anything not saved in the phone is lost") { if (started) Qemu.reset() }
+        s.item("Restart the phone", "Like taking the battery out: anything not saved in the phone is lost") { restart() }
         s.item("Turn off and leave", if (model.core == Core.EKA1) "The phone's memory is written when you leave this way" else "", ui.c.bad) { quit() }
         s.show()
+    }
+
+    private fun restart() {
+        if (!started) return
+        Qemu.reset()
+        if (model.switches.isNotEmpty()) Session.worker.execute {       // the 9500's lid shuts, the others stay as they are
+            try {
+                Thread.sleep(300)
+                for (w in model.switches) {
+                    val on = Session.qmp?.value("qom-get", org.json.JSONObject().put("path", "/machine").put("property", w.property)) == true
+                    Session.switches[w.property] = on
+                    if (w.outerAt != null) Qemu.outerScreen(on == w.outerAt)
+                }
+            } catch (e: Exception) { android.util.Log.w(Phone.TAG, "restart: $e") }
+        }
+    }
+
+    /** the lid, fold, slide or flip */
+    private fun move(w: Switch, on: Boolean) = Session.worker.execute {
+        try {
+            val q = Session.qmp ?: throw BadPack("the phone is still starting")
+            q.run("qom-set", org.json.JSONObject().put("path", "/machine").put("property", w.property).put("value", on))
+            Session.switches[w.property] = on
+            if (w.outerAt != null) Qemu.outerScreen(on == w.outerAt)
+        } catch (e: Exception) { main.post { say("That did not work: ${e.message}", 3000) } }
     }
 
     private fun moreKeys(k: List<Pair<String, String>>) {
