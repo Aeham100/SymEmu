@@ -1,0 +1,28 @@
+Built by .github/workflows/open-symbian-rom.yml from commit 64ce1856579cb8700aa25e127447c682cb576c04 (urel)
+sha256 of rom.img: 0d21b4a3d541e2c77ef0df7a42c1581ed7ac5beb471badd98c86a5525d1cdceb, 1998848 bytes
+
+Sources (Eclipse Public License 1.0; our changes: patches/kernelhwsrv, patches/qemu-baseport, personalities/*/patches):
+git oss.FCL.sf.os.kernelhwsrv          https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv.git          e0036b02d8a5b370c89e7d4245d856de365e330a
+git oss.FCL.sf.adapt.Qemu              https://github.com/SymbianSource/oss.FCL.sf.adapt.Qemu.git              59747f31a442657782b1c58682c9a9e20fe9c495
+
+Files in the ROM (rombuild):
+build/epocroot/epoc32/rom:
+config
+e32test
+f32
+hal
+include
+syborg
+syborg_tshell_ARMV5_urel.img
+template
+tools
+
+build/epocroot/epoc32/rom/syborg:
+estart.txt
+header.iby
+kernel.iby
+syborg.cfg
+syborg.dtb
+syborg_tshell_ARMV5_urel.symbol
+syborg_tshell_ARMV5_urel_ROMBUILD.LOG
+syborg_tshell_ARMV5_urel_rom.oby
