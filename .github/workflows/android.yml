@@ -24,7 +24,7 @@ jobs:
       - name: Build tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu clang lld llvm ninja-build \
+          sudo apt-get install -yq gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu clang lld llvm ninja-build \
             pkg-config flex bison device-tree-compiler xxd python3-venv
           pip install --break-system-packages meson==1.6.1 tomli
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "platforms;android-36" \

@@ -47,8 +47,8 @@ android {
         applicationId = "com.symemu.android"
         minSdk = 29             // Android 10 (deps built at API 29: tools/hosted/android/gl_deps.sh)
         targetSdk = 36          // the newest installed platform: the release target (plan.md M1)
-        versionCode = 1
-        versionName = "0.1-m1"
+        versionCode = 10
+        versionName = "1.0.0-beta1"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // one APK for both; 32-bit-only phones run native only
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=none" } }
     }
@@ -67,6 +67,9 @@ android {
     }
     androidResources { noCompress += "qsp" }          // already compressed; streamed from the APK at import
     sourceSets["main"].jniLibs.srcDir(symbianJni)
+    // the QEMU engine (arm64 only: QEMU 11 has no 32-bit hosts), built by scripts/build-qemu-symemu.sh android. Without
+    // it the app builds and runs with the hosted 808 only
+    sourceSets["main"].jniLibs.srcDir(rootProject.file("../build/symemu/jniLibs"))
     packaging {
         jniLibs {
             useLegacyPackaging = true                 // extracted at install: exec'd from nativeLibraryDir
