@@ -203,11 +203,29 @@ def languages():
             start(act)
             nodes = screen()
             left += english_left(tag, nodes)
-            if tag in ('de', 'ar', 'fa', 'ru', 'hi', 'ja') or name == '2':
+            if tag in ('ar', 'fa', 'ja') or name == '2':
                 shot(f'l-{tag}-{name}')
-            if name == '2':
+            if name == '2':                                 # each part of the settings, and what is behind it
                 sh('input swipe 360 1200 360 300 300')
+                time.sleep(0.8)
                 left += english_left(tag, screen())
+                for k in ('performance', 'graphics', 'audio', 'input', 'version', 'release_info'):
+                    if tap(w[k], last=k == 'version'):
+                        s = screen()
+                        left += english_left(tag, s)
+                        if len(texts(s)) < 2 or w['performance'] in texts(s) and k != 'performance':
+                            fail(f'{tag}: nothing opened for {k}: {texts(s)[:5]}')
+                        if tag == 'fa' and k in ('performance', 'release_info'):
+                            shot(f'l-{tag}-2-{k}')
+                        back()
+            if name == '3':                                 # an open project
+                if tap(re.compile('^Nokia N-Gage QD')):
+                    left += english_left(tag, screen())
+                    sh('input swipe 360 1200 360 300 300')
+                    time.sleep(0.8)
+                    left += english_left(tag, screen())
+                    if tag in ('ar', 'ja'):
+                        shot(f'l-{tag}-project')
         if left and tag != 'en':
             fail(f'{tag}: English is left: {sorted(set(left))[:12]}')
         stop()
@@ -452,7 +470,7 @@ def rotate():
 
 def rtl_dark():
     """Arabic in the dark theme, also around a running phone"""
-    if choose_language('ar', 'en'):
+    if choose_language('ar', ''):
         w = WORDS['ar']
         shot('a-settings')
         tap(w['theme'])

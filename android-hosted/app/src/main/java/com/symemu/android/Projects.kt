@@ -23,7 +23,7 @@ class Project(val dir: File) {
     /** the last check's or build's findings, for as long as the project is open */
     var findings: List<Finding> = emptyList()
     val id: String get() = dir.name
-    val title: String get() = choices.title.ifBlank { Phones.find(phone)?.name ?: files.firstOrNull()?.name ?: "#$id" }
+    val title: String get() = choices.title.ifBlank { Phones.find(phone)?.name ?: files.firstOrNull()?.name ?: tr(R.string.new_project) }
 
     fun recipe(all: List<Recipe>) = all.find { it.id == phone }
     fun file(f: SourceFile) = File(dir, f.stored)

@@ -438,7 +438,7 @@ class MainActivity : LookActivity() {
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (onScreen) hideBars(window) else { if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.show(android.view.WindowInsets.Type.systemBars()); look.bars(window) }
         }
-        if (onScreen) screenStatus.text = screenLine()
+        if (onScreen) screenStatus.say(screenLine())
 
         val listed = Phone.lines.size.toString() + Phone.state + Phone.pid
         if (listed != shownLines) { shownLines = listed; steps(s) }
@@ -453,9 +453,9 @@ class MainActivity : LookActivity() {
         if (Phone.restarts > 0) st.append(' ').append(tr(R.string.run_restarts, Phone.restarts)).append('.')
         Phone.glProblem?.let { st.append('\n').append(tr(R.string.no_screen, it)) }
         Phone.reportFile?.let { st.append('\n').append(tr(R.string.run_report, it.path)) }
-        status.text = st
-        probeText.text = Phone.lines.filter { !it.contains(" lowmap ") }.takeLast(40).joinToString("\n")
-        logText.text = Phone.logTail()
+        status.say(st)
+        probeText.say(Phone.lines.filter { !it.contains(" lowmap ") }.takeLast(40).joinToString("\n"))
+        logText.say(Phone.logTail())
     }
 
     /** the start check's steps, and how the phone program ended when that was no step's failure */

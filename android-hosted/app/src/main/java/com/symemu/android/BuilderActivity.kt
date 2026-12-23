@@ -70,6 +70,7 @@ class BuilderActivity : Screen() {
 
     private fun project(p: Project) {
         val r = p.recipe(recipes)
+        findViewById<android.widget.TextView>(android.R.id.title)?.say(p.title)
         body.addView(ui.head(tr(R.string.files)))
         if (p.files.isEmpty()) body.addView(small(tr(R.string.bld_intro)))
         else body.addView(ui.card(*p.files.map { f -> ui.item(f.name, tr(f.kind.label) + " · " + size(f.size)) { fileMenu(p, f) } }.toTypedArray()))
@@ -141,7 +142,7 @@ class BuilderActivity : Screen() {
         val c = p.choices
         val clock = when (c.clock) { Choices.LOCAL -> tr(R.string.clock_local); Choices.UTC -> tr(R.string.clock_utc); else -> c.clock }
         val l = ArrayList<View>()
-        l += ui.item(tr(R.string.opt_title), end = p.title) { if (!Work.running) write(tr(R.string.opt_title), c.title, Phones.find(r.id)!!.name) { set(p.choices.copy(title = PhonePackage.line(it))); recreate() } }
+        l += ui.item(tr(R.string.opt_title), end = p.title) { if (!Work.running) write(tr(R.string.opt_title), c.title, Phones.find(r.id)!!.name) { set(p.choices.copy(title = PhonePackage.line(it))) } }
         l += ui.item(tr(R.string.opt_clock), end = clock) { if (!Work.running) {
             val s = Sheet(ui, tr(R.string.opt_clock))
             s.choice(tr(R.string.clock_local), "", c.clock == Choices.LOCAL) { set(p.choices.copy(clock = Choices.LOCAL)) }

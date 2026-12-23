@@ -51,6 +51,8 @@ class Ui(val ctx: Context) {
 
     fun text(s: CharSequence, size: Float = 14f, color: Int = c.text, bold: Boolean = false) = TextView(ctx).apply {
         text = s; textSize = size; setTextColor(color)
+        // from right to left when any of it is Arabic or Persian; a Latin name keeps its own direction, on the reading side
+        textDirection = View.TEXT_DIRECTION_ANY_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
@@ -62,8 +64,7 @@ class Ui(val ctx: Context) {
         RippleDrawable(ColorStateList.valueOf(if (c.dark) 0x33FFFFFF else 0x22000000), shape(fill, radius, stroke), shape(Color.WHITE, radius))
 
     fun button(label: String, primary: Boolean = false, color: Int? = null, f: () -> Unit) = text(label, 15f,
-        if (primary) c.onAccent else (color ?: c.accent), bold = true).apply {
-        gravity = Gravity.CENTER
+        if (primary) c.onAccent else (color ?: c.accent), bold = true).centred().apply {
         minHeight = dp(48)
         setPadding(dp(18), dp(10), dp(18), dp(10))
         background = pressable(if (primary) c.accent else c.card, 24, if (primary) 0 else c.line)
@@ -132,7 +133,7 @@ class Ui(val ctx: Context) {
         val r = row()
         r.gravity = Gravity.TOP
         r.setPadding(dp(14), dp(10), dp(14), dp(10))
-        r.addView(text(mark, 15f, col, bold = true).apply { gravity = Gravity.CENTER_HORIZONTAL }, LinearLayout.LayoutParams(dp(18), -2).apply { marginEnd = dp(10) })
+        r.addView(text(mark, 15f, col, bold = true).centred(Gravity.CENTER_HORIZONTAL), LinearLayout.LayoutParams(dp(18), -2).apply { marginEnd = dp(10) })
         val t = column()
         t.addView(text(title, 14.5f, bold = true))
         t.addView(text(detail, 13f, if (l == Level.WARN || l == Level.ERROR) col else c.dim))
@@ -159,8 +160,7 @@ class Ui(val ctx: Context) {
 
     fun pageView(title: String, sub: String = "", back: (() -> Unit)? = null, end: View? = null, body: LinearLayout): View {
         val h = row()
-        if (back != null) h.addView(text("‹", 32f, c.accent).apply {
-            gravity = Gravity.CENTER
+        if (back != null) h.addView(text("‹", 32f, c.accent).centred().apply {
             if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) scaleX = -1f
             background = pressable(Color.TRANSPARENT, 24)
             contentDescription = tr(R.string.back)
@@ -168,7 +168,15 @@ class Ui(val ctx: Context) {
             setOnClickListener { back() }
         }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
         val t = column()
-        t.addView(text(title, if (back == null) 30f else 23f, bold = true).apply { if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
+        val width = minOf(ctx.resources.displayMetrics.widthPixels - dp(32), dp(640))
+        t.addView(text(title, if (back == null) 30f else 23f, bold = true).apply {
+            id = android.R.id.title
+            if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+            // a long word that would break in two is a little smaller
+            val room = width - dp((if (back != null) 38 else 0) + if (end != null) 48 else 0)
+            var size = 23f
+            while (back != null && size > 18f && paint.measureText(title) > room) { size -= 0.5f; textSize = size }
+        })
         if (sub.isNotEmpty()) t.addView(text(sub, 13.5f, c.dim))
         h.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         if (end != null) h.addView(end, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -177,7 +185,7 @@ class Ui(val ctx: Context) {
         col.addView(gap(12))
         col.addView(body)
         val inner = android.widget.FrameLayout(ctx)
-        inner.addView(col, android.widget.FrameLayout.LayoutParams(minOf(ctx.resources.displayMetrics.widthPixels - dp(32), dp(640)), -2, Gravity.CENTER_HORIZONTAL))
+        inner.addView(col, android.widget.FrameLayout.LayoutParams(width, -2, Gravity.CENTER_HORIZONTAL))
         return android.widget.ScrollView(ctx).apply {
             background = android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(c.background),
                 GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(c.pane, c.background)))).apply { setLayerHeight(1, dp(150)); setLayerGravity(1, Gravity.TOP) }
@@ -224,6 +232,11 @@ class Ui(val ctx: Context) {
         w.decorView.setBackgroundColor(c.background)
     }
 }
+
+fun TextView.centred(g: Int = Gravity.CENTER) = apply { gravity = g; textAlignment = View.TEXT_ALIGNMENT_GRAVITY }
+
+/** a text that is asked for again and again: only a change is drawn (and told to a screen reader) */
+fun TextView.say(s: CharSequence) { if (text.toString() != s.toString()) text = s }
 
 /** full screen while a phone runs */
 fun hideBars(w: Window) {

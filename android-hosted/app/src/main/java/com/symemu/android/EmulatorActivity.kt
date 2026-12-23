@@ -233,15 +233,13 @@ class EmulatorActivity : LookActivity() {
             })
             setOnTouchListener { v, e -> touch(v, e) }
         }
-        message = ui.text("", 14f, Color.WHITE).apply {
-            gravity = Gravity.CENTER
+        message = ui.text("", 14f, Color.WHITE).centred().apply {
             background = ui.shape(0xE0202A30.toInt(), 12)
             setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10))
             visibility = View.GONE
         }
         speed = ui.text("", 11f, 0xFFB0FFE8.toInt()).apply { setShadowLayer(3f, 0f, 0f, Color.BLACK) }
-        menuButton = ui.text("≡", 22f, 0xE6FFFFFF.toInt()).apply {
-            gravity = Gravity.CENTER
+        menuButton = ui.text("≡", 22f, 0xE6FFFFFF.toInt()).centred().apply {
             background = ui.pressable(0x99303A40.toInt(), 24)
             contentDescription = tr(R.string.emu_menu)
             setOnClickListener { menu() }

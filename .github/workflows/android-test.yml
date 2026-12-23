@@ -1,4 +1,4 @@
-# Runs the APK in real arm64 Androids 12, 14 and 16 (redroid on GitHub's arm64 runner) without phone firmware, uses it through its
+# Runs the APK in real arm64 Androids 12, 14, 15 and 16 (redroid on GitHub's arm64 runner) without phone firmware, uses it through its
 # screens and takes pictures.
 # Called by android.yml after each build; when only the test changes, it takes the branch's last built APK.
 name: App on Android
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        android: ['14.0.0', '12.0.0', '16.0.0']       # 12: the app keeps the language itself; 13 and newer: Android does
+        android: ['14.0.0', '12.0.0', '15.0.0', '16.0.0']       # 12: the app keeps the language itself; 13 and newer: Android does
     steps:
       - uses: actions/checkout@v4
       - name: The APK
@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 .github/scripts/annotate-pictures.py $(ls -tr test-out/*.png 2>/dev/null | head -72) || true
+          python3 .github/scripts/annotate-pictures.py $(ls -tr test-out/*.png 2>/dev/null | head -90) || true
           .github/scripts/annotate-logs.sh setup-android.log run.log test-out/preflight.txt test-out/engine.txt test-out/crash.txt
       - name: What it said
         if: always()

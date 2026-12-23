@@ -12,13 +12,13 @@ fail=0; bad() { echo "BAD: $*"; fail=1; }
 
 docker run -d --privileged --name android -p 15555:5555 "redroid/redroid:${ANDROID:-14.0.0}_64only-latest" \
   androidboot.redroid_width=720 androidboot.redroid_height=1480 androidboot.redroid_dpi=320 androidboot.redroid_gpu_mode=guest > /dev/null || exit 1
-for _ in $(seq 60); do
+for _ in $(seq 100); do
   adb connect localhost:15555 > /dev/null 2>&1
   [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break
   sleep 3
 done
 echo "Android $(sh_ getprop ro.build.version.release), $(sh_ getprop ro.product.cpu.abilist), kernel $(sh_ uname -r), page $(sh_ getconf PAGE_SIZE)"
-[ "$(sh_ getprop sys.boot_completed)" = 1 ] || { docker logs android | tail; echo "BAD: Android did not start"; exit 1; }
+[ "$(sh_ getprop sys.boot_completed)" = 1 ] || { docker logs android | tail; echo "BAD: Android did not start"; timeout 40 adb logcat -d -b all | grep -aE 'FATAL|Fatal signal|Abort message|SystemServer|died|crash' | tail -40 | cut -c1-260; exit 1; }
 adb root > /dev/null 2>&1; sleep 2; adb connect localhost:15555 > /dev/null 2>&1
 adb install -g "$APK" || exit 1
 
@@ -52,6 +52,6 @@ else
 fi
 python3 -u "$(dirname "$0")/android-ui-test.py" "$OUT" || fail=1
 timeout 40 adb logcat -d > "$OUT/logcat.txt"
-grep -aE "FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|dlopen failed" "$OUT/logcat.txt" && bad "a crash in the log"
+grep -aE "FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|dlopen failed" "$OUT/logcat.txt" | grep -av bluetooth && bad "a crash in the log"      # the container has no Bluetooth chip, Android's service dies of it
 grep -aE ' (E|F|W) (AndroidRuntime|DEBUG|libc|SymEmu)|SymEmu' "$OUT/logcat.txt" | tail -60 > "$OUT/crash.txt"
 exit $fail

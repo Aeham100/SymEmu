@@ -66,7 +66,7 @@ class HomeActivity : Screen() {
         t.addView(ui.text(g.label, 16f, bold = true))
         t.addView(ui.text(l.joinToString { it.name.removePrefix(it.maker + " ") }, 12.5f, ui.c.dim).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         addView(t, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(ui.text(if (on) "▴" else "▾", 18f, ui.c.dim))
+        addView(ui.text(if (on) "▴" else "▾", 18f, ui.c.dim), LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(12) })
         setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
         background = ui.pressable(ui.c.card, 14, ui.c.line)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) }
