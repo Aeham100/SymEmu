@@ -1,4 +1,4 @@
-# Runs the APK in real arm64 Androids 12, 14 and 15 (redroid on GitHub's arm64 runner) without phone firmware, uses it through its
+# Runs the APK in real arm64 Androids 10 to 15 (redroid on GitHub's arm64 runner) without phone firmware, uses it through its
 # screens and takes pictures; and its screens alone in Google's emulator with Android 16.
 # Called by android.yml after each build; when only the test changes, it takes the branch's last built APK.
 name: App on Android
@@ -18,13 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        android: ['14.0.0', '12.0.0', '15.0.0']       # 12: the app keeps the language itself; 13 and newer: Android does
-        may_fail: [false]
-        include:                                       # not known to run on GitHub's machines
-          - { android: '10.0.0', may_fail: true }
-          - { android: '11.0.0', may_fail: true }
-          - { android: '13.0.0', may_fail: true }
-    continue-on-error: ${{ matrix.may_fail }}
+        android: ['10.0.0', '11.0.0', '12.0.0', '13.0.0', '14.0.0', '15.0.0']      # before 13 the app keeps the language itself, before 12 the theme
     steps:
       - uses: actions/checkout@v4
       - name: The APK
@@ -76,11 +70,6 @@ jobs:
   screens:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
-    strategy:
-      fail-fast: false
-      matrix:
-        include: [{ android: 16, api: 36, may_fail: false }, { android: 11, api: 30, may_fail: true }]
-    continue-on-error: ${{ matrix.may_fail }}
     steps:
       - uses: actions/checkout@v4
       - name: The APK
@@ -98,7 +87,7 @@ jobs:
       - name: Run it
         run: |
           sudo chmod 666 /dev/kvm; sudo apt-get install -yq python3-pil > setup-android.log 2>&1
-          .github/scripts/android-screens-test.sh "$(find apk -name '*release*.apk' | head -1)" test-out ${{ matrix.api }} 2>&1 | tee run.log; exit "${PIPESTATUS[0]}"
+          .github/scripts/android-screens-test.sh "$(find apk -name '*release*.apk' | head -1)" test-out 36 2>&1 | tee run.log; exit "${PIPESTATUS[0]}"
       - name: What it looked like
         if: always()
         env:
@@ -114,5 +103,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: SymEmu-screens-on-Android-${{ matrix.android }}
+          name: SymEmu-screens-on-Android-16
           path: test-out

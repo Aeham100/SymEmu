@@ -76,12 +76,18 @@ object Look {
     /** changes whenever a screen made earlier no longer looks as chosen */
     fun stamp(c: Context) = theme(c).id + "/" + language(c)
 
-    /** the app's words from here on; also dates and sizes, which Android writes in the process's default language */
+    /** the app's words from here on */
     fun words(c: Context) {
         val app = c.applicationContext ?: c
         val o = over(app)
         use(if (o == null) app.resources else app.createConfigurationContext(o).resources)
-        if (!localeByAndroid) LocaleList.setDefault(if (language(app).isEmpty()) Resources.getSystem().configuration.locales else LocaleList.forLanguageTags(language(app)))
+        dates(app)
+    }
+
+    /** dates and sizes, which Android writes in the process's default language. Before 13 Android sets that back to the system's
+     *  whenever it opens a screen, so every screen says it again */
+    fun dates(c: Context) {
+        if (!localeByAndroid) LocaleList.setDefault(if (language(c).isEmpty()) Resources.getSystem().configuration.locales else LocaleList.forLanguageTags(language(c)))
     }
     fun use(r: Resources) { Text.lookup = { r.getString(it) } }
 
@@ -132,7 +138,10 @@ abstract class LookActivity : Activity() {
         super.onCreate(saved)
         stamp = Look.stamp(this)
         Look.use(resources)
+        Look.dates(this)
     }
+
+    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); Look.dates(this) }
 
     override fun onPostCreate(saved: Bundle?) {
         super.onPostCreate(saved)
@@ -147,6 +156,7 @@ abstract class LookActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Look.use(resources)
+        Look.dates(this)
         if (stamp != Look.stamp(this)) recreate()
     }
 }

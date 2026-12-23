@@ -182,7 +182,7 @@ def choose_language(tag, was):
     start('SettingsActivity')
     if not tap(WORDS[was or 'en']['set_language'], last=True):          # the first is the heading above it
         return False
-    if not tap(LANGS[tag], scroll=5):
+    if not tap(LANGS[tag], scroll=8):
         return False
     time.sleep(1.6)
     return True
@@ -260,7 +260,7 @@ def themes():
         if row is None:
             return fail('no theme setting')
         row.tap()
-        n = find(label, last=True, seconds=3)
+        n = find(label, last=True, seconds=8)
         if n is None:
             return fail(f'no theme {label}')
         n.tap()
@@ -298,7 +298,11 @@ def picker(name):
             if b is not None:
                 b.tap()
                 time.sleep(1.5)
-            return True
+            for _ in range(3):
+                if not any('documentsui' in x.pkg for x in screen()):
+                    return True
+                time.sleep(1.5)
+            # Android 11's list of recent files moves up while it opens, and the touch missed: take the folder's
         roots = next((x for x in screen() if x.desc == 'Show roots'), None)
         if roots is not None:
             roots.tap()
@@ -497,6 +501,12 @@ def rtl_dark():
         start('HomeActivity')
         tap('Open Symbian')
         shot('a-phone')
+        t = texts(screen())
+        if not any(w['continue_from'].split('%')[0] in x for x in t):
+            fail(f'ar: no saved state to go on with: {t}') if not SCREENS_ONLY else None
+        for x in t:                                         # Android's own words: when it was saved, how much it uses
+            if re.search(r'[a-z]', x) and not re.search('Symbian|SymEmu|Nokia|QEMU|Edition|Android|ROM', x) and re.search('[\u0600-\u06ff]', x):
+                fail(f'ar: English in {x!r}')
         stop()
         if SCREENS_ONLY:
             choose_language('en', 'ar')
