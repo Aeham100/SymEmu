@@ -30,7 +30,7 @@ The first version of SymEmu: classic Symbian phones on Android, based on [Qembia
 
 - No firmware is included, and none is offered for download.
 - MP3 and AAC are silent on all phones. Older phones (before S60 3rd Edition) have no sound at all.
-- The phones do not use Android's camera, GPS, contacts or mobile network. They cannot call real numbers.
+- The phones are offline: the app has no internet permission. They do not use Android's camera, GPS or mobile network either.
 - The 808 needs a device with 4 KB memory pages. Some new devices use 16 KB pages.
 - A save state takes about 120 MB.
 - Speed on real devices is not measured yet. The first start of an older phone can show a black screen for minutes while it
