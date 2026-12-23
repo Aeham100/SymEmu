@@ -6,7 +6,8 @@ set -uo pipefail
 APK=$1; OUT=$2; API=$3; mkdir -p "$OUT"
 export ANDROID_SERIAL=emulator-5554 SCREENS_ONLY=1 PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 image="system-images;android-$API;google_apis;x86_64"
-yes | sdkmanager --install emulator platform-tools "$image" > sdk.log 2>&1 || { tail sdk.log; echo "BAD: no Android $API"; exit 1; }
+yes 2>/dev/null | sdkmanager --install emulator platform-tools "$image" > sdk.log 2>&1
+[ -d "$ANDROID_HOME/${image//;//}" ] || { tail -c 2000 sdk.log; echo "BAD: no Android $API"; exit 1; }
 echo no | avdmanager create avd -f -n t -k "$image" >> sdk.log 2>&1 || { tail sdk.log; exit 1; }
 ini=$(find "$HOME" -path '*t.avd/config.ini' 2>/dev/null | head -1)
 sed -i -E '/^(hw.lcd|hw.ramSize|hw.keyboard|disk.dataPartition|skin|hw.cpu.ncore|showDeviceFrame)/d' "$ini"
