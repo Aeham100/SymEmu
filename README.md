@@ -15,17 +15,18 @@ Nokia S60 and Sony Ericsson UIQ Symbian firmware. It keeps Qembian's technology 
 
 - **The Nokia 808 runs without an emulator:** Qembian's Symbian kernel runs as a normal Android program on your phone's
   processor.
-- **46 other phones run in QEMU** with Qembian's boards, from the Nokia 9210 (2001) to the Nokia 701 (2011). This needs a
-  64-bit phone.
+- **47 other phones have a QEMU board** from Qembian, from the Nokia 9210 (2001) to the Nokia 701 (2011). 35 of them reach
+  their home screen in Qembian on a PC; 12 are experimental and stop earlier or were never started. This needs a 64-bit
+  phone.
 - **One Symbian is included:** the kernel, window server and text shell from the Symbian Foundation's open sources.
 
-**Status: beta.** The hosted 808 is the part Qembian proved on real Android phones. The QEMU phones are known to work in
-Qembian on a PC; on Android they are new. The app says for each phone which of the two applies.
+**Status: beta.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real firmware has been tried
+in SymEmu's QEMU engine on Android yet. The app says for each phone what is known about it.
 
 ## Features
 
 - Native Android application, no root.
-- A library of 47 phones, and one file per phone (`.symphone`) that you add with Android's file picker.
+- A library of 48 phones, and one file per phone (`.symphone`) that you add with Android's file picker.
 - Keys on the screen to match each phone: number keypad, full keyboard or front keys. Touch with several fingers where the
   phone had it.
 - Lids, slides, flips and the outer displays of the phones that have them.

@@ -1,8 +1,26 @@
-# qembian hosted: the Nokia 808 as an Android app, no QEMU (project android-app)
+# The SymEmu app
 
-The 808 (Belle FP2) on our hosted-arm64 kernel and translator, run by an ordinary unrooted app. Plan and milestones:
-`docs/hosted-eka2/android/plan.md`; shortcuts: `docs/hosted-eka2/android/hacks.md`. Not to be confused with
-`android/` (the QEMU-on-Android app, `org.qembian.phone`); both install side by side.
+One app, two ways to run a phone:
+
+- **The Nokia 808** runs without QEMU: Symbian's kernel, built as an Android program. It comes from upstream (qembian) and is
+  described below. Upstream's plan and shortcuts: `docs/hosted-eka2/android/plan.md`, `docs/hosted-eka2/android/hacks.md`.
+- **All other phones, and the built-in open-source Symbian,** run in QEMU, built as `libsymemu-qemu.so` (arm64 only).
+
+Building: [docs/symemu/BUILD.md](../docs/symemu/BUILD.md). Phone packages: [docs/symemu/FIRMWARE.md](../docs/symemu/FIRMWARE.md).
+
+## The app's parts
+
+| File | What it does |
+|---|---|
+| `HomeActivity.kt`, `Phones.kt` | the start page and the catalogue: what is known about each phone, its keys, screen and moving parts |
+| `PhonePackage.kt` | checks and installs `.symphone` packages; builds QEMU's arguments (a package may only choose from a short list) |
+| `OpenSymbian.kt` | the ROM in `assets/open-symbian/`, made by `.github/workflows/open-symbian-rom.yml` |
+| `EmulatorActivity.kt`, `Keypad.kt` | the running phone: its screen, touch, keys, lids, menu |
+| `QemuService.kt`, `Qemu.kt`, `Qmp.kt` | QEMU in its own process (`:qemu`), started once per run; its library is `android/native/` |
+| `SaveStates.kt`, `Settings.kt` | save states (phones without host GL), settings |
+| `MainActivity.kt`, `Phone.kt`, `Checks.kt`, `Gl.kt`, ... | the 808 |
+
+# The 808
 
 ## How it works
 
@@ -17,9 +35,10 @@ The 808 (Belle FP2) on our hosted-arm64 kernel and translator, run by an ordinar
   and presents into a SurfaceView, fitted on the GPU with the aspect kept (system bars hidden; Details shows the
   checks). Touch: each finger (up to 8) goes to the phone's pointer ring in the `PHONE` file, mapped with the server's
   own fit, so it lands on the guest pixel under it.
-- The firmware is never in the APK: `tools/hosted/android/firmware_pack.py` packs your composed 808 ROM, ROFS, reply
-  table and drive seeds (sparse: ~460 MB), pushes them to `/sdcard/Android/data/com.symemu.android/files/import/`, and
-  the app imports them into its own storage and writes `nk_rom.args` with its paths (`ROM_ARGS`).
+- The firmware is never in the APK: `tools/symemu/pack.py nokia-808-rm807` packs your composed 808 ROM, ROFS, reply table and
+  drive seeds (sparse: ~460 MB) into one `.symphone` file that you add on the start page. For developers,
+  `tools/hosted/android/firmware_pack.py --push` puts the same pack into
+  `/sdcard/Android/data/com.symemu.android/files/import/` with adb. The app imports them into its own storage and writes `nk_rom.args` with its paths (`ROM_ARGS`).
 - Before booting, the app checks the phone and tells what is wrong in plain words (`Checks.kt`): CPU (arm64-v8a, or armeabi-v7a
   on a 64-bit kernel; not through a native bridge), memory page size (4 KB only), Android version (10+), Linux version
   (4.17+ for the translator, 3.17+ for native ARM32),
@@ -39,7 +58,7 @@ python3 tools/hosted/htest.py --arch arm --rom nokia-808-rm807 --build-only kn_e
 tools/hosted/android/m1.sh build      # the a64 kn_efile + the release APK (+ JVM unit tests)
 tools/hosted/android/m1.sh install    # adb install -r --user current (owner profile only: a plain install also lands in Samsung Dual Messenger)
 tools/hosted/android/m1.sh push       # the firmware pack (python3 tools/hosted/android/firmware_pack.py --push)
-tools/hosted/android/m1.sh import     # or tap "Import firmware"
+tools/hosted/android/m1.sh import     # or tap "Import firmware" on the 808's page
 tools/hosted/android/m1.sh boot       # boots once the checks and the start check pass
 tools/hosted/android/m1.sh pull       # serial logs and reports to build/android-hosted/device/
 ```

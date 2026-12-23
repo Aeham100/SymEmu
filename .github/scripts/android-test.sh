@@ -31,7 +31,7 @@ sleep 12; shot 2-808-check
 # layout, threads, signals, generated code); step 7 wants the phone's ROM and must be the one that fails
 lib=$(sh_ dumpsys package $P | sed -n 's/.*legacyNativeLibraryDir=//p' | sed -n 1p)/arm64/libsymbian.so
 uid=$(sh_ stat -c %u /data/data/$P)
-sh_ "cd /data/data/$P && su $uid env PROBE_FD=1 PATH=/system/bin $lib --preflight; echo end \$?" > "$OUT/preflight.txt"
+sh_ "cd /data/data/$P && su $uid sh -c 'PROBE_FD=1 $lib --preflight'; echo end \$?" > "$OUT/preflight.txt"
 grep -a '^PROBE' "$OUT/preflight.txt" | grep -av ' lowmap ' | cut -c1-160
 { grep -qa '^PROBE 6 jit-chain ok' "$OUT/preflight.txt" && ! grep -qa '^PROBE [1-6] .* fail' "$OUT/preflight.txt"; } || bad "the 808 program's start check"
 
