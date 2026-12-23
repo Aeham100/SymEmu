@@ -19,15 +19,23 @@ jobs:
       OUT: android-hosted/app/src/main/assets/open-symbian
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: downloads
         with:
           path: downloads
-          key: rom-downloads-1
+          key: rom-downloads-2
       - name: Pinned sources
         run: |
+          # archive.org stalls now and then: give up on a dead connection and try again
+          printf '%s\n' 'speed-limit = 20000' 'speed-time = 40' 'connect-timeout = 30' 'retry = 8' 'retry-all-errors' > ~/.curlrc
           grep -vE 'linux-6|qemu-11|Gcce4.6.3|uiaccelerator|symbian_tools_qemu' sources.lock > rom-sources.lock
           sed 's/sources\.lock)/rom-sources.lock)/' scripts/fetch.sh > scripts/fetch-rom.sh
           bash scripts/fetch-rom.sh 2>&1 | tee fetch.log; test "${PIPESTATUS[0]}" = 0
+      - uses: actions/cache/save@v4
+        if: steps.downloads.outputs.cache-hit != 'true'
+        with:
+          path: downloads
+          key: rom-downloads-2
       - name: Epocroot
         run: scripts/setup-epocroot.sh > setup.log 2>&1
       - name: Host tools
