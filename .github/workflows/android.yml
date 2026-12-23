@@ -102,4 +102,7 @@ jobs:
             build/android-hosted/deps/*/logs/*.log
   on-android:
     needs: build
+    permissions:
+      contents: write
+      actions: read
     uses: ./.github/workflows/android-test.yml

@@ -6,7 +6,7 @@ set -uo pipefail
 export ANDROID_SERIAL=localhost:15555        # not 5555: adb would list that one twice (emulator-5554)
 APK=$1; OUT=$2; P=com.symemu.android; mkdir -p "$OUT"
 sh_() { timeout 40 adb shell "$@" 2>&1 | tr -d '\r'; }
-shot() { timeout 40 adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1: $(stat -c %s "$OUT/$1.png") bytes, on top: $(sh_ dumpsys activity activities | grep -m1 -oE 'topResumedActivity.*|mResumedActivity.*' | cut -c1-140)"; }
+shot() { timeout 40 adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1: $(stat -c %s "$OUT/$1.png") bytes, on top: $(sh_ dumpsys activity activities | grep -oE 'topResumedActivity.*|mResumedActivity.*' | sed -n 1p | cut -c1-140)"; }
 fail=0; bad() { echo "BAD: $*"; fail=1; }
 
 docker run -d --privileged --name android -p 15555:5555 redroid/redroid:14.0.0_64only-latest \
@@ -27,7 +27,7 @@ sleep 4; shot 1-home
 
 sh_ am start -W -n $P/.MainActivity --es action preflight | grep -E 'Status|Error'
 sleep 12; shot 2-808-check
-sh_ "cat /sdcard/Android/data/$P/files/run/preflight-*.log /sdcard/Android/data/$P/files/run/report-*.txt" | tail -40 > "$OUT/preflight.txt"
+sh_ "ls -lR /data/media/0/Android/data/$P/files; cat /data/media/0/Android/data/$P/files/run/*" | tail -60 > "$OUT/preflight.txt"
 grep -q 'preflight ok\|PROBE.*ok' "$OUT/preflight.txt" || bad "the 808's start check"
 
 if unzip -l "$APK" | grep -q assets/open-symbian/rom.img.gz; then

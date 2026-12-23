@@ -8,7 +8,7 @@ on:
     branches: ['arena/**', main]
     paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/annotate-pictures.py']
 permissions:
-  contents: read
+  contents: write        # the pictures become blobs, nothing is committed
   actions: read
 jobs:
   run:
@@ -43,6 +43,8 @@ jobs:
         run: .github/scripts/android-test.sh "$(find apk -name '*release*.apk' | head -1)" test-out 2>&1 | tee run.log; exit "${PIPESTATUS[0]}"
       - name: What it looked like
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 .github/scripts/annotate-pictures.py $(ls test-out/*.png 2>/dev/null | head -9) || true
           .github/scripts/annotate-logs.sh setup-android.log run.log test-out/preflight.txt test-out/engine.txt test-out/crash.txt
