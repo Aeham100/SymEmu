@@ -10,7 +10,9 @@ sh_() { timeout 40 adb shell "$@" 2>&1 | tr -d '\r'; }
 shot() { timeout 40 adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1: $(stat -c %s "$OUT/$1.png") bytes, on top: $(sh_ dumpsys activity activities | grep -oE 'topResumedActivity.*|mResumedActivity.*' | sed -n 1p | cut -c1-140)"; }
 fail=0; bad() { echo "BAD: $*"; fail=1; }
 
-docker run -d --privileged --name android -p 15555:5555 "redroid/redroid:${ANDROID:-14.0.0}_64only-latest" \
+image=redroid/redroid:${ANDROID:-14.0.0}_64only-latest
+docker pull -q "$image" || { image=redroid/redroid:$ANDROID-latest; docker pull -q "$image"; }     # the older ones have 32-bit parts
+docker run -d --privileged --name android -p 15555:5555 "$image" \
   androidboot.redroid_width=720 androidboot.redroid_height=1480 androidboot.redroid_dpi=320 androidboot.redroid_gpu_mode=guest > /dev/null || exit 1
 for _ in $(seq 100); do
   adb connect localhost:15555 > /dev/null 2>&1

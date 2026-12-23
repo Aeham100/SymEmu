@@ -20,6 +20,8 @@ fun tr(id: Int, vararg a: Any?): String {
     // inside Arabic or Persian a name, a file or a version keeps its own order: "808 PureView", not "PureView 808"
     return String.format(Locale.ROOT, s, *Array(a.size) { i -> (a[i] as? String)?.let { if (LATIN.containsMatchIn(it) && !RTL.containsMatchIn(it) && '\n' !in it) "\u2066$it\u2069" else it } ?: a[i] })
 }
+/** a value beside a text, put together without a %1$s */
+fun value(s: String) = "\u2066$s\u2069"
 private val RTL = Regex("[\u0590-\u08ff]")
 private val LATIN = Regex("[A-Za-z]")
 

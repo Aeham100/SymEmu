@@ -61,7 +61,7 @@ class SettingsActivity : Screen() {
         val s = Sheet(ui, tr(R.string.performance), tr(R.string.next_start))
         s.toggle(tr(R.string.pause), tr(R.string.pause_note), settings.pauseInBackground) { settings.pauseInBackground = it }
         s.toggle(tr(R.string.autosave), tr(R.string.autosave_note), settings.autoSave) { settings.autoSave = it }
-        for (mb in Settings.CACHES) s.choice(tr(R.string.cache) + ": $mb MB", if (mb == Settings.CACHES.last()) tr(R.string.cache_note) else "", settings.codeCache == mb) { settings.codeCache = mb }
+        for (mb in Settings.CACHES) s.choice(tr(R.string.cache) + ": " + value("$mb MB"), if (mb == Settings.CACHES.last()) tr(R.string.cache_note) else "", settings.codeCache == mb) { settings.codeCache = mb }
         s.show()
     }
 
@@ -69,7 +69,7 @@ class SettingsActivity : Screen() {
         val s = Sheet(ui, tr(R.string.graphics))
         s.toggle(tr(R.string.sharp), tr(R.string.sharp_note), settings.sharpPixels) { settings.sharpPixels = it }
         s.toggle(tr(R.string.show_fps), "", settings.showSpeed) { settings.showSpeed = it }
-        for (n in GlArgs.MSAA_CHOICES) s.choice("Nokia 808: " + tr(R.string.aa) + ": " + if (n == 0) tr(R.string.off) else "${n}x", "", GlArgs.msaa(this) == n) { GlArgs.setMsaa(this, n) }
+        for (n in GlArgs.MSAA_CHOICES) s.choice("Nokia 808: " + tr(R.string.aa) + ": " + if (n == 0) tr(R.string.off) else value("${n}x"), "", GlArgs.msaa(this) == n) { GlArgs.setMsaa(this, n) }
         s.show()
     }
 

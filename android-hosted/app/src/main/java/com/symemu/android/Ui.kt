@@ -186,12 +186,15 @@ class Ui(val ctx: Context) {
         col.addView(body)
         val inner = android.widget.FrameLayout(ctx)
         inner.addView(col, android.widget.FrameLayout.LayoutParams(width, -2, Gravity.CENTER_HORIZONTAL))
-        return android.widget.ScrollView(ctx).apply {
-            background = android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(c.background),
-                GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(c.pane, c.background)))).apply { setLayerHeight(1, dp(150)); setLayerGravity(1, Gravity.TOP) }
+        val scroll = android.widget.ScrollView(ctx).apply {
             id = android.R.id.list              // keeps its place when the screen is made again
             addView(inner); clipToPadding = false; isFillViewport = true
-            insets(this, 16)
+        }
+        return android.widget.FrameLayout(ctx).apply {
+            background = android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(c.background),
+                GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(c.pane, c.background)))).apply { setLayerHeight(1, dp(150)); setLayerGravity(1, Gravity.TOP) }
+            addView(scroll)
+            insets(scroll, 16, above = this)
         }
     }
 
@@ -207,8 +210,9 @@ class Ui(val ctx: Context) {
 
     fun gap(h: Int) = View(ctx).apply { layoutParams = LinearLayout.LayoutParams(1, dp(h)) }
 
-    /** a root view's padding follows the system bars and the camera cut-out (edge to edge since targetSdk 35) */
-    fun insets(v: View, extra: Int = 0) = v.setOnApplyWindowInsetsListener { w, ins ->
+    /** a view's padding follows the system bars and the camera cut-out (edge to edge since targetSdk 35); at the top it is the
+     *  padding of `above` around it, so that nothing scrolls through the clock */
+    fun insets(v: View, extra: Int = 0, above: View? = null) = v.setOnApplyWindowInsetsListener { w, ins ->
         val e = dp(extra)
         if (Build.VERSION.SDK_INT >= 30) {
             val b = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -217,6 +221,7 @@ class Ui(val ctx: Context) {
             @Suppress("DEPRECATION")
             w.setPadding(ins.systemWindowInsetLeft + e, ins.systemWindowInsetTop + e, ins.systemWindowInsetRight + e, ins.systemWindowInsetBottom + e)
         }
+        if (above != null) { above.setPadding(0, w.paddingTop - e, 0, 0); w.setPadding(w.paddingLeft, e, w.paddingRight, w.paddingBottom) }
         ins
     }
 

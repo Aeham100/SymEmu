@@ -17,7 +17,7 @@ P = 'com.symemu.android'
 SCREENS_ONLY = bool(os.environ.get('SCREENS_ONLY'))        # this Android cannot run a phone (android-screens-test.sh)
 FIX = APP + '/test/resources/builder'
 bad = []
-BARS = (48, 1380)          # of 1480: Android's own bars are above and below
+BARS = [48, 1380]          # of 1480: Android's own bars are above and below
 
 
 def fail(s):
@@ -223,7 +223,7 @@ def languages():
                 time.sleep(0.8)
                 left += english_left(tag, screen())
                 for k in ('performance', 'graphics', 'audio', 'input', 'version', 'release_info'):
-                    if tap(w[k], last=k == 'version'):
+                    if tap(w[k], scroll=2, last=k == 'version'):
                         s = screen()
                         left += english_left(tag, s)
                         if len(texts(s)) < 2 or w['performance'] in texts(s) and k != 'performance':
@@ -518,6 +518,10 @@ def rtl_dark():
         stop()
 
 
+m = re.findall(r'(?:navigationBars|NAVIGATION_BAR)\b[^\n]*?rame=\[0,(\d+)\]\[720,1480\]', sh('dumpsys window'))
+if m:
+    BARS[1] = int(m[0])
+print(f'Android\'s bars: above {BARS[0]}, below {BARS[1]}' + ('' if m else ' (not said by Android)'))
 sh('settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
 for f in (themes, firmware, rotate, rtl_dark, languages):
     t = time.time()
