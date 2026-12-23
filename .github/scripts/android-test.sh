@@ -33,7 +33,7 @@ lib=$(sh_ dumpsys package $P | sed -n 's/.*legacyNativeLibraryDir=//p' | sed -n 
 uid=$(sh_ stat -c %u /data/data/$P)
 sh_ "cd /data/data/$P && su $uid env PROBE_FD=1 PATH=/system/bin $lib --preflight; echo end \$?" > "$OUT/preflight.txt"
 grep -a '^PROBE' "$OUT/preflight.txt" | grep -av ' lowmap ' | cut -c1-160
-{ grep -qa '^PROBE 6 .* ok' "$OUT/preflight.txt" && ! grep -qa '^PROBE [1-6] .* fail' "$OUT/preflight.txt"; } || bad "the 808 program's start check"
+{ grep -qa '^PROBE 6 jit-chain ok' "$OUT/preflight.txt" && ! grep -qa '^PROBE [1-6] .* fail' "$OUT/preflight.txt"; } || bad "the 808 program's start check"
 
 unzip -Z1 "$APK" > "$OUT/apk-files.txt"; grep -F assets/ "$OUT/apk-files.txt"
 if grep -qx assets/open-symbian/rom.img.gzip "$OUT/apk-files.txt"; then
