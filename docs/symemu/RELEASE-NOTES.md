@@ -1,6 +1,6 @@
 # SymEmu 1.0.0-beta1
 
-The first version of SymEmu: classic Symbian phones on Android. Forked from [emgfc/qembian](https://github.com/emgfc/qembian).
+The first version of SymEmu: classic Symbian phones on Android, based on [Qembian](https://github.com/emgfc/qembian).
 
 ## Which APK
 

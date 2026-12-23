@@ -1,7 +1,5 @@
 # SymEmu
 
-<sub>forked from [emgfc/qembian](https://github.com/emgfc/qembian)</sub>
-
 Symbian Emulator for Android
 
 A Qembian-based project bringing classic Nokia Symbian phones to Android.
