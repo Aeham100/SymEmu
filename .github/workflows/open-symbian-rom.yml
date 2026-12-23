@@ -1,12 +1,12 @@
 # The ROM SymEmu carries in the app: Symbian's own kernel, file server, window server and text shell (ESHELL) for the
 # Syborg board, compiled from the Symbian Foundation's EPL sources (sources.lock) with qembian's scripts. No phone
 # firmware and none of the PDK's prebuilt target binaries are in it (scripts/setup-epocroot.sh unpacks headers and
-# tools only). Runs when this file changes; the result is committed to the branch.
+# tools only). Runs when this file or those patches change; the result is committed to the branch.
 name: Open-source Symbian ROM
 on:
   push:
     branches: ['arena/**', main]
-    paths: ['.github/workflows/open-symbian-rom.yml']
+    paths: ['.github/workflows/open-symbian-rom.yml', 'patches/kernelhwsrv/**', 'patches/qemu-baseport/**', 'personalities/**']
   workflow_dispatch:
 permissions:
   contents: write
