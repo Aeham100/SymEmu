@@ -1,5 +1,5 @@
-Built by .github/workflows/open-symbian-rom.yml from commit e9e2100029aa3eec2f1c5176374b060da8877094 (urel)
-sha256 of rom.img: 89f1b7a159a857f7dea6ef6cdbaba372d0f2474df18932ad1d3de3e4a57c4e0a, 1998848 bytes
+Built by .github/workflows/open-symbian-rom.yml from commit a4ed8dc3942d904556247f6105201adbbfee51a1 (urel)
+sha256 of rom.img: e934dad7de97f03a5595c36f546f0924b148bfe6b1d3d0988dd90730e5c1ecd2, 1998848 bytes
 
 Sources (Eclipse Public License 1.0; our changes: patches/{kernelhwsrv,qemu-baseport,linux_build}, personalities/*/patches):
 git oss.FCL.sf.os.kernelhwsrv          https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv.git          e0036b02d8a5b370c89e7d4245d856de365e330a
