@@ -4,7 +4,7 @@ The first version of SymEmu: classic Symbian phones on Android, based on [Qembia
 
 ## Which APK
 
-- One APK for Android 10 and newer. ARM64 devices get everything; 32-bit ARM devices get the Nokia 808 only.
+- `SymEmu-1.0.0-beta1.apk`, one file for Android 10 and newer. ARM64 devices get everything; 32-bit ARM devices get the Nokia 808 only.
 - It is signed with the project's public test key. A later version signed with another key cannot update it: Android will ask
   you to uninstall first, which also deletes the phones you added.
 
@@ -35,8 +35,3 @@ The first version of SymEmu: classic Symbian phones on Android, based on [Qembia
 - A save state takes about 120 MB.
 - Speed on real devices is not measured yet. The first start of an older phone can show a black screen for minutes while it
   formats its memory.
-
-## Fixed on the way
-
-- The open-source ROM did not start: a compiler optimisation made Symbian's program loader look for drive Z: under the wrong
-  number (`patches/linux_build/0001-gcce-release-no-strict-aliasing.patch`).

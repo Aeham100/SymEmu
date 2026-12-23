@@ -54,7 +54,7 @@ in SymEmu's QEMU engine on Android yet. The app says for each phone what is know
 
 ## Installation
 
-1. Download the APK: the newest run of "Android APK" on the Actions page has it under Artifacts (**SymEmu**).
+1. Download the APK from the [Releases](https://github.com/Aeham100/SymEmu/releases) page.
 2. Install it and open SymEmu.
 3. Start "Open Symbian" to see whether the emulator runs on your phone.
 4. For another phone, make its package from your own firmware on a PC: [docs/symemu/FIRMWARE.md](docs/symemu/FIRMWARE.md).
@@ -77,7 +77,7 @@ GitHub Actions builds everything on each push. For your own PC: [docs/symemu/BUI
 - [x] Improve device selection.
 - [x] Improve firmware management.
 - [ ] Test Android compatibility on real phones.
-- [ ] Publish first debug APK.
+- [x] Publish first APK (beta, signed with the test key).
 - [ ] Publish signed release APK.
 - [x] Expand supported Symbian device profiles.
 

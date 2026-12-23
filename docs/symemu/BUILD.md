@@ -45,7 +45,7 @@ On a 32-bit-only phone the app offers just the 808: QEMU 11 has no 32-bit hosts.
 ## Signing
 
 Both APKs are signed with `android-hosted/app/debug.keystore`, which is in the repository so that every build installs over
-the one before it. That key is public: anyone can sign with it, so do not publish APKs signed with it. For your own
+the one before it. That key is public: anyone can sign with it, so it is for tests and early betas only. For your own
 releases make a key and name it in the environment; the release APK is then signed with yours:
 
 ```sh
@@ -54,6 +54,14 @@ export SYMEMU_KEYSTORE=~/symemu.keystore SYMEMU_KEYSTORE_PASSWORD=... SYMEMU_KEY
 ```
 
 Keep the key and its password out of git, and keep a copy: without it you cannot update an app people have installed.
+
+## Releases
+
+1. Set `versionName` and `versionCode` in `android-hosted/app/build.gradle.kts`, push, and wait for "Android APK" to pass.
+2. On GitHub, publish a release with the tag `v` + `versionName` (for example `v1.0.0-beta1`) on that commit.
+
+`.github/workflows/release.yml` then attaches the APK that was built and tested for the tagged commit. It refuses a failed
+build, a tag that does not fit the APK's version, and code changed since the build.
 
 ## Tests
 
