@@ -21,7 +21,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n SymEmu -D apk 2>/dev/null || {
-            id=$(gh run list -w "Android APK" -b "$GITHUB_REF_NAME" -L 30 --json databaseId,conclusion -q 'map(select(.conclusion == "success"))[0].databaseId')
+            # the newest one on this branch; a failed build leaves a small artifact with logs only
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=SymEmu&per_page=50" --jq \
+              "[.artifacts[] | select(.workflow_run.head_branch == \"$GITHUB_REF_NAME\" and .size_in_bytes > 20000000 and (.expired | not))][0].workflow_run.id")
             echo "APK of run $id"
             gh run download "$id" -n SymEmu -D apk
           }

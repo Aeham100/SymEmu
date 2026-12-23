@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the same phone as one shape: Android 13's themed icons use only its outline and holes -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M43,25h22a6,6 0,0 1,6 6v46a6,6 0,0 1,-6 6h-22a6,6 0,0 1,-6 -6v-46a6,6 0,0 1,6 -6zM42,31v22h24v-22zM51,56v3h6v-3zM43,62v3.4h5v-3.4zM51.5,62v3.4h5v-3.4zM60,62v3.4h5v-3.4zM43,67.6v3.4h5v-3.4zM51.5,67.6v3.4h5v-3.4zM60,67.6v3.4h5v-3.4zM43,73.2v3.4h5v-3.4zM51.5,73.2v3.4h5v-3.4zM60,73.2v3.4h5v-3.4z" />
+</vector>

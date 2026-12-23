@@ -21,7 +21,7 @@ class QemuService : Service() {
         val n = Notification.Builder(this, "phone")
             .setContentTitle("${intent?.getStringExtra(EmulatorActivity.PHONE) ?: "A phone"} is on")
             .setContentText("Tap to go back to it")
-            .setSmallIcon(R.drawable.ic_app)
+            .setSmallIcon(R.drawable.ic_running)
             .setContentIntent(back)
             .setOngoing(true)
             .build()

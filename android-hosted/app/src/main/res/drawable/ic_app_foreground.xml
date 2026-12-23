@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the launcher icon's front layer: a phone with a screen and a number keypad, inside the 66 dp every mask shows -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M43,25h22a6,6 0,0 1,6 6v46a6,6 0,0 1,-6 6h-22a6,6 0,0 1,-6 -6v-46a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#00443C" android:pathData="M43,31h22a1,1 0,0 1,1 1v20a1,1 0,0 1,-1 1h-22a1,1 0,0 1,-1 -1v-20a1,1 0,0 1,1 -1z" />
+    <path android:fillColor="#4CC9B0" android:pathData="M46,35h7v6h-7zM55,35h7v6h-7zM46,43h7v6h-7zM55,43h7v6h-7z" />
+    <path android:fillColor="#00796B" android:pathData="M51,56h6a1.5,1.5 0,0 1,0 3h-6a1.5,1.5 0,0 1,0 -3z" />
+    <path android:fillColor="#00796B" android:pathData="M43,62h5v3.4h-5zM51.5,62h5v3.4h-5zM60,62h5v3.4h-5zM43,67.6h5v3.4h-5zM51.5,67.6h5v3.4h-5zM60,67.6h5v3.4h-5zM43,73.2h5v3.4h-5zM51.5,73.2h5v3.4h-5zM60,73.2h5v3.4h-5z" />
+</vector>

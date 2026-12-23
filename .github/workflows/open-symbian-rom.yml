@@ -66,7 +66,7 @@ jobs:
         run: |
           mkdir -p "$OUT"
           rom=build/epocroot/epoc32/rom/syborg_tshell_ARMV5_$VARIANT.img
-          gzip -9nc "$rom" > "$OUT/rom.img.gz"
+          gzip -9nc "$rom" > "$OUT/rom.img.gzip"        # not .gz: the Android Gradle plugin unpacks those and drops the suffix
           cp external/oss.FCL.sf.adapt.Qemu/baseport/syborg/syborg.dtb "$OUT/board.dtb"
           {
             echo "Built by .github/workflows/open-symbian-rom.yml from commit $GITHUB_SHA ($VARIANT)"

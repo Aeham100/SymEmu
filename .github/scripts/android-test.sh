@@ -30,14 +30,15 @@ sleep 12; shot 2-808-check
 sh_ "ls -lR /data/media/0/Android/data/$P/files; cat /data/media/0/Android/data/$P/files/run/*" | tail -60 > "$OUT/preflight.txt"
 grep -q 'preflight ok\|PROBE.*ok' "$OUT/preflight.txt" || bad "the 808's start check"
 
-if unzip -l "$APK" | grep -q assets/open-symbian/rom.img.gz; then
+unzip -Z1 "$APK" > "$OUT/apk-files.txt"; grep -F assets/ "$OUT/apk-files.txt"
+if grep -qx assets/open-symbian/rom.img.gzip "$OUT/apk-files.txt"; then
   sh_ am start -W -n $P/.EmulatorActivity --es phone open-symbian | grep -E 'Status|Error'
   sleep 25; shot 3-open-symbian
   sh_ input text help; sh_ input keyevent 66; sleep 5; shot 4-open-symbian-help
   sh_ "cat /data/data/$P/files/data/*/engine.log" | tail -20 > "$OUT/engine.txt"
   [ -n "$(sh_ pidof $P:qemu)" ] || bad "the QEMU process is gone"
 else
-  echo "no built-in ROM in this APK"
+  bad "no built-in ROM in this APK"
 fi
 timeout 40 adb logcat -d > "$OUT/logcat.txt"
 grep -aE "FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|dlopen failed" "$OUT/logcat.txt" && bad "a crash in the log"

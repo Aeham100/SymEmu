@@ -11,9 +11,10 @@ import java.util.zip.GZIPInputStream
 
 object OpenSymbian {
     private const val DIR = "open-symbian"
+    private const val ROM = "rom.img.gzip"          // not .gz: the Android Gradle plugin unpacks such assets and drops the suffix
     private val SHA = Regex("sha256 of rom\\.img: ([0-9a-f]{64}), (\\d+) bytes")
 
-    fun available(ctx: Context) = try { ctx.assets.list(DIR)?.contains("rom.img.gz") == true } catch (e: IOException) { false }
+    fun available(ctx: Context) = try { ctx.assets.list(DIR)?.contains(ROM) == true } catch (e: IOException) { false }
 
     /** the phone.json a PC-made package would have */
     fun describe(sources: String, dtbSize: Long): String {
@@ -37,7 +38,7 @@ object OpenSymbian {
         if (!info.exists() || info.readText() != text) {
             store.remove(Phones.OPEN)
             if (!dir.mkdirs()) throw IOException("no storage for the built-in ROM")
-            GZIPInputStream(am.open("$DIR/rom.img.gz")).use { i -> File(dir, "rom.img").outputStream().use { i.copyTo(it) } }
+            GZIPInputStream(am.open("$DIR/$ROM")).use { i -> File(dir, "rom.img").outputStream().use { i.copyTo(it) } }
             am.open("$DIR/board.dtb").use { i -> File(dir, "board.dtb").outputStream().use { i.copyTo(it) } }
             info.writeText(text)
         }

@@ -21,7 +21,7 @@ class PhoneService : Service() {
         val n = Notification.Builder(this, "phone")
             .setContentTitle("Nokia 808 is running")
             .setContentText("Symbian on the hosted kernel")
-            .setSmallIcon(R.drawable.ic_app)
+            .setSmallIcon(R.drawable.ic_running)
             .setContentIntent(open)
             .setOngoing(true)
             .build()
