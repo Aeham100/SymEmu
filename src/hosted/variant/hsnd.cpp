@@ -1,8 +1,10 @@
-// Hosted EKA2: syborg-snd on the hosted board, as a sink without output for now. The register map, status
+// Hosted EKA2: syborg-snd on the hosted board. PCM rings are mixed as the QEMU device mixes them into a ring in
+// a file the host maps too (HOST_SOUND=path, layout below), and the host plays that (the Android app:
+// hostedsound.c). Without the file, and for MP3/AAC rings (no decoder here), it is a sink without output. The register map, status
 // bits and interrupt are QEMU's (src/qemu-syborg/hw/arm/syborg_audio.c): 16 slots, each a guest ring the
 // device consumes; a guest pacing on READ_POS (the ehwa stand-in, the N95's audio) runs at real time.
 // Here a host thread consumes each running ring at its playback rate (rate x frame bytes; encoded MP3/AAC
-// rings at a nominal byte rate) without playing anything, and raises the watermark, end-of-stream and
+// rings at a nominal byte rate), and raises the watermark, end-of-stream and
 // underrun events as the QEMU device does. Bug 2026-11-12: without a model the page was plain memory, READ_POS
 // never moved, the start-up tone stopped after 140 buffers and Startup never finished (no idle screen).
 // Original work for qembian.
@@ -28,6 +30,8 @@ struct SSlot
 	TUint32 iFormat, iSwap16, iRate, iChannels, iRingAddr, iRingSize, iWatermark, iGain, iClass, iStatus, iPlanar;
 	TUint64 iWpos, iRpos, iFrames;
 	TBool iEosSet, iWmArmed;
+	TUint32 iPrimed, iPhase;	// the mixer's resampler: 16.16 position between two input frames
+	TInt32 iPrev[2], iCur[2];
 	TUint64 iDebt;			// consumption owed, in bytes * 1e9 (sub-byte remainder between steps)
 	};
 static SSlot Slots[KSlots];
@@ -37,6 +41,17 @@ static volatile TInt Lock;
 static volatile TInt PumpSeq;
 static volatile TInt PumpTid;
 static TUint64 LastNs;
+static TUint64 ClockDebt;	// output frames owed, in frames * 1e9
+
+// The host's ring, little-endian u32: 0 magic 'HSND', 1 version, 2 rate, 3 frames in the ring (a power of two),
+// 4 frames written since start (wraps; written last), 5 set by a reader that sleeps in a futex on word 4;
+// at KOutData the frames, stereo s16.
+extern TLinAddr HostedPhysicalToLinear(TPhysAddr aPhys, TUint32 aSize);
+static const TUint32 KOutMagic = 0x444e5348, KOutRate = 48000, KOutFrames = 16384, KOutData = 0x1000;
+static const TInt KMixMax = 4800;		// Pump's limit of 100 ms
+static volatile TUint32* Out;
+static TInt32 Acc[KMixMax * 2];
+static TUint32 Quiet;					// frames of silence in a row
 
 static void Acquire() { while (__atomic_exchange_n(&Lock, 1, __ATOMIC_ACQUIRE)) hsys(SYS_sched_yield); }
 static void Release() { __atomic_store_n(&Lock, 0, __ATOMIC_RELEASE); }
@@ -105,6 +120,7 @@ static void Start(TInt k)
 	s.iEosSet = EFalse;
 	s.iWpos = s.iRpos = s.iFrames = 0;
 	s.iDebt = 0;
+	s.iPrimed = 0;
 	s.iWmArmed = ETrue;
 	TBool ok = s.iRingSize >= 16 && s.iRingSize <= 16 * 1024 * 1024 && s.iFormat <= F_S32 &&
 	           (Encoded(s) || (s.iRate && s.iRate <= 192000));
@@ -117,6 +133,106 @@ static void Start(TInt k)
 	s.iStatus = ST_RUN;
 	}
 
+static TInt32 Sample(const SSlot& s, const TUint8* aRing, TUint32 aPos)		// aPos: below twice the ring's size
+	{
+	TUint32 b[4] = {0, 0, 0, 0};
+	TInt n = s.iFormat == F_S16 ? 2 : s.iFormat >= F_S24_32 ? 4 : 1;
+	for (TInt i = 0; i < n; ++i, ++aPos)
+		b[i] = aRing[aPos >= s.iRingSize ? aPos - s.iRingSize : aPos];
+	TInt32 v = (TInt32)(b[0] | b[1] << 8 | b[2] << 16 | b[3] << 24);
+	switch (s.iFormat)
+		{
+	case F_S16: return (TInt16)v;
+	case F_S8: return (TInt32)(TInt8)v * 256;
+	case F_ALAW:
+		{
+		TInt a = (v & 0xff) ^ 0x55, t = (a & 0x0f) << 4, seg = (a & 0x70) >> 4;
+		t += seg ? 0x108 : 8;
+		if (seg > 1)
+			t <<= seg - 1;
+		return a & 0x80 ? t : -t;
+		}
+	case F_S24_32: v >>= 8; return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+	default: return v >> 16;
+		}
+	}
+
+// the slot's next frame into iCur; false when the ring has no whole frame (or planar chunk)
+static TBool NextFrame(SSlot& s, const TUint8* aRing)
+	{
+	TBool planar = s.iPlanar && s.iChannels == 2;
+	TUint32 fb = FrameBytes(s), unit = Unit(s), ss = fb / 2, at = planar ? (TUint32)(s.iRpos % unit) : 0;
+	if (Queued(s) + at < unit || unit > s.iRingSize)
+		return EFalse;
+	TUint32 pos = (TUint32)(s.iRpos % s.iRingSize);
+	s.iPrev[0] = s.iCur[0];
+	s.iPrev[1] = s.iCur[1];
+	s.iCur[0] = aRing ? Sample(s, aRing, pos) : 0;
+	s.iCur[1] = !aRing ? 0 : s.iChannels != 2 ? s.iCur[0] : Sample(s, aRing, pos + (planar ? s.iPlanar * ss : ss));
+	if (planar)
+		s.iRpos += at + ss >= s.iPlanar * ss ? ss + s.iPlanar * ss : ss;	// past the right half: the next chunk
+	else
+		s.iRpos += fb;
+	s.iFrames++;
+	return ETrue;
+	}
+
+// adds up to aCount output frames of the slot to Acc (syborg_audio.c snd_slot_mix); fewer: the ring ran empty
+static TInt Mix(SSlot& s, TInt aCount)
+	{
+	const TUint8* ring = (const TUint8*)HostedPhysicalToLinear(s.iRingAddr, s.iRingSize);
+	TUint32 step = (TUint32)(((TUint64)s.iRate << 16) / KOutRate);
+	TInt32 gain = s.iGain;
+	if (!s.iPrimed)
+		{
+		if (!NextFrame(s, ring))
+			return 0;
+		s.iPrev[0] = s.iCur[0];
+		s.iPrev[1] = s.iCur[1];
+		s.iPrimed = 1;
+		s.iPhase = 0;
+		}
+	for (TInt i = 0; i < aCount; ++i)
+		{
+		while (s.iPhase >= 0x10000)
+			{
+			if (!NextFrame(s, ring))
+				return i;
+			s.iPhase -= 0x10000;
+			}
+		for (TInt c = 0; c < 2; ++c)
+			{
+			TInt32 v = s.iPrev[c] + (TInt32)(((TInt64)(s.iCur[c] - s.iPrev[c]) * (TInt32)s.iPhase) >> 16);
+			Acc[2 * i + c] += v * gain >> 8;
+			}
+		s.iPhase += step;
+		}
+	return aCount;
+	}
+
+static void Play(TInt aCount)
+	{
+	TBool any = EFalse;
+	for (TInt i = 0; i < 2 * aCount && !any; ++i)
+		any = Acc[i] != 0;
+	Quiet = any ? 0 : Quiet + aCount;
+	if (Quiet > KOutRate)
+		{
+		Quiet = KOutRate + 1;		// a stream kept open without sound: the host's output may sleep
+		return;
+		}
+	TInt16* data = (TInt16*)((TUint8*)Out + KOutData);
+	TUint32 w = Out[4];
+	for (TInt i = 0; i < 2 * aCount; ++i)
+		{
+		TInt64 v = ((TInt64)Acc[i] * Master) >> 8;
+		data[(2 * w + i) % (2 * KOutFrames)] = (TInt16)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+		}
+	__atomic_store_n(&Out[4], w + aCount, __ATOMIC_SEQ_CST);
+	if (__atomic_load_n(&Out[5], __ATOMIC_SEQ_CST))
+		hfutex_wake((volatile int*)&Out[4], 1);
+	}
+
 // consume what the elapsed time has played; events as syborg_audio.c snd_slot_events
 static void Pump()
 	{
@@ -125,30 +241,48 @@ static void Pump()
 	LastNs = now;
 	if (dt > 100000000ull)
 		dt = 100000000ull;			// a stopped VM: do not drain everything at once
-	Clock += dt * 48000 / 1000000000ull;
+	ClockDebt += dt * KOutRate;
+	TInt n = (TInt)(ClockDebt / 1000000000ull);
+	ClockDebt -= n * 1000000000ull;
+	Clock += n;
+	if (n > KMixMax)
+		n = KMixMax;
+	TBool mixed = EFalse;
+	if (Out)
+		memset(Acc, 0, n * 2 * sizeof(TInt32));
 	for (TInt k = 0; k < KSlots; ++k)
 		{
 		SSlot& s = Slots[k];
 		if (!(s.iStatus & ST_RUN) || (s.iStatus & ST_PAUSE))
 			continue;
-		s.iDebt += dt * BytesPerSec(s);
-		TUint64 want = s.iDebt / 1000000000ull;
 		TUint32 unit = Unit(s);
-		TUint64 can = Queued(s) / unit * unit;
-		TUint64 take = want < can ? want / unit * unit : can;
-		s.iRpos += take;
-		s.iDebt -= take * 1000000000ull;
-		if (take < want)
-			s.iDebt = 0;				// nothing to play: no credit carried into the next write
-		if (!Encoded(s))
-			s.iFrames += take / FrameBytes(s);
+		TBool enough;
+		if (Out && !Encoded(s))
+			{
+			enough = Mix(s, n) == n;
+			mixed = ETrue;
+			}
+		else
+			{
+			s.iDebt += dt * BytesPerSec(s);
+			TUint64 want = s.iDebt / 1000000000ull;
+			TUint64 can = Queued(s) / unit * unit;
+			TUint64 take = want < can ? want / unit * unit : can;
+			s.iRpos += take;
+			s.iDebt -= take * 1000000000ull;
+			if (take < want)
+				s.iDebt = 0;				// nothing to play: no credit carried into the next write
+			if (!Encoded(s))
+				s.iFrames += take / FrameBytes(s);
+			enough = take >= want;
+			}
 		TUint32 freeBytes = s.iRingSize - Queued(s);
 		if (s.iWmArmed && s.iWatermark && freeBytes >= s.iWatermark)
 			{
 			s.iWmArmed = EFalse;
 			Raise(k, ST_WM);
 			}
-		if (take >= want)
+		if (enough)
 			continue;
 		if (s.iEosSet && Queued(s) < unit)
 			{
@@ -160,6 +294,8 @@ static void Pump()
 		else if (!s.iEosSet)
 			s.iStatus |= ST_UNDER;
 		}
+	if (mixed && n)
+		Play(n);
 	}
 
 static TBool AnyRunning()
@@ -309,9 +445,33 @@ static void SndWrite(TAny*, TUint32 aOff, TUint32 v)
 	Leave(irq);
 	}
 
+static void OpenOutput(const char* aPath)
+	{
+	TInt fd = hsys(SYS_openat, -100, aPath, 2 /* O_RDWR */, 0);
+	if (fd < 0)
+		return;
+	TUint32 size = KOutData + KOutFrames * 4;
+	TAny* m = (TUint32)hlseek(fd, 0, 2 /* SEEK_END */) < size ? (TAny*)-1 :
+	          hmmap(0, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+	hsys(SYS_close, fd);
+	if (HMAP_FAILED(m))
+		return;
+	volatile TUint32* o = (volatile TUint32*)m;
+	o[1] = 1;
+	o[2] = KOutRate;
+	o[3] = KOutFrames;
+	__atomic_store_n(&o[0], KOutMagic, __ATOMIC_RELEASE);
+	Out = o;
+	}
+
 // the sound device on the board (before boot)
 TInt HostedSndAttach()
 	{
+	if (const char* path = hgetenv("HOST_SOUND"))
+		{
+		OpenOutput(path);
+		hprintf("HOSTED: sound %s %s\n", Out ? "into" : "has no output, cannot map", path);
+		}
 	for (TInt k = 0; k < KSlots; ++k)
 		Slots[k].iGain = 256;
 	TAny* stack = hmmap(0, 0x10000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);

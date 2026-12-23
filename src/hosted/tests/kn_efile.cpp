@@ -1384,7 +1384,7 @@ int main(int, char**)
 	extern TInt HostedKeybAttach();
 	HCHECK(HostedKeybAttach() == KErrNone, "keyboard (syborg-keyboard, keys from the phone window)");
 	extern TInt HostedSndAttach();
-	HCHECK(HostedSndAttach() == KErrNone, "sound device (syborg-snd, no output)");
+	HCHECK(HostedSndAttach() == KErrNone, "sound device (syborg-snd, output %s)", hgetenv("HOST_SOUND") ? hgetenv("HOST_SOUND") : "none");
 	extern TInt HostedLightAttach(const char* aBacklightDir);
 	HCHECK(HostedLightAttach(NULL) == KErrNone, "light device (syborg-light: backlight %s)",
 	       hgetenv("HOST_BACKLIGHT") ? hgetenv("HOST_BACKLIGHT") : "none, logged");

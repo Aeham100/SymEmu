@@ -1,0 +1,17 @@
+# SymEmu: sexecpers.cpp uses DObject::ObjectId(), which is inline and defined only in object.cpp. With GCC the
+# target kernels (_template_ekern.exe, _syborg_ekern.exe) do not link; the hosted kernel has its own copy (kplat.cpp).
+--- a/kernel/eka/kernel/sexecpers.cpp
++++ b/kernel/eka/kernel/sexecpers.cpp
+@@ -13,6 +13,12 @@
+ #include <kernel/execs.h>
+ #include "execpers_map.h"
+ 
++// declared inline in kernel.h, defined only in object.cpp: the GCC build has no copy of it to link with here
++inline TUint64 DObject::ObjectId() const
++	{
++	return iObjectId >> 18;
++	}
++
+ const TUint32 KKernelConfigExec92Personality = 1u<<29;
+ // qembian: the personality number (personalities/registry.toml: 0 native, 1 sym92, 2 sym93, ...)
+ // in bits 25..28, written by tools/romcompose.py --exec-personality; bit 29 alone (older ROMs) = sym92

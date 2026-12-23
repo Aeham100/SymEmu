@@ -171,7 +171,7 @@ class HomeActivity : Activity() {
         val b = s.body
         b.addView(ui.text(m.proof.text, 14f, ui.c.proof(m.proof)))
         if (m.note.isNotEmpty()) { b.addView(ui.gap(6)); b.addView(ui.text(m.note, 14f, ui.c.dim)) }
-        val limits = listOfNotNull("no sound".takeIf { m.core == Core.EKA1 || m.id == Phones.OPEN }, "sound is not connected yet".takeIf { m.core == Core.HOSTED },
+        val limits = listOfNotNull("no sound".takeIf { m.core == Core.EKA1 || m.id == Phones.OPEN }, "no MP3 or AAC sound".takeIf { m.core != Core.EKA1 && m.id != Phones.OPEN },
             "no save states".takeIf { !m.saveStates })
         if (limits.isNotEmpty()) { b.addView(ui.gap(6)); b.addView(ui.text("In SymEmu: ${limits.joinToString()}.", 13f, ui.c.dim)) }
         b.addView(ui.gap(16))

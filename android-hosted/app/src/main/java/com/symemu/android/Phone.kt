@@ -20,6 +20,9 @@ object Native {
     @JvmStatic external fun waitExit(pid: Int): Int
     @JvmStatic external fun kill(pid: Int, sig: Int): Int
     @JvmStatic external fun pageSize(): Long
+    /** makes the file the phone's sound goes through (HOST_SOUND) and plays it: 0 or -errno (hostedsound.c) */
+    @JvmStatic external fun soundStart(path: String): Int
+    @JvmStatic external fun soundStop()
 }
 
 object Phone {
@@ -40,6 +43,7 @@ object Phone {
     @Volatile var restarts = 0; private set
     const val MAX_RESTARTS = 3
     @Volatile private var stopRequested = false
+    @Volatile private var soundOn = false
     /** adb's boot action: what to run once the start check has passed (set by MainActivity, run when the check ends) */
     @Volatile var afterCheck: (() -> Unit)? = null
     private var lastCtx: Context? = null
@@ -61,7 +65,7 @@ object Phone {
     /** why this boot has no screen (the GL server), or null */
     @Volatile var glProblem: String? = null; private set
 
-    fun environment(ctx: Context, fw: Firmware, e: EngineChoice, gl: Boolean = false): Array<String> {
+    fun environment(ctx: Context, fw: Firmware, e: EngineChoice, gl: Boolean = false, sound: String? = null): Array<String> {
         val shm = File(ctx.filesDir, "run/phone.shm")
         shm.parentFile?.mkdirs()
         RandomAccessFile(shm, "rw").use { it.setLength(4L shl 20) }
@@ -74,7 +78,8 @@ object Phone {
             "HPIN=%x".format(e.pin),                   // nanothreads on the fastest core this engine may use
             "PATH=/system/bin",
         ) + (if (gl) arrayOf("GLCHAN=${Gl.chanFile(ctx).path}",
-                             "NOMIRROR=1") else emptyArray())   // the GL server shows the screen: no frame buffer copy
+                             "NOMIRROR=1") else emptyArray()) +   // the GL server shows the screen: no frame buffer copy
+            (if (sound != null) arrayOf("HOST_SOUND=$sound") else emptyArray())
         if (e.engine == Engine.NATIVE32) return common
         return common + arrayOf(
             "XLAT_STORE=${storeDir(ctx).path}",
@@ -125,10 +130,12 @@ object Phone {
             val r = Gl.attachShm(File(ctx.filesDir, "run/phone.shm").path, sw, sh)   // touch -> the pointer ring
             if (r < 0) Log.w(TAG, "touch: PHONE file not mapped (errno ${-r})")
         }
-        val r = Native.spawn(lib.path, argv, environment(ctx, fw, e, gl), log.path)
+        val sound = if (m == Mode.BOOT && Settings(ctx).sound) startSound(File(ctx.filesDir, "run/sound.shm").path) else null
+        val r = Native.spawn(lib.path, argv, environment(ctx, fw, e, gl, sound), log.path)
         if (r[0] <= 0) {
             val errno = -r[0].toInt()
             Log.w(TAG, "spawn failed: stage ${r[2]} errno $errno")
+            stopSound()
             state = State.ENDED
             endKind = "spawn"
             endText = spawnError(r[2].toInt(), errno)
@@ -148,6 +155,17 @@ object Phone {
         Log.i(TAG, "started ${m.name.lowercase()} (${e.engine.id}, pin ${e.pin}) pid $pid, log $log")
         return null
     }
+
+    /** the path for the phone's HOST_SOUND, or null without sound; a restarted boot keeps the player it has */
+    private fun startSound(path: String): String? {
+        if (soundOn) return path
+        val r = Native.soundStart(path)
+        soundOn = r == 0
+        if (!soundOn) Log.w(TAG, "no sound: errno ${-r}")
+        return path.takeIf { soundOn }
+    }
+
+    private fun stopSound() { if (soundOn) { soundOn = false; Native.soundStop() } }
 
     /** a start that failed before the phone program ran (hostedjni.c spawn: stage 0 app, 1 child before exec, 2 exec) */
     fun spawnError(stage: Int, errno: Int): String {
@@ -197,6 +215,7 @@ object Phone {
             launch(ctx, fw, mode, eng)              // a spawn failure ends the state and writes its report there
             return
         }
+        stopSound()
         state = State.ENDED
         writeReport()
         if (mode == Mode.PREFLIGHT) {

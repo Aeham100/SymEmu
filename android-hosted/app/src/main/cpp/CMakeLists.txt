@@ -3,9 +3,9 @@
 # the Android glib, epoxy shim and syvg that tools/hosted/android/gl_deps.sh builds per ABI
 cmake_minimum_required(VERSION 3.22)
 project(hostedjni C)
-add_library(hostedjni SHARED hostedjni.c)
+add_library(hostedjni SHARED hostedjni.c hostedsound.c)      # hostedsound.c: the phone's sound
 target_compile_options(hostedjni PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(hostedjni log)
+target_link_libraries(hostedjni aaudio log)
 
 get_filename_component(QROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../.." ABSOLUTE)
 set(ABLD "${QROOT}/build/android-hosted/deps/${ANDROID_ABI}")   # per ABI, API 29 (gl_deps.sh)
