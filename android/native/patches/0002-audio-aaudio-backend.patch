@@ -1,0 +1,111 @@
+--- a/qapi/audio.json
++++ b/qapi/audio.json
+@@ -469,10 +469,13 @@
+ #
+ # @jack: JACK audio backend (since 5.1)
+ #
++# @aaudio: Android's AAudio (SymEmu)
++#
+ # Since: 4.0
+ ##
+ { 'enum': 'AudiodevDriver',
+   'data': [ 'none',
++            { 'name': 'aaudio', 'if': 'CONFIG_AUDIO_AAUDIO' },
+             { 'name': 'alsa', 'if': 'CONFIG_AUDIO_ALSA' },
+             { 'name': 'coreaudio', 'if': 'CONFIG_AUDIO_COREAUDIO' },
+             { 'name': 'dbus', 'if': 'CONFIG_DBUS_DISPLAY' },
+@@ -508,6 +511,8 @@
+   'discriminator': 'driver',
+   'data': {
+     'none':      'AudiodevGenericOptions',
++    'aaudio':    { 'type': 'AudiodevGenericOptions',
++                   'if': 'CONFIG_AUDIO_AAUDIO' },
+     'alsa':      { 'type': 'AudiodevAlsaOptions',
+                    'if': 'CONFIG_AUDIO_ALSA' },
+     'coreaudio': { 'type': 'AudiodevCoreaudioOptions',
+--- a/audio/audio.c
++++ b/audio/audio.c
+@@ -186,6 +186,9 @@
+         break
+ 
+         CASE(NONE, none, );
++#ifdef CONFIG_AUDIO_AAUDIO
++        CASE(AAUDIO, aaudio, );
++#endif
+ #ifdef CONFIG_AUDIO_ALSA
+         CASE(ALSA, alsa, Alsa);
+ #endif
+@@ -271,6 +274,10 @@
+     switch (dev->driver) {
+     case AUDIODEV_DRIVER_NONE:
+         return dev->u.none.out;
++#ifdef CONFIG_AUDIO_AAUDIO
++    case AUDIODEV_DRIVER_AAUDIO:
++        return dev->u.aaudio.out;
++#endif
+ #ifdef CONFIG_AUDIO_ALSA
+     case AUDIODEV_DRIVER_ALSA:
+         return qapi_AudiodevAlsaPerDirectionOptions_base(dev->u.alsa.out);
+@@ -330,6 +337,10 @@
+     switch (dev->driver) {
+     case AUDIODEV_DRIVER_NONE:
+         return dev->u.none.in;
++#ifdef CONFIG_AUDIO_AAUDIO
++    case AUDIODEV_DRIVER_AAUDIO:
++        return dev->u.aaudio.in;
++#endif
+ #ifdef CONFIG_AUDIO_ALSA
+     case AUDIODEV_DRIVER_ALSA:
+         return qapi_AudiodevAlsaPerDirectionOptions_base(dev->u.alsa.in);
+--- a/audio/audio_template.h
++++ b/audio/audio_template.h
+@@ -341,6 +341,10 @@
+     switch (dev->driver) {
+     case AUDIODEV_DRIVER_NONE:
+         return dev->u.none.TYPE;
++#ifdef CONFIG_AUDIO_AAUDIO
++    case AUDIODEV_DRIVER_AAUDIO:
++        return dev->u.aaudio.TYPE;
++#endif
+ #ifdef CONFIG_AUDIO_ALSA
+     case AUDIODEV_DRIVER_ALSA:
+         return qapi_AudiodevAlsaPerDirectionOptions_base(dev->u.alsa.TYPE);
+--- a/audio/meson.build
++++ b/audio/meson.build
+@@ -13,6 +13,7 @@
+ 
+ audio_modules = {}
+ foreach m : [
++  ['aaudio', aaudio, files('aaudio.c')],
+   ['alsa', alsa, files('alsaaudio.c')],
+   ['coreaudio', coreaudio, files('coreaudio.m')],
+   ['dsound', dsound, files('dsoundaudio.c', 'audio_win_int.c')],
+--- a/meson.build
++++ b/meson.build
+@@ -1733,6 +1733,9 @@
+   endif
+ endif
+ 
++# SymEmu: Android's AAudio (API 26+), present in every NDK
++aaudio = have_system and cc.has_header('aaudio/AAudio.h') ? cc.find_library('aaudio', required: false) : not_found
++
+ oss = not_found
+ if get_option('oss').allowed() and have_system
+   if not cc.has_header('sys/soundcard.h')
+@@ -2274,6 +2277,7 @@
+ audio_drivers_selected = []
+ if have_system
+   audio_drivers_available = {
++    'aaudio': aaudio.found(),
+     'alsa': alsa.found(),
+     'coreaudio': coreaudio.found(),
+     'dsound': dsound.found(),
+@@ -2290,7 +2294,7 @@
+ 
+   # Default to native drivers first, OSS second, SDL third
+   audio_drivers_priority = \
+-    [ 'pa', 'coreaudio', 'dsound', 'sndio', 'oss' ] + \
++    [ 'aaudio', 'pa', 'coreaudio', 'dsound', 'sndio', 'oss' ] + \
+     (host_os == 'linux' ? [] : [ 'sdl' ])
+   audio_drivers_default = []
+   foreach k: audio_drivers_priority
