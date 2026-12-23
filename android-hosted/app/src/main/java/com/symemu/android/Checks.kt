@@ -167,10 +167,10 @@ object Checks {
             else Check("firmware", t, Level.WARN,
                 "A firmware pack is waiting to be imported (${fw.detail}).", "Tap \"Import firmware\".")
             "damaged" -> Check("firmware", t, Level.ERROR, "The imported firmware is incomplete: ${fw.detail}.",
-                "Push the pack again (tools/hosted/android/firmware_pack.py --push) and import it.")
+                "Add the phone package again on SymEmu's start page.")
             else -> Check("firmware", t, Level.ERROR,
                 "No 808 firmware. The app never contains it: you provide your own phone's ROM and drives.",
-                "On the PC: python3 tools/hosted/android/firmware_pack.py --push, then \"Import firmware\".")
+                "On a PC: python3 tools/symemu/pack.py nokia-808-rm807, then add that package on SymEmu's start page.")
         }
     }
 

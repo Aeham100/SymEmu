@@ -27,8 +27,13 @@ sleep 4; shot 1-home
 
 sh_ am start -W -n $P/.MainActivity --es action preflight | grep -E 'Status|Error'
 sleep 12; shot 2-808-check
-sh_ "ls -lR /data/media/0/Android/data/$P/files; cat /data/media/0/Android/data/$P/files/run/*" | tail -60 > "$OUT/preflight.txt"
-grep -q 'preflight ok\|PROBE.*ok' "$OUT/preflight.txt" || bad "the 808's start check"
+# without firmware the app offers no start check: its program by hand, as the app's user. Steps 1-6 are the host's (memory
+# layout, threads, signals, generated code); step 7 wants the phone's ROM and must be the one that fails
+lib=$(sh_ dumpsys package $P | sed -n 's/.*legacyNativeLibraryDir=//p' | sed -n 1p)/arm64/libsymbian.so
+uid=$(sh_ stat -c %u /data/data/$P)
+sh_ "cd /data/data/$P && su $uid env PROBE_FD=1 PATH=/system/bin $lib --preflight; echo end \$?" > "$OUT/preflight.txt"
+grep -a '^PROBE' "$OUT/preflight.txt" | grep -av ' lowmap ' | cut -c1-160
+{ grep -qa '^PROBE 6 .* ok' "$OUT/preflight.txt" && ! grep -qa '^PROBE [1-6] .* fail' "$OUT/preflight.txt"; } || bad "the 808 program's start check"
 
 unzip -Z1 "$APK" > "$OUT/apk-files.txt"; grep -F assets/ "$OUT/apk-files.txt"
 if grep -qx assets/open-symbian/rom.img.gzip "$OUT/apk-files.txt"; then

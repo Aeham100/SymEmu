@@ -76,6 +76,11 @@ class Mirror(unittest.TestCase):
         self.assertIn('+ profile + arrayOf("--msaa", msaa.toString())', kt('Gl.kt'))
         self.assertIn('const val MSAA_DEFAULT = 0', kt('Gl.kt'))
 
+    def test_no_gz_assets(self):
+        # the Android Gradle plugin unpacks assets named *.gz and drops the suffix: the app would not find them (2026-12-23)
+        r = subprocess.run(['git', 'ls-files', 'android-hosted/app/src/main/assets'], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual([f for f in r.stdout.split() if f.endswith('.gz') and os.path.exists(os.path.join(ROOT, f))], [])
+
     def test_bundled_apk_never_committed(self):
         # the APK with the firmware inside is for private sharing: only from build/, never in git
         r = subprocess.run(['git', 'ls-files', '*.apk', 'build/android-hosted'], cwd=ROOT, capture_output=True, text=True)
