@@ -1,0 +1,12 @@
+// N95 sosadlserver.ldd stand-in (see tablestub.h)
+#include "../../variant.mmh"
+#include <kernel/kern_ext.mmh>
+target			VariantTarget(sosadlserver,ldd)
+linkas			sosadlserver.ldd
+targettype		ldd
+sourcepath		.
+source			sosadlserver.cpp
+noexportlibrary
+vendorid		0x70000001
+capability		all
+userinclude		../_shared	// src/standins/_shared: tablestub.h, iscpeer.inl, isireplies.h, stubcert.h

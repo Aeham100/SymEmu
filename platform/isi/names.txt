@@ -1,0 +1,95 @@
+# ISI resource and message names (Nokia BB5 modems; shared by every BB5 device).
+# Format and tools: docs/tools.md "Modem (ISI)"; replies are per device (models/<id>/isi-replies.txt).
+# ISI resource/message names and the fake modem's simple reply table.
+#
+#   res  ID NAME [evidence]                 resource (ISI resource byte, hex)
+#   msg  RES ID NAME [evidence]              message id within a resource (responses: id+1 unless named)
+#   reply RES REQ RESP [len=N] BYTES... # comment
+#                                            canned reply: data after the message id; len pads with 00
+#
+# Evidence: verified = seen in N95 code/logs; ref = name from public reference headers (names only,
+# no code copied); inferred = guessed from usage. Special-case replies (echoing request data, IMEI,
+# light, MTC state machine) stay in src/standins/stubs/iscpeer.inl.
+# tools/isi.py turns the reply lines into build/roms/<id>/<fw>/gen/isireplies.h (scripts/build-standins.sh).
+
+res 01 PN_CALL                ref       # ISI call server
+res 09 PN_SIM                 verified
+res 0A PN_NETWORK             verified
+res C8 PN_MODEM_NETWORK       ref       # the Symbian^3 TSY's network resource (same messages as PN_NETWORK)
+res 0B PN_AUDIO?              inferred  # Aamm.DLL (MmfAudioServer !AudioServer thread); dispatch 0x8088108a
+res 15 PN_MTC                 verified
+res 77 PN_AUDIO_ROUTE?        inferred  # Lac_ord11 -> Aamm_ord71 before every play; Aamm receiver 0x80881488
+res 16 PN_CSD                 inferred
+res 17 PN_EM_OR_GSS           inferred  # NOKIATSY uses it like GSS; SAEmService (energy mgmt) too
+res 1B PN_PHONE_INFO          verified
+res 1C PN_ACCESSORY?          inferred  # SAServer subscribes 1C 37/42 (accessory/lights indications)
+res 23 PN_PERMANENT_DATA      inferred
+res 31 PN_GPDS                verified
+res 32 PN_NOKIA_32            verified  # unknown Nokia resource, NOKIATSY handles 1,2,10,11,13
+res 35 PN_SELFTEST?           inferred  # NokiaDSY start-up self-test (DOS event 1), docs/devices/nokia-n95-8gb-rm320/n95-startup-animation.md §5.3
+res 3A PN_LIGHT               inferred  # SALightsService targets KBD/KBD2/MMKEYS/DISPLAY/...
+res 47 PN_LIGHT_CTRL?         inferred  # SALightsService FUN_8091ee7e: req 06 [03][on/off], resp 07 [status], ind 08
+res 54 PN_UNKNOWN_54          inferred
+res 59 PN_UNKNOWN_59          inferred  # 4th self-test step, 10 s timeout in NokiaDSY
+res 62 PN_EPOC_INFO           ref
+res 8C PN_UICC                ref       # Belle FP2 (701, 808) SIM access: TSY ch 7, SAServer ch 35
+res D9 PN_PIPE                ref
+res DB PN_NAMESERVICE         verified
+res F3 PN_DSP_MDAIF?           inferred  # 5730 RAPIDO audio DSP setup (Aamm.DLL); docs/devices/nokia-5730-rm465/rapido-audio.md
+
+msg 01 28 CALL_EMERGENCY_NBR_CHECK_REQ   ref  # the TSY checks every key typed while the keypad is locked
+msg 01 29 CALL_EMERGENCY_NBR_CHECK_RESP  ref  # status: 00 not an emergency number
+msg 09 19 SIM_NETWORK_INFO_REQ            ref
+msg 09 1D SIM_IMSI_REQ_READ_IMSI          ref
+msg 09 1F SIM_LANGUAGE_PREF_REQ?          inferred
+msg 09 3B SIM_IMSI_EQUAL_REQ?             inferred  # N73 NokiaDSY SIM start-up; data {FA, 00}
+msg 09 3C SIM_IMSI_EQUAL_RESP?            inferred  # {FA, cause}: 2A equal, 2B not equal (docs/devices/nokia-n73-rm132/isi-sim-3b.md)
+msg 0A 00 NET_MODEM_REG_STATUS_GET_REQ    verified
+msg 0A 0B NET_RSSI_GET_REQ                verified
+msg 0A 36 NET_RAT_REQ                     verified
+msg C8 00 NET_MODEM_REG_STATUS_GET_REQ    verified  # the Symbian^3 TSY sends the network messages to PN_MODEM_NETWORK
+msg C8 36 NET_RAT_REQ                     verified
+msg 0B 00 AUDIO_REQ_00?                   inferred  # resp 01 = ok (byte 10 stored), 02 = failure
+msg 0B 14 AUDIO_REQ_14?                   inferred  # resp 15: Aamm passes only the tid on (0x80881110 is 0x16)
+msg 0B 19 AUDIO_REQ_19?                   inferred  # resp 1A: observer OK (0x808110ca)
+msg 15 01 MTC_STATE_REQ                   ref
+msg 08 01 SEC_CODE_STATE_REQ?             inferred  # NOKIATSY phone-lock query (Autolock); resp 02 OK [10]=state, 03 fail
+msg 77 01 AUDIO_ROUTE_REQ?                inferred  # resp 09 = route ready (AudioServer request 22 completes); 02 = status only
+msg 15 02 MTC_STATE_QUERY_REQ             verified
+msg 15 03 MTC_POWER_OFF_REQ               ref
+msg 15 04 MTC_POWER_ON_REQ                ref
+msg 15 0B MTC_STARTUP_SYNQ_REQ            ref
+msg 15 12 MTC_SHUTDOWN_SYNC_REQ           ref
+msg 15 16 MTC_RF_STATUS_QUERY_REQ?        inferred
+msg 15 C0 MTC_STATE_INFO_IND              verified
+msg 17 00 GSS_OPERATION_REQ?              inferred
+msg 17 08 EM_OP_08_REQ?                   inferred
+msg 17 0A EM_BATTERY_INFO_REQ?            inferred  # op 1 bars, op 2 charger (SAEmService)
+msg 17 21 EM_INFO_IND?                    inferred
+msg 1B 00 INFO_SERIAL_NUMBER_READ_REQ     ref
+msg 1B 0B INFO_REQ_0B?                    inferred
+msg 1B 02 INFO_PP_READ_REQ_OLD?           inferred  # N73 NOKIATSY (older numbering, n95-isc-isi-protocol.md 0x62 table); resp 03
+msg 1B 29 INFO_PP_READ_REQ                verified
+msg 1B 2E INFO_REQ_2E?                    inferred
+msg 1C 2D ACC_REQ_2D?                     inferred
+msg 1C 38 ACC_REQ_38?                     inferred
+msg 23 04 PERM_READ_REQ?                  inferred
+msg 31 13 GPDS_ATTACH_REQ                 ref
+msg 31 16 GPDS_DETACH_REQ                 ref
+msg 31 19 GPDS_STATUS_REQ                 verified
+msg 31 30 GPDS_CONFIGURATION_INFO_REQ     verified
+msg 31 3A GPDS_CONTEXTS_CLEAR_REQ         ref
+msg 3A 22 LIGHT_TARGET_INFO_REQ?          inferred
+msg 35 00 SELFTEST_STATUS_REQ?            inferred
+msg 35 02 SELFTEST_RUN_REQ?               inferred
+msg 59 42 SELFTEST_FINAL_REQ?             inferred
+msg 47 06 LIGHT_CTRL_SET_REQ?             inferred  # resp 07: byte 10 = status (0 = ok)
+msg 47 08 LIGHT_CTRL_IND?                 inferred
+msg DB 01 PNS_NAME_QUERY_REQ              verified
+msg DB 05 PNS_NAME_ADD_REQ                verified
+msg DB 07 PNS_NAME_REMOVE_REQ             verified
+msg F3 30 DSP_START_REQ?                  inferred  # header only; resp 31 = 34 bytes (A0..A3, B0..B3)
+msg F3 32 DSP_PCM_SETUP_REQ?              inferred  # resp 33 {u16, u16, rate code}; 5730 Aamm
+msg F3 3B DSP_PCM_START_REQ?              inferred  # resp 3C; the second wait of a playback request
+
+# ---- canned replies (formerly the KTable in iscpeer.inl) ----

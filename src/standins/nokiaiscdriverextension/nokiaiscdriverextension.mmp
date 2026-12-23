@@ -1,0 +1,13 @@
+// N95 nokiaiscdriverextension.ldd stand-in (see tablestub.h)
+#include "../../variant.mmh"
+#include <kernel/kern_ext.mmh>
+target			VariantTarget(nokiaiscdriverextension,ldd)
+linkas			nokiaiscdriverextension.ldd
+targettype		ldd
+sourcepath		.
+source			nokiaiscdriverextension.cpp
+noexportlibrary
+library			PlatformLib	// Interrupt:: for the QEMU modem port (iscpeer.inl)
+vendorid		0x70000001
+capability		all
+userinclude		../_shared	// src/standins/_shared: tablestub.h, iscpeer.inl, stubcert.h

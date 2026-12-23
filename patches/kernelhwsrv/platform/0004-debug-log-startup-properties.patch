@@ -1,0 +1,15 @@
+--- a/kernel/eka/kernel/sproperty.cpp
++++ b/kernel/eka/kernel/sproperty.cpp
+@@ -1003,6 +1003,12 @@
+ 		NKern::UnlockSystem();
+ 		return KErrNotFound;
+ 		}
++#ifdef _DEBUG
++	// N95 hybrid debug (docs/hacks.md): log startup-category properties (KPSUidStartup)
++	// startup (KPSUidStartup), system (KUidSystemCategory: SIM status etc.), phone/telephony
++	if (iCategory == 0x101f8766 || iCategory == 0x101f75b6 || iCategory == 0x101f8789)
++		Kern::Printf("SYBPROP: %O sets %08x/%x = %d", TheCurrentThread, iCategory, iKey, aValue);
++#endif
+ 	if (aProcess && !CheckSetRights(aProcess, __PLATSEC_DIAGNOSTIC_STRING("Checked whilst trying to Set a Publish and Subscribe Property")))
+ 		{
+ 		NKern::UnlockSystem();

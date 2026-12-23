@@ -1,0 +1,118 @@
+--- a/baseport/syborg/mednvmemory/syborg_mednvmemory.cpp
++++ b/baseport/syborg/mednvmemory/syborg_mednvmemory.cpp
+@@ -66,6 +66,7 @@
+ 	{
+ public:
+ 	DMediaDriverNVMemory(TInt aMediaId);
++	~DMediaDriverNVMemory();
+ public:
+ 	// Implementing the interface
+ 	virtual TInt Request(TLocDrvRequest& aRequest);
+@@ -101,6 +102,7 @@
+ 	Int64 iPos;
+ 	TPhysAddr iTransferBufferPhys;
+ 	TUint8* iTransferBufferLin;
++	DPlatChunkHw* iBufChunk;
+ 	TUint32 iHead;
+ 	TUint32 iTail;
+ 	TUint32 iSplitted;
+@@ -187,11 +189,28 @@
+ 	:	DMediaDriver(aMediaId),
+ 		iSessionEndDfc(DMediaDriverNVMemory::SessionEndDfc, this, 1),
+ 		iTransferBufferPhys(0),
++		iBufChunk(NULL),
+ 		iTransactionLaunchDfc(DMediaDriverNVMemory::TransactionLaunchDfc, this, KMaxDfcPriority)
+ 	{
+ 	__DEBUG_PRINT("DMediaDriverNVMemory::DMediaDriverNVMemory()");
+ 	}
+ 
++// The driver is closed and created again when a client forces a media change with
++// KForceMediaChangeReOpenMediaDriver (Belle's file server after formatting C:): give back the
++// interrupt, the DFCs and the transfer buffer, or the new instance cannot bind the interrupt
++DMediaDriverNVMemory::~DMediaDriverNVMemory()
++	{
++	Interrupt::Disable(NVMEM_IRQ);
++	Interrupt::Unbind(NVMEM_IRQ);
++	iSessionEndDfc.Cancel();
++	iTransactionLaunchDfc.Cancel();
++	WriteReg(NVMEM_HWBASE, R_NVMEM_ENABLE, 0);
++	if (iBufChunk)
++		iBufChunk->Close(NULL);
++	if (iTransferBufferPhys)
++		Epoc::FreePhysicalRam(iTransferBufferPhys, KNVMemTransferBufferSize);
++	}
++
+ TInt DMediaDriverNVMemory::DoCreate(TInt /*aMediaId*/)
+ //
+ // Create the media driver.
+@@ -236,6 +255,7 @@
+         }
+ 
+     // Set Main Buffer Pointer
++    iBufChunk = bufChunk;
+     iTransferBufferLin = reinterpret_cast<TUint8*>(bufChunk->LinearAddress());
+ 
+   	// Inform "hardware" about the shared memory
+@@ -265,6 +285,20 @@
+ 		return r;
+ 		}
+ 
++	// Requests this driver does not implement are refused here, before they become the request in
++	// progress: refused later, they stayed iCurrentRequest and every following request was deferred
++	// behind one that never completes (Belle's FAT sends such requests to C:)
++	if (request != DLocalDrive::ERead && request != DLocalDrive::EWrite && request != DLocalDrive::EFormat)
++		{
++		static TUint32 logged;
++		if (request >= 0 && request < 32 && !(logged & (1u << request)))
++			{
++			logged |= 1u << request;
++			Kern::Printf("SYBNVM: local drive request %d not supported", request);
++			}
++		return KErrNotSupported;
++		}
++
+ 	// All other requests must be deferred if a request is currently in progress
+ 	if (iCurrentRequest)
+ 		{
+@@ -381,6 +415,10 @@
+ 	caps.iEraseBlockSize = KNVMemTransferBufferSize; 
+ 	caps.iBlockSize=KDiskSectorSize;
+ 	caps.iMaxBytesPerFormat = KNVMemTransferBufferSize;
++	// V4 geometry, as every real media driver reports it: Belle's FAT (N8 111.040.1511) checks the
++	// volume against it and refused the mount with KErrCorrupt while both read 0
++	caps.iNumberOfSectors = I64LOW(m.Drive()->iPartitionLen / KDiskSectorSize);
++	caps.iSectorSizeInBytes = KDiskSectorSize;
+ 
+ 	return KErrCompletion;									
+ 	}
+@@ -756,6 +794,21 @@
+ 	}
+ 
+ 
++// The phone's own C:/E: media sit on a peripheral bus socket (eMMC, NAND controller), so the local
++// media layer lets their clients force a media change that reopens the media driver
++// (KForceMediaChangeReOpenMediaDriver). Belle's file server does that after formatting C: and
++// otherwise remounts the old volume and fails (KErrGeneral, then KErrCorrupt/KErrInUse on every
++// access). The drive attributes (caps) stay non-removable.
++class DNVMemPrimaryMedia : public DPrimaryMediaBase
++	{
++public:
++	virtual TBool IsRemovableDevice(TInt& aSocketNum)
++		{
++		aSocketNum = NVMEM_MEDIADEVICE;
++		return ETrue;
++		}
++	};
++
+ DECLARE_EXTENSION_PDD()
+ 	{
+ 	__DEBUG_PRINT(">MediaDriverNVMemory create device");
+@@ -769,7 +822,7 @@
+ 	__DEBUG_PRINT("Registering NVMEM drive");
+ 	TInt r=KErrNoMemory;
+ 
+-	DPrimaryMediaBase* pM=new DPrimaryMediaBase;
++	DPrimaryMediaBase* pM=new DNVMemPrimaryMedia;
+ 
+ 	TDynamicDfcQue* NVMemoryDfcQ;
+ 	 

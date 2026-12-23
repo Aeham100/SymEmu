@@ -1,0 +1,445 @@
+# Known Nokia type codes (docs/devices.md 7.1), and Sony Ericsson phones as SE-<product> (tools/fw/semc.py): grows with our knowledge. A row needs no profile;
+# it lets ROM identification say "known phone, no emulation profile yet" instead of "unknown".
+#   code      type designator (sw.txt / .vpl TypeDesignator)
+#   name      marketing name;  platform: S60/Symbian release;  soc: adaptation family ([I] = not checked)
+#   model     emulation profile id (models/<id>/), "" = none;  base: for a variant, the model it extends
+#   status    supported (a profile boots) | profile-draft | known (firmware held or targeted, no profile)
+# Seeded 2026-11-10 from docs/device-matrix.md sections 2-3 and the firmware held in roms/.
+schema = 1
+default = "nokia-n95-8gb-rm320"         # the device a bare tools/device.py, sydb or script uses when no SYBORG_DEVICE / instance names one
+
+[[types]]
+code = "NEM-4"                                # [from the flash file names nem440.3c1 / nem440.326 (NEM-4 V 4.03); not read from a descriptor]
+name = "N-Gage"
+platform = "s60-1.2"                          # Symbian 6.1, EKA1; the QD's kernel generation (506 ekern exports, same ordinals) [V]
+soc = "upp-wd2"                               # DCT4 UPP, as the QD [I: same bootstrap layout, NOS starter, peripherals]
+model = ""                                    # not a device-model profile: QEMU board -M ngage (src/qemu-ngage/hw/arm/ngage.c)
+status = "known"                              # V 4.03 held; board on the QD's model with addresses read from the ROM; docs/devices/nokia-ngage-nem4/bring-up.md
+
+[[types]]
+code = "RH-29"
+name = "N-Gage QD"
+platform = "s60-1.2"                          # Symbian 6.1, EKA1
+soc = "upp-wd2"                               # DCT4 UPP [V bootstrap]
+model = ""                                    # not a device-model profile: QEMU board -M ngageqd (src/qemu-ngage)
+status = "known"                              # V 04.10 boots to the home screen, games run from a card (2026-11-12); docs/eka1-ngage.md
+
+[[types]]
+code = "RAE-6"
+name = "9300"
+platform = "s80-2.0"
+soc = "omap1510"
+model = ""
+status = "known"
+
+[[types]]
+code = "RA-8"
+name = "9300i"
+platform = "s80-2.0"
+soc = "omap1510"
+model = ""
+status = "known"
+
+[[types]]
+code = "RA-2"
+name = "9500 Communicator"
+platform = "s80-2.0"                          # Symbian 7.0s, EKA1
+soc = "omap1510"                              # [V bootstrap: OMAP1510 map]
+model = ""                                    # not a device-model profile: QEMU board -M nokia9500 (src/qemu-ngage/hw/arm/nokia9500.c)
+status = "known"                              # v06.27 both screens, wizard, Desk (2026-11-18); docs/devices/nokia-9500-ra2/bring-up.md
+
+[[types]]
+code = "NHL-2NA"
+name = "7650"
+platform = "s60-1.0"                          # Symbian 6.1, EKA1; the first S60 phone
+soc = "upp-wd2"                               # DCT4 UPP, as the N-Gage QD [V bootstrap]
+model = ""                                    # not a device-model profile: QEMU board -M nokia7650 (src/qemu-ngage)
+status = "known"                              # V 5.06 boots to the home screen on -M nokia7650 (2026-11-18); docs/devices/nokia-7650-nhl2/bring-up.md
+
+[[types]]
+code = "NHL-8"                                # [from the firmware archive name "NHL-08 v.04.17 3650"; not read from a descriptor]
+name = "3650"
+platform = "s60-1.0"                          # S60 1st Edition, Symbian 6.1, EKA1 [I]; kernel is the N-Gage's generation (506 ekern exports) [V]
+soc = "upp-wd2"                               # 104 MHz UPP_WD2, ARM9 [U: Wikipedia]; flash container "WD2 BT2" [V]
+model = ""                                    # not a device-model profile: QEMU board -M nokia3650 (src/qemu-ngage/hw/arm/ngage.c)
+status = "known"                              # V 04.17 held; board on the N-Gage's model with addresses read from the ROM, not run yet
+
+[[types]]
+code = "NHL-8X"                               # [from the firmware archive name "NHL-8X v.05.08 3660"; not read from a descriptor]
+name = "3660"
+platform = "s60-1.0"                          # S60 1st Edition, Symbian 6.1, EKA1 [I]; the 3650 with a conventional keypad and a 16-bit display [U: Wikipedia]
+soc = "upp-wd2"                               # [I: as the 3650]; flash container "WD2 BT2" [V]
+model = ""                                    # not a device-model profile: QEMU board -M nokia3660 (src/qemu-ngage/hw/arm/ngage.c)
+status = "known"                              # V 05.08 held; board on the N-Gage's model with addresses read from the ROM, not run yet
+
+[[types]]
+code = "NHL-10"
+name = "6600"
+platform = "s60-2.0"                          # Symbian 7.0s, EKA1
+soc = "upp-wd2"                               # DCT4 UPP, as the N-Gage QD [V bootstrap]
+model = ""                                    # not a device-model profile: QEMU board -M nokia6600 (src/qemu-ngage)
+status = "known"                              # V 05.53 boots to the home screen on -M nokia6600 (2026-11-18); docs/devices/nokia-6600-nhl10/bring-up.md
+
+[[types]]
+code = "RM-89"
+name = "E61"
+platform = "s60-3.0"
+soc = "omap1710"                             # [I spec]
+model = "nokia-e61-rm89"
+status = "profile-draft"                     # 3.0633.09.04 held (2026-11-17)
+
+[[types]]
+code = "RM-132"
+name = "N73"
+platform = "s60-3.0"
+soc = "omap1710"
+model = "nokia-n73-rm132"
+status = "supported"
+
+[[types]]
+code = "RM-133"
+name = "N73 Music Edition"
+platform = "s60-3.0"
+soc = "omap1710"
+model = "nokia-n73-rm133"
+base = "nokia-n73-rm132"
+status = "supported"
+
+[[types]]
+code = "RM-320"
+name = "N95 8GB"
+platform = "s60-3.1"
+soc = "omap2420"
+model = "nokia-n95-8gb-rm320"
+status = "supported"
+
+[[types]]
+code = "RM-321"
+name = "N95 8GB (China)"
+platform = "s60-3.1"
+soc = "omap2420"
+model = "nokia-n95-8gb-rm321"
+base = "nokia-n95-8gb-rm320"
+status = "profile-draft"                     # no firmware held
+
+[[types]]
+code = "RM-465"
+name = "5730 XpressMusic"
+platform = "s60-3.2"
+soc = "rapido"
+model = "nokia-5730-rm465"
+status = "supported"
+
+[[types]]
+code = "RM-348"
+name = "N79"
+platform = "s60-3.2"
+soc = "rapido"
+model = "nokia-n79-rm348"
+status = "supported"
+
+[[types]]
+code = "RM-356"
+name = "5800 XpressMusic"
+platform = "s60-5.0"
+soc = "rapido"
+model = "nokia-5800-rm356"
+status = "supported"
+
+[[types]]
+code = "RM-596"
+name = "N8"
+platform = "symbian3"
+soc = "rapido-bcm2727"
+model = "nokia-n8-rm596"
+status = "supported"
+
+[[types]]
+code = "RM-774"
+name = "701"
+platform = "belle-fp2"
+soc = "bcm2763"
+model = "nokia-701-rm774"
+status = "supported"                         # boots to idle; SIM, mobile data, settings SMS, sound (2026-11-12)
+
+[[types]]
+code = "RM-807"
+name = "808 PureView"
+platform = "belle-fp2"
+soc = "bcm2763"
+model = "nokia-808-rm807"
+status = "supported"                         # boots to idle; SIM, mobile data, settings SMS, sound (2026-11-12)
+
+[[types]]
+code = "RM-469"
+name = "E52"
+platform = "s60-3.2"
+soc = "rapido-isa"                           # isaaccessldd, ARMv6K EUser (TPIDRURW) [V 022.009]
+model = "nokia-e52-rm469"
+status = "profile-draft"  # boots to the first-boot wizard / agent (2026-11-11); not tried further
+
+[[types]]
+code = "RM-530"
+name = "E72"
+platform = "s60-3.2"
+soc = "rapido [I]"
+model = "nokia-e72-rm530"
+status = "profile-draft"  # boots to the first-boot wizard / agent (2026-11-11); not tried further
+
+[[types]]
+code = "RM-612"
+name = "C6-00"
+platform = "s60-5.0"
+soc = "rapido [I]"
+model = "nokia-c6-00-rm612"
+status = "supported"                         # 42.0.004: home screen, Menu, agent (2026-11-29)
+
+[[types]]
+code = "RM-632"
+name = "E5-00"
+platform = "s60-3.2"
+soc = "rapido [I]"
+model = "nokia-e5-00-rm632"
+status = "profile-draft"  # boots to the first-boot wizard / agent (2026-11-11); not tried further
+
+[[types]]
+code = "RM-346"
+name = "E71"
+platform = "s60-3.1"
+soc = "freescale-mxc300 [I]"
+model = "nokia-e71-rm346"
+status = "profile-draft"  # does not boot yet (docs/devices.md bring-up notes)
+
+[[types]]
+code = "RM-424"
+name = "6720 classic"
+platform = "s60-3.2"
+soc = "rapido [I]"
+model = "nokia-6720-rm424"
+status = "profile-draft"  # does not boot yet (docs/devices.md bring-up notes)
+
+[[types]]
+code = "RM-505"
+name = "N97"
+platform = "s60-5.0"
+soc = "omap3430 [I]"
+model = "nokia-n97-rm505"
+status = "profile-draft"  # boots to the first-boot wizard / agent (2026-11-11); not tried further
+
+[[types]]
+code = "RM-484"
+name = "N86 8MP"
+platform = "s60-3.2"
+soc = "[I]"
+model = "nokia-n86-rm484"
+status = "profile-draft"  # boots to the first-boot wizard / agent (2026-11-11); not tried further
+
+[[types]]
+code = "RM-179"
+name = "N81 8GB"
+platform = "s60-3.1"
+soc = "omap2420 [I]"
+model = "nokia-n81-8gb-rm179"
+status = "profile-draft"  # does not boot yet (docs/devices.md bring-up notes)
+
+[[types]]
+code = "RM-223"
+name = "N81"
+platform = "s60-3.1"
+soc = "omap2420 [I]"
+model = ""
+status = "known"                             # archives held (Downloads)
+
+[[types]]
+code = "RM-159"
+name = "N95"
+platform = "s60-3.1"
+soc = "omap2420"
+model = "nokia-n95-rm159"
+status = "profile-draft"  # boots to the first-boot wizard / agent (2026-11-11); not tried further
+
+[[types]]
+code = "RM-559"
+name = "X6"
+platform = "s60-5.0"
+soc = "rapido [I]"
+model = ""
+status = "known"
+
+[[types]]
+code = "RM-645"
+name = "C5-00"
+platform = "s60-3.2"
+soc = "rapido [I]"
+model = ""
+status = "known"
+
+[[types]]
+code = "RM-626"
+name = "E7"
+platform = "symbian3"
+soc = "rapido-bcm2727 [I]"
+model = ""
+status = "known"
+
+[[types]]
+code = "RM-609"
+name = "E6"
+platform = "belle-refresh"                   # launched with Anna; 111.140.0058 held (Belle Refresh)
+soc = "rapido-bcm2727 [I]"
+model = "nokia-e6-00-rm609"
+status = "profile-draft"                     # 111.140.0058 held (2026-11-17)
+
+[[types]]
+code = "RM-243"
+name = "6120 classic"
+platform = "s60-3.1"
+soc = "freescale-mxc300 [I]"
+model = ""
+status = "known"
+
+[[types]]
+code = "RM-153"
+name = "N93"
+platform = "s60-3.0"
+soc = "omap2420"
+model = ""
+status = "known"
+
+[[types]]
+code = "RM-750"
+name = "500"
+platform = "anna"
+soc = "[I]"
+model = ""
+status = "known"
+
+[[types]]
+code = "RM-588"
+name = "5230"
+platform = "s60-5.0"
+soc = "rapido [I]"
+model = "nokia-5230-rm588"
+status = "profile-draft"                     # 51.6.002 held (2026-11-13)
+
+# Sony Ericsson (UIQ): no type designator in the firmware; code = SE-<product> as tools/fw/semc.py reads it
+# (EMMA scripts / ProductInfo.rsc); docs/semc-firmware.md
+[[types]]
+code = "SE-P1i"
+name = "P1i"
+platform = "uiq-3.0"                         # Symbian 9.1, EKA2, moving memory model (romBase 0xF8000000)
+soc = "pnx4008"                              # Philips Nexperia, ARM926EJ-S 208 MHz, PowerVR MBX [I: from specs]
+model = "se-p1i"
+status = "profile-draft"                     # R6E30 held (se_roms/P1)
+
+[[types]]
+code = "SE-P990i"
+name = "P990i"
+platform = "uiq-3.0"                         # Symbian 9.1, EKA2, moving memory model (romBase 0xF8000000), as the P1i
+soc = "pnx4008"                              # the P1i's platform [I: from specs; same EMachineUid family "Hermione"]
+model = "se-p990i"
+status = "bring-up"                          # R6E28 Generic World1 held (se_roms/P990): home screen 2026-11-17
+
+[[types]]
+code = "RM-51"
+name = "3230"
+platform = "s60-2.1"                         # S60 2nd Edition FP1, Symbian 7.0s, EKA1
+soc = "upp-wd2"                              # the 6600's DCT4 UPP [V: bootstrap literals, same kernel generation]
+model = ""                                   # not a device-model profile: QEMU board -M nokia3230 (src/qemu-ngage/hw/arm/ngage.c)
+status = "known"                             # V 05.07 boots to the S60 home screen and Menu (2026-11-19); docs/devices/nokia-3230-rm51/bring-up.md
+
+[[types]]
+code = "RH-51"
+name = "7610"
+platform = "s60-2.1"                         # S60 2nd Edition FP1, Symbian 7.0s, EKA1
+soc = "upp-wd2"                              # the 3230's kernel byte for byte [V]
+model = ""                                   # not a device-model profile: QEMU board -M nokia7610 (src/qemu-ngage/hw/arm/ngage.c)
+status = "known"                             # V 4.20 boots to the S60 home screen and Menu (2026-11-26); docs/devices/nokia-7610-rh51/bring-up.md
+
+[[types]]
+code = "RH-67"
+name = "6670"
+platform = "s60-2.1"                         # S60 2nd Edition FP1, Symbian 7.0s, EKA1; the 7610's core image
+soc = "upp-wd2"
+model = ""                                   # not a device-model profile: QEMU board -M nokia6670 (src/qemu-ngage/hw/arm/ngage.c)
+status = "known"                             # V 4.20 boots to the S60 home screen and Menu (2026-11-26); docs/devices/nokia-7610-rh51/bring-up.md
+
+[[types]]
+code = "RM-25"
+name = "6260"
+platform = "s60-2.1"                         # S60 2nd Edition FP1, Symbian 7.0s, EKA1
+soc = "upp-wd2"                              # the 3230's kernel byte for byte, 0x4000 higher [V]
+model = ""                                   # not a device-model profile: QEMU board -M nokia6260 (src/qemu-ngage/hw/arm/ngage.c)
+status = "known"                             # V 5.0536 boots to the S60 home screen and Menu (2026-11-26); docs/devices/nokia-6260-rm25/bring-up.md
+
+[[types]]
+code = "RM-1"
+name = "6630"
+platform = "s60-2.2"                         # S60 2nd Edition FP2, Symbian 8.0a, EKA1
+soc = "omap1610"                             # TI OMAP1610 [V: FIASCO header, bootstrap literals]; BB5 modem
+model = ""                                   # not a device-model profile: QEMU board -M nokia6630 (src/qemu-ngage/hw/arm/nokia9500.c + nokia6630_soc.c)
+status = "known"                             # V 6.03.40 boots to the S60 home screen and Menu grid (2026-11-19); docs/devices/nokia-6630-rm1/bring-up.md
+
+[[types]]
+code = "RAE-3"
+name = "9210"
+platform = "s80-1"                           # Series 80 1st edition (Crystal), Symbian 6.0, EKA1
+soc = "nokia-asic-ti925t"                    # TI925T core on an undocumented Nokia ASIC [V: CPU table, register map from code]
+model = ""                                   # not a device-model profile: QEMU board -M nokia9210 (src/qemu-ngage/hw/arm/nokia9210.c)
+status = "known"                             # V 4.13 boots to the Series 80 Desk (2026-11-20); docs/devices/nokia-9210-rae3/bring-up.md
+
+[[types]]
+code = "RAE-5"
+name = "9210i"
+platform = "s80-1"                           # Series 80 1st edition, Symbian 6.0, EKA1 [copy of the 9210]
+soc = "nokia-asic-ti925t"                    # as the 9210 [V run]
+model = ""                                   # not a device-model profile: QEMU board -M nokia9210i (src/qemu-ngage/hw/arm/nokia9210.c)
+status = "known"                             # V 6.00 boots to the Series 80 Desk (2026-11-26); docs/devices/nokia-9210-rae3/bring-up.md "Nokia 9210i"
+
+[[types]]
+code = "RM-84"
+name = "N70"
+platform = "s60-2.3"                         # S60 2nd Edition FP3, Symbian 8.1a, EKA1
+soc = "omap1710"                             # TI OMAP1710 [V: kernel chip type 0xB5F7, custom.ldd]; the 6630's register map; BB5 modem
+model = ""                                   # not a device-model profile: QEMU board -M nokian70 (src/qemu-ngage/hw/arm/nokia9500.c + nokia6630_soc.c)
+status = "known"                             # V 5.1003.3 boots to the S60 home screen and Menu grid (2026-11-20); docs/devices/nokia-n70-rm84/bring-up.md
+
+[[types]]
+code = "RM-36"                                # [from the firmware archive name "RM-036 v.05.04 6680"; not read from a descriptor]
+name = "6680"
+platform = "s60-2.2"                          # S60 2nd Edition FP2, Symbian 8.0a, EKA1 [I: as the 6630]
+soc = "omap1610"                              # flash container "BB5 ... OMAP1610 GBBM" [V]; Wikipedia says OMAP1710 [U]: check
+model = ""                                    # not a device-model profile: QEMU board -M nokia6680 (src/qemu-ngage/hw/arm/nokia9500.c + nokia6630_soc.c)
+status = "known"                              # V 5.04.40 boots to the S60 home screen and Menu grid (2026-11-26); docs/devices/nokia-6680-rm36/bring-up.md
+
+[[types]]
+code = "RM-12"
+name = "7710"
+platform = "s90"                             # Series 90 1.1, Symbian 7.0s, EKA1 (rom_base 0x50000000)
+soc = "omap1510"                             # the 9500's (bootstrap literals) [V]
+model = ""                                   # not a device-model profile: QEMU board -M nokia7710 (src/qemu-ngage/hw/arm/nokia9500.c)
+status = "known"                             # V4.10.0 boots to the S90 Desk on -M nokia7710 (2026-11-18); docs/devices/nokia-7710-rm12/bring-up.md
+
+[[types]]
+code = "SE-P800"
+name = "P800"
+platform = "uiq-2.0"                         # Symbian 7.0, EKA1 (rom_base 0x50000000)
+soc = "pnx4000"                              # the P910i's SoC [V: identical kernel IRQ name table]
+model = ""                                   # not a device-model profile: QEMU board -M p800 (src/qemu-ngage/hw/arm/p910i.c)
+status = "known"                             # R2D02 boots to the UIQ home screen on -M p800 (2026-11-19); docs/devices/se-p800/bring-up.md
+
+[[types]]
+code = "SE-P910i"
+name = "P910i"
+platform = "uiq-2.1"                         # Symbian 7.0, EKA1 (rom_base 0x50000000)
+soc = "pnx4000"                              # Philips Nexperia, ARM9 156 MHz [I: from specs]
+model = ""                                   # not a device-model profile: QEMU board -M p910i (src/qemu-ngage)
+status = "known"                             # R5B01 boots to the UIQ home screen on -M p910i (2026-11-18); docs/devices/se-p910i/bring-up.md
+
+[[types]]
+code = "RA-6"
+name = "E90 Communicator"
+platform = "s60-3.1"
+soc = "omap2420"
+model = "nokia-e90-ra6"
+status = "bring-up"
