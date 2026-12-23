@@ -1,0 +1,63 @@
+# The ROM SymEmu carries in the app: Symbian's own kernel, file server, window server and text shell (ESHELL) for the
+# Syborg board, compiled from the Symbian Foundation's EPL sources (sources.lock) with qembian's scripts. No phone
+# firmware and none of the PDK's prebuilt target binaries are in it (scripts/setup-epocroot.sh unpacks headers and
+# tools only). Runs when this file changes; the result is committed to the branch.
+name: Open-source Symbian ROM
+on:
+  push:
+    branches: ['arena/**', main]
+    paths: ['.github/workflows/open-symbian-rom.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      VARIANT: urel
+      OUT: android-hosted/app/src/main/assets/open-symbian
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: downloads
+          key: rom-downloads-1
+      - name: Pinned sources
+        run: |
+          grep -vE 'linux-6|qemu-11|Gcce4.6.3|uiaccelerator|symbian_tools_qemu' sources.lock > rom-sources.lock
+          sed 's/sources\.lock)/rom-sources.lock)/' scripts/fetch.sh > scripts/fetch-rom.sh
+          bash scripts/fetch-rom.sh 2>&1 | tee fetch.log; test "${PIPESTATUS[0]}" = 0
+      - name: Epocroot
+        run: scripts/setup-epocroot.sh > setup.log 2>&1
+      - name: Host tools
+        run: scripts/build-hosttools.sh > hosttools.log 2>&1
+      - name: Kernel
+        run: scripts/build-kernel.sh $VARIANT > kernel.log 2>&1
+      - name: Base port and ROM
+        run: scripts/build-syborg.sh $VARIANT > syborg.log 2>&1
+      - name: What broke
+        if: failure()
+        run: |
+          .github/scripts/annotate-logs.sh fetch.log setup.log hosttools.log kernel.log syborg.log \
+            $(ls -t build/logs/*.log 2>/dev/null | head -2)
+      - name: Commit the ROM
+        run: |
+          mkdir -p "$OUT"
+          rom=build/epocroot/epoc32/rom/syborg_tshell_ARMV5_$VARIANT.img
+          gzip -9nc "$rom" > "$OUT/rom.img.gz"
+          cp external/oss.FCL.sf.adapt.Qemu/baseport/syborg/syborg.dtb "$OUT/board.dtb"
+          {
+            echo "Built by .github/workflows/open-symbian-rom.yml from commit $GITHUB_SHA ($VARIANT)"
+            echo "sha256 of rom.img: $(sha256sum < "$rom" | cut -d' ' -f1), $(stat -c %s "$rom") bytes"
+            echo; echo "Sources (Eclipse Public License 1.0; our changes: patches/kernelhwsrv, patches/qemu-baseport, personalities/*/patches):"
+            grep -E 'kernelhwsrv|adapt.Qemu' sources.lock
+            echo; echo "Files in the ROM (rombuild):"
+            grep -hE '^(file|data|primary|variant|extension|device|secondary)' build/epocroot/epoc32/rom/syborg_tshell_ARMV5_$VARIANT.oby 2>/dev/null ||
+              ls build/epocroot/epoc32/rom build/epocroot/epoc32/rom/syborg 2>/dev/null
+          } > "$OUT/SOURCES.txt"
+          ls -l "$OUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$OUT" && git commit -m "Open-source Symbian ROM (text shell), built from EPL sources"
+          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"
