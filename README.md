@@ -23,6 +23,12 @@ Nokia S60 and Sony Ericsson UIQ Symbian firmware. It keeps Qembian's technology 
 **Status: beta.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real firmware has been tried
 in SymEmu's QEMU engine on Android yet. The app says for each phone what is known about it.
 
+<p>
+<img src="docs/symemu/images/home.webp" width="240" alt="SymEmu's start page: Open Symbian, and the phones you can add by Symbian version">
+<img src="docs/symemu/images/open-symbian.webp" width="240" alt="Open Symbian's text shell after the help command, with the on-screen keyboard">
+<img src="docs/symemu/images/808-check.webp" width="240" alt="The Nokia 808 page: each check of the Android phone with its result">
+</p>
+
 ## Features
 
 - Native Android application, no root.
@@ -50,8 +56,10 @@ in SymEmu's QEMU engine on Android yet. The app says for each phone what is know
 
 1. Download the APK: the newest run of "Android APK" on the Actions page has it under Artifacts (**SymEmu**).
 2. Install it and open SymEmu.
-3. Start "Symbian (open source)" to see whether the emulator runs on your phone.
+3. Start "Open Symbian" to see whether the emulator runs on your phone.
 4. For another phone, make its package from your own firmware on a PC: [docs/symemu/FIRMWARE.md](docs/symemu/FIRMWARE.md).
+
+What is tested and what is not: [release notes](docs/symemu/RELEASE-NOTES.md).
 
 ## Building
 

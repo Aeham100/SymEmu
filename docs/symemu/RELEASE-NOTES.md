@@ -21,8 +21,8 @@ The first version of SymEmu: classic Symbian phones on Android, based on [Qembia
 
 | | State |
 |---|---|
-| The app and the built-in Symbian | Started in an ARM64 Android 14 (in a container on a server), not yet on a real phone |
-| Nokia 808 | Qembian ran it on real Android phones. SymEmu's changes to it (sound, new packages) are not tried with firmware |
+| The app and Open Symbian | Start, and take commands by keyboard and touch, in an ARM64 Android 14 (in a container on a server). Not yet tried on a real phone |
+| Nokia 808 | Qembian ran it on real Android phones. SymEmu's version passes its start check on Android 14, but has not been tried with firmware: not its new sound, and not its new package format |
 | 35 phones marked "Boots on PC" | Boot to the home screen in Qembian on a PC. Not tried in this app |
 | 12 phones marked "Experimental" | Stop before a usable home screen, or were never started |
 

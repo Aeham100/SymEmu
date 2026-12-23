@@ -42,6 +42,7 @@ if grep -qx assets/open-symbian/rom.img.gzip "$OUT/apk-files.txt"; then
   sleep 25; shot 3-open-symbian
   sh_ input text help; sh_ input keyevent 66; sleep 5; shot 4-open-symbian-help
   # the same by touch, on the app's own keys: "ps" and Enter (places for this 720x1480 screen)
+  sh_ input keyevent 62; sleep 1             # help's "Press any key to continue"
   for at in "684 1150" "120 1245" "655 1430"; do sh_ input swipe $at $at 120; sleep 1; done; sleep 4; shot 5-open-symbian-touch
   sh_ "cat /data/data/$P/files/data/*/engine.log" | tail -20 > "$OUT/engine.txt"
   [ -n "$(sh_ pidof $P:qemu)" ] || bad "the QEMU process is gone"
