@@ -5,11 +5,12 @@
 set -uo pipefail
 APK=$1; OUT=$2; API=$3; mkdir -p "$OUT"
 export ANDROID_SERIAL=emulator-5554 SCREENS_ONLY=1 PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"      # avdmanager and emulator look in different places otherwise
 image="system-images;android-$API;google_apis;x86_64"
 yes 2>/dev/null | sdkmanager --install emulator platform-tools "$image" > sdk.log 2>&1
 [ -d "$ANDROID_HOME/${image//;//}" ] || { tail -c 2000 sdk.log; echo "BAD: no Android $API"; exit 1; }
 echo no | avdmanager create avd -f -n t -k "$image" >> sdk.log 2>&1 || { tail sdk.log; exit 1; }
-ini=$(find "$HOME" -path '*t.avd/config.ini' 2>/dev/null | head -1)
+ini="$ANDROID_AVD_HOME/t.avd/config.ini"
 sed -i -E '/^(hw.lcd|hw.ramSize|hw.keyboard|disk.dataPartition|skin|hw.cpu.ncore|showDeviceFrame)/d' "$ini"
 printf '%s\n' hw.lcd.width=720 hw.lcd.height=1480 hw.lcd.density=320 hw.ramSize=6144 hw.cpu.ncore=4 hw.keyboard=yes disk.dataPartition.size=8G >> "$ini"
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
