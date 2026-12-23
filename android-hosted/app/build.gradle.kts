@@ -52,10 +52,28 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // one APK for both; 32-bit-only phones run native only
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=none" } }
     }
+    signingConfigs {
+        // the repository's own debug key, so that an APK from any machine installs over the one before it. It is public:
+        // for a release of your own set SYMEMU_KEYSTORE, SYMEMU_KEYSTORE_PASSWORD, SYMEMU_KEY (docs/symemu/BUILD.md)
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        System.getenv("SYMEMU_KEYSTORE")?.takeIf { it.isNotEmpty() }?.let { path ->
+            create("own") {
+                storeFile = file(path)
+                storePassword = System.getenv("SYMEMU_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SYMEMU_KEY")
+                keyPassword = System.getenv("SYMEMU_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")   // local installs only
+            signingConfig = signingConfigs.findByName("own") ?: signingConfigs.getByName("debug")
         }
     }
     externalNativeBuild { cmake { path("src/main/cpp/CMakeLists.txt") } }

@@ -7,13 +7,13 @@ Every shortcut of project android-app goes here (plan.md is the contract). Each 
 
 - **Two Android apps in the tree.** `android/` is the existing QEMU-on-Android app (`org.qembian.phone`, the "QEMU
   solution" M5 compares against), so this project's app is a separate Gradle project, `android-hosted/`
-  (`org.qembian.hosted`). The plan said `android/`; both must install side by side on the same phone for M5.
+  (`com.symemu.android`). The plan said `android/`; both must install side by side on the same phone for M5.
 - **`NUCLEUS_FAKE_PAGESZ=N`** (nucleus.c): a test hook that replaces the auxv page size, so the 16 KB refusal path is
   tested end to end under qemu-aarch64 (tests/nu_check_test.py), which has no page-size option. It can only make the
   check refuse: 4096 is ignored, so it never lets a 16 KB kernel through. Undo: remove with its tests.
 - **`ROM_ARGS=PATH`** (src/hosted/tests/romload.h): the phone's arguments file from another place than
   `/t/nk_rom.args`. The Pixel's run.sh links `/t`, `/rom`, `/seed` as root; an app cannot, so its nk_rom.args names
-  the app's own paths. Paths stay below 120 characters (romload.h buffers) [inferred: /data/user/0/org.qembian.hosted/files/ is 39 characters; the app checks the length].
+  the app's own paths. Paths stay below 120 characters (romload.h buffers) [inferred: /data/user/0/com.symemu.android/files/ is 39 characters; the app checks the length].
 - **The probe's generated code is hand-made** (nu_probe.c step 6): a few instructions written, stored, relocated and
   chained with the translator's own I-cache flush and chaining store, not real translator output. [inferred] enough to
   tell W^X / I-cache / cross-thread problems from translator bugs; the translator itself runs in the boot (XLAT: lines).
@@ -121,7 +121,7 @@ Every shortcut of project android-app goes here (plan.md is the contract). Each 
   the phone; Details is in the menu).
 - With the GL server showing the screen, the environment has NOMIRROR=1 (no frame buffer copy into the PHONE file).
 - Install: `adb install -r --user current`. A plain adb install on Samsung also installs into Dual Messenger's user 95
-  (two icons). The old copy was removed with `pm uninstall --user 95 org.qembian.hosted`.
+  (two icons). The old copy was removed with `pm uninstall --user 95 com.symemu.android`.
 - Not tested: the floating menu with a real tap on the S23. The screen showed Samsung's screenshot toolbar while I
   tested and took the tap [doubt].
 
