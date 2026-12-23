@@ -243,8 +243,8 @@ class Firmware(private val files: File, private val external: File?, val rom: St
     } catch (e: Exception) { 0L }
 
     /** the pack (pushed, else bundled) -> dir; writes nk_rom.args last, removes a pushed pack after success */
-    fun import(progress: (String) -> Unit) {
-        val src = source() ?: throw BadPack("no firmware pack (pushed or in the app)")
+    fun import(from: PackSource? = null, progress: (String) -> Unit) {
+        val src = from ?: source() ?: throw BadPack("no firmware pack (pushed or in the app)")
         val text = src.manifest() ?: throw BadPack("no manifest")
         val o = org.json.JSONObject(text)
         if (o.optInt("format") != 1) throw BadPack("pack format ${o.optInt("format")}, this app reads 1")

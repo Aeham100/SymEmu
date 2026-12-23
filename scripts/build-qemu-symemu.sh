@@ -114,7 +114,7 @@ android() {
             "--extra-cxxflags=-fPIC -moutline-atomics" --disable-pie $LTOF --target-list=arm-softmmu $OFF \
             > "$B/logs/android-configure.log" 2>&1) || { tail -40 "$B/logs/android-configure.log"; exit 1; }
     fi
-    (cd "$BLD" && PATH="$T:$PATH" ninja -j "$JOBS" -d keeprsp qemu-system-arm > "$B/logs/android-build.log" 2>&1) ||
+    (cd "$BLD" && PATH="$T:$PATH" ninja -k 0 -j "$JOBS" -d keeprsp qemu-system-arm > "$B/logs/android-build.log" 2>&1) ||
         { grep -E 'error|FAILED' "$B/logs/android-build.log" | head -40; exit 1; }
     # the same link as the executable, as a shared library without system/main.c (android/native/symemu_android.c
     # starts it), so the app can load it
@@ -145,7 +145,7 @@ host() {
     python3 android/native/gen_epoxy_shim.py "$INC" "$B/host-include" src/qemu-syborg/hw/arm/syborg*.[ch] src/syvg/*.cpp src/syvg/*.h
     for d in EGL GLES GLES2 GLES3 KHR; do ln -sfn "$INC/$d" "$B/host-include/$d"; done
     EXTRA=""
-    ARGS="compile_args: ['-DSYBORG_NO_FFMPEG', '-I$B/host-include'], link_args: ['$ROOT/build/syvg/libsyvg.a', '-lstdc++', '-Wl,--unresolved-symbols=ignore-all']"
+    ARGS="compile_args: ['-DSYBORG_NO_FFMPEG', '-DWL_EGL_PLATFORM', '-I$B/host-include'], link_args: ['$ROOT/build/syvg/libsyvg.a', '-lstdc++', '-Wl,--unresolved-symbols=ignore-all']"
     scripts/build-syvg.sh > "$B/logs/syvg-host.log" 2>&1 || { tail -20 "$B/logs/syvg-host.log"; exit 1; }
     boards
     if [ ! -f "$BLD/build.ninja" ]; then
@@ -153,7 +153,7 @@ host() {
         (cd "$BLD" && "$SRC/configure" --target-list="${TARGETS:-arm-softmmu}" $OFF > "$B/logs/host-configure.log" 2>&1) ||
             { tail -40 "$B/logs/host-configure.log"; exit 1; }
     fi
-    (cd "$BLD" && ninja -j "$JOBS" > "$B/logs/host-build.log" 2>&1) || { grep -E 'error|FAILED' "$B/logs/host-build.log" | head -40; exit 1; }
+    (cd "$BLD" && ninja -k 0 -j "$JOBS" > "$B/logs/host-build.log" 2>&1) || { grep -E 'error|FAILED' "$B/logs/host-build.log" | head -40; exit 1; }
     ls -l "$BLD/qemu-system-arm"
 }
 

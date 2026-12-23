@@ -90,7 +90,7 @@ class MainActivity : Activity() {
             if (mono) typeface = Typeface.MONOSPACE
             col.addView(this)
         }
-        text(22f, bold = true).text = "Nokia 808 on the hosted kernel"
+        text(22f, bold = true).text = "Nokia 808 PureView"
         text(12f).text = DeviceFacts.describe()
         text(16f, bold = true).text = "\nThis phone"
         checksView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

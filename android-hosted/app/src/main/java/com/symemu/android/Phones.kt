@@ -57,7 +57,7 @@ object Phones {
         PhoneModel(id, name, maker, os, group, Core.SYBORG, w, h, proof, pad, touch, gl, note)
 
     val all: List<PhoneModel> = listOf(
-        PhoneModel(OPEN, "Open Symbian", "Symbian Foundation", "Symbian^4 kernel, text shell", "Included", Core.SYBORG,
+        PhoneModel(OPEN, "Open Symbian", "Symbian Foundation", "Symbian Foundation kernel, text shell", "Included", Core.SYBORG,
             360, 480, Proof.INCLUDED, Pad.QWERTY,
             note = "Symbian's own kernel, file server, window server and command shell. It has no phone menus or apps; it shows " +
                 "that the engine works on your device."),
@@ -79,8 +79,8 @@ object Phones {
         eka1("nokia-n72", "Nokia N72", "Symbian 8.1a", S2, Proof.DESKTOP),
         eka1("nokia-n90", "Nokia N90", "Symbian 8.1a", S2, Proof.DESKTOP, 352, 416),
 
-        eka2("nokia-n73-rm133", "Nokia N73", "Symbian 9.1", S3, Proof.DESKTOP),
-        eka2("nokia-n73-rm132", "Nokia N73 Music Edition", "Symbian 9.1", S3, Proof.DESKTOP),
+        eka2("nokia-n73-rm132", "Nokia N73", "Symbian 9.1", S3, Proof.DESKTOP),
+        eka2("nokia-n73-rm133", "Nokia N73 Music Edition", "Symbian 9.1", S3, Proof.DESKTOP),
         eka2("nokia-e61-rm89", "Nokia E61", "Symbian 9.1", S3, Proof.DESKTOP, 320, 240, pad = Pad.QWERTY),
         eka2("nokia-n95-8gb-rm320", "Nokia N95 8GB", "Symbian 9.2", S3, Proof.DESKTOP, note = "The reference phone of qembian."),
         eka2("nokia-n95-rm159", "Nokia N95", "Symbian 9.2", S3, Proof.DRAFT, note = "Reaches the first-start wizard. The N95 8GB is the working one."),
@@ -90,10 +90,16 @@ object Phones {
         eka2("nokia-6720-rm424", "Nokia 6720 classic", "Symbian 9.3", S3, Proof.DESKTOP),
         eka2("nokia-n86-rm484", "Nokia N86 8MP", "Symbian 9.3", S3, Proof.DRAFT, note = "Reaches the first-start wizard."),
         eka2("nokia-e52-rm469", "Nokia E52", "Symbian 9.3", S3, Proof.DRAFT, note = "Reaches the first-start wizard."),
-        eka2("nokia-e72-rm530", "Nokia E72", "Symbian 9.3", S3, Proof.DRAFT, 320, 240, pad = Pad.QWERTY, note = "Reaches the first-start wizard."),
+        eka2("nokia-e72-rm530", "Nokia E72", "Symbian 9.3", S3, Proof.DRAFT, 320, 240, note = "Reaches the first-start wizard."),
+
+        eka2("nokia-e71-rm346", "Nokia E71", "Symbian 9.2", S3, Proof.DRAFT, 320, 240, note = "Does not start yet."),
+        eka2("nokia-n81-8gb-rm179", "Nokia N81 8GB", "Symbian 9.2", S3, Proof.DRAFT, note = "Does not start yet."),
+        eka2("nokia-e5-00-rm632", "Nokia E5-00", "Symbian 9.3", S3, Proof.DRAFT, 320, 240, note = "Reaches the first-start wizard."),
+        eka2("nokia-n95-8gb-rm321", "Nokia N95 8GB (China)", "Symbian 9.2", S3, Proof.DRAFT, note = "The profile is written, but nobody has started this phone yet."),
 
         eka2("nokia-5800-rm356", "Nokia 5800 XpressMusic", "Symbian 9.4", S5, Proof.DESKTOP, 360, 640, touch = Touch.PEN, pad = Pad.FRONT),
         eka2("nokia-c6-00-rm612", "Nokia C6-00", "Symbian 9.4", S5, Proof.DESKTOP, 360, 640, touch = Touch.PEN, pad = Pad.FRONT),
+        eka2("nokia-5230-rm588", "Nokia 5230", "Symbian 9.4", S5, Proof.DRAFT, 360, 640, touch = Touch.PEN, pad = Pad.FRONT, note = "Reaches the first-start region question."),
         eka2("nokia-n97-rm505", "Nokia N97", "Symbian 9.4", S5, Proof.DRAFT, 360, 640, touch = Touch.PEN, pad = Pad.FRONT, note = "Reaches the first-start wizard."),
 
         eka2("nokia-n8-rm596", "Nokia N8", "Symbian^3, Anna, Belle", S4, Proof.DESKTOP, 360, 640, touch = Touch.FINGERS, pad = Pad.FRONT, gl = true),
@@ -110,6 +116,7 @@ object Phones {
         eka2("se-p1i", "Sony Ericsson P1i", "Symbian 9.1, UIQ 3.0", SE, Proof.DESKTOP, maker = "Sony Ericsson", touch = Touch.PEN),
 
         eka1("nokia-9210", "Nokia 9210 Communicator", "Symbian 6.0, Series 80", CO, Proof.DESKTOP, 640, 200, pad = Pad.QWERTY),
+        eka1("nokia-9210i", "Nokia 9210i Communicator", "Symbian 6.0, Series 80", CO, Proof.DESKTOP, 640, 200, pad = Pad.QWERTY),
         eka1("nokia-9500", "Nokia 9500 Communicator", "Symbian 7.0s, Series 80", CO, Proof.DESKTOP, 640, 200, pad = Pad.QWERTY),
         eka1("nokia-7710", "Nokia 7710", "Symbian 7.0s, Series 90", CO, Proof.DESKTOP, 640, 320, touch = Touch.PEN, pad = Pad.FRONT),
     )
