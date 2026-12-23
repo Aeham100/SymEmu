@@ -1,0 +1,46 @@
+# Runs the APK in a real arm64 Android (redroid on GitHub's arm64 runner) without phone firmware and takes pictures.
+# Called by android.yml after each build; when only the test changes, it takes the branch's last built APK.
+name: App on Android
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['arena/**', main]
+    paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/annotate-pictures.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: The APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n SymEmu -D apk 2>/dev/null || {
+            id=$(gh run list -w "Android APK" -b "$GITHUB_REF_NAME" -L 30 --json databaseId,conclusion -q 'map(select(.conclusion == "success"))[0].databaseId')
+            echo "APK of run $id"
+            gh run download "$id" -n SymEmu -D apk
+          }
+          find apk -name '*.apk' | xargs ls -l
+      - name: Android
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq adb unzip python3-pil "linux-modules-extra-$(uname -r)" > /dev/null
+          sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+          grep binder /proc/filesystems
+      - name: Run it
+        run: .github/scripts/android-test.sh "$(find apk -name '*release*.apk' | head -1)" test-out 2>&1 | tee run.log; exit "${PIPESTATUS[0]}"
+      - name: What it looked like
+        if: always()
+        run: |
+          python3 .github/scripts/annotate-pictures.py $(ls test-out/*.png 2>/dev/null | head -9)
+          .github/scripts/annotate-logs.sh run.log test-out/preflight.txt test-out/engine.txt test-out/crash.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SymEmu-on-Android
+          path: test-out

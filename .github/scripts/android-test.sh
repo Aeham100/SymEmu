@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Runs the APK in an arm64 Android (redroid, Android in a container: the runner's own CPU runs the app's native code) and
+# takes pictures of it. No phone firmware: the 808's start check, the app's screens and the built-in open-source Symbian.
+# Usage: android-test.sh APK OUTDIR    (needs docker, adb, binder in the kernel)
+set -uo pipefail
+APK=$1; OUT=$2; P=com.symemu.android; mkdir -p "$OUT"
+sh_() { timeout 40 adb shell "$@" 2>&1 | tr -d '\r'; }
+shot() { timeout 40 adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1: $(stat -c %s "$OUT/$1.png") bytes, on top: $(sh_ dumpsys activity activities | grep -m1 -oE 'topResumedActivity.*|mResumedActivity.*' | cut -c1-140)"; }
+fail=0; bad() { echo "BAD: $*"; fail=1; }
+
+docker run -d --privileged --name android -p 5555:5555 redroid/redroid:14.0.0_64only-latest \
+  androidboot.redroid_width=720 androidboot.redroid_height=1480 androidboot.redroid_dpi=320 androidboot.redroid_gpu_mode=guest > /dev/null || exit 1
+for _ in $(seq 60); do
+  adb connect localhost:5555 > /dev/null 2>&1
+  [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break
+  sleep 3
+done
+echo "Android $(sh_ getprop ro.build.version.release), $(sh_ getprop ro.product.cpu.abilist), kernel $(sh_ uname -r), page $(sh_ getconf PAGE_SIZE)"
+[ "$(sh_ getprop sys.boot_completed)" = 1 ] || { docker logs android | tail; echo "BAD: Android did not start"; exit 1; }
+adb root > /dev/null 2>&1; sleep 2; adb connect localhost:5555 > /dev/null 2>&1
+adb install -g "$APK" || exit 1
+
+adb logcat -c
+sh_ am start -W -n $P/.HomeActivity | grep -E 'Status|TotalTime|Error'
+sleep 4; shot 1-home
+
+sh_ am start -W -n $P/.MainActivity --es action preflight | grep -E 'Status|Error'
+sleep 12; shot 2-808-check
+sh_ "cat /sdcard/Android/data/$P/files/run/preflight-*.log /sdcard/Android/data/$P/files/run/report-*.txt" | tail -40 > "$OUT/preflight.txt"
+grep -q 'preflight ok\|PROBE.*ok' "$OUT/preflight.txt" || bad "the 808's start check"
+
+if unzip -l "$APK" | grep -q assets/open-symbian/rom.img.gz; then
+  sh_ am start -W -n $P/.EmulatorActivity --es phone open-symbian | grep -E 'Status|Error'
+  sleep 25; shot 3-open-symbian
+  sh_ input text help; sh_ input keyevent 66; sleep 5; shot 4-open-symbian-help
+  sh_ "cat /data/data/$P/files/data/*/engine.log" | tail -20 > "$OUT/engine.txt"
+  [ -n "$(sh_ pidof $P:qemu)" ] || bad "the QEMU process is gone"
+else
+  echo "no built-in ROM in this APK"
+fi
+timeout 40 adb logcat -d > "$OUT/logcat.txt"
+grep -aE "FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|dlopen failed" "$OUT/logcat.txt" && bad "a crash in the log"
+grep -aE ' (E|F|W) (AndroidRuntime|DEBUG|libc|SymEmu)|SymEmu' "$OUT/logcat.txt" | tail -60 > "$OUT/crash.txt"
+exit $fail
