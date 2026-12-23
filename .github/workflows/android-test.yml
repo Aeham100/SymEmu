@@ -28,17 +28,24 @@ jobs:
           find apk -name '*.apk' | xargs ls -l
       - name: Android
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq adb unzip python3-pil "linux-modules-extra-$(uname -r)" > /dev/null
-          sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
-          grep binder /proc/filesystems
+          {
+            uname -a; cat /etc/os-release | head -2
+            grep -E 'BINDER|ASHMEM' "/boot/config-$(uname -r)"
+            sudo apt-get update -q
+            sudo apt-get install -yq adb unzip python3-pil
+            grep -q binder /proc/filesystems || {
+              sudo apt-get install -yq "linux-modules-extra-$(uname -r)" || apt-cache search linux-modules-extra | grep azure | tail -5
+              sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+            }
+            grep binder /proc/filesystems
+          } > setup-android.log 2>&1
       - name: Run it
         run: .github/scripts/android-test.sh "$(find apk -name '*release*.apk' | head -1)" test-out 2>&1 | tee run.log; exit "${PIPESTATUS[0]}"
       - name: What it looked like
         if: always()
         run: |
-          python3 .github/scripts/annotate-pictures.py $(ls test-out/*.png 2>/dev/null | head -9)
-          .github/scripts/annotate-logs.sh run.log test-out/preflight.txt test-out/engine.txt test-out/crash.txt
+          python3 .github/scripts/annotate-pictures.py $(ls test-out/*.png 2>/dev/null | head -9) || true
+          .github/scripts/annotate-logs.sh setup-android.log run.log test-out/preflight.txt test-out/engine.txt test-out/crash.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
