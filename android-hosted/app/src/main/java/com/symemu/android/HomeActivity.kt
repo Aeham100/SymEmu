@@ -274,7 +274,7 @@ class HomeActivity : Activity() {
         val s = Sheet(ui, "Settings")
         s.toggle("Sound", "Phones from S60 3rd Edition on", settings.sound) { settings.sound = it }
         s.toggle("Pause when you leave", "A phone waits while you use another app", settings.pauseInBackground) { settings.pauseInBackground = it }
-        s.toggle("Remember where you left", "Saves the phone's state when you leave, where it can (about 100 MB each)", settings.autoSave) { settings.autoSave = it }
+        s.toggle("Remember where you left", "Saves the phone's state when you leave, where it can (about 120 MB each)", settings.autoSave) { settings.autoSave = it }
         s.toggle("Sharp pixels", "Off: smoother picture", settings.sharpPixels) { settings.sharpPixels = it }
         s.toggle("Key vibration", "", settings.haptics) { settings.haptics = it }
         s.item("Nokia 808 start check", "Whether this phone can run the 808 without an emulator, and its logs") { startActivity(Intent(this, MainActivity::class.java)) }
