@@ -2,7 +2,7 @@
 
 SymEmu's own changes. What came from Qembian is in Qembian's history.
 
-## 1.0.0-beta1.5 (2026-12-23)
+## 1.0.0-beta1.5 (2026-12-24)
 
 ### Added
 
@@ -15,7 +15,7 @@ SymEmu's own changes. What came from Qembian is in Qembian's history.
   Polish and Ukrainian. Arabic and Persian run from right to left.
 - **Dark, light and system themes** for all screens and the controls around a running phone, with a fading change.
 - Open-source licenses in the app.
-- `tools/symemu/pack.py --app-assets`; tests for the builder, the translations, and the app's screens on Android 12, 14 and 16.
+- `tools/symemu/pack.py --app-assets`; tests for the builder, the translations, and the app's screens on Android 10 to 16.
 
 ### Changed
 

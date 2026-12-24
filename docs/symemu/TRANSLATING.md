@@ -19,6 +19,8 @@ The translations were not made by native speakers. Corrections are welcome: chan
 a pull request.
 
 - Keep `%1$s` and `%2$s`; their order may change. Keep `\n`, `.symphone`, and names such as QEMU and SymEmu.
+- In Arabic and Persian, a Latin name that starts with a number or a dot (`808 PureView`, `.symphone`) has an invisible left-to-right mark
+  (U+200E) before it: keep it, or the name is shown in the wrong order.
 - Write a real apostrophe (’), not `'`.
 - Logs, `phone.json`, the licenses and what a phone shows on its own screen are not translated.
 

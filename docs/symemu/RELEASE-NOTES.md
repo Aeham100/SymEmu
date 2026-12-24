@@ -36,8 +36,8 @@ Classic Symbian phones on Android, based on [Qembian](https://github.com/emgfc/q
 
 | | State |
 |---|---|
-| The app | @TESTED@. Not yet tried on a real phone |
-| Languages and themes | Each of the 20 languages chosen in the running app: no English left on its screens, still there after a restart. Themes the same. The translations were not checked by native speakers |
+| The app | Used through its screens on Android 10, 11, 12, 13, 14 and 15 (ARM64, in a container) and on Android 16 (Google's emulator, without starting a phone). Not yet tried on a real device |
+| Languages and themes | Each of the 20 languages chosen in the running app: no English left on its main screens, still there after a restart. Each theme chosen, and still there after a restart. The translations were not checked by native speakers |
 | Firmware Builder | For nine phones, at least one of each kind of firmware file, it makes the same images as Qembian's own PC tools, from made-up test files in the makers' formats. **Not yet tried with a real firmware file** |
 | Open Symbian | Starts and takes commands by keyboard and touch |
 | Nokia 808 | Qembian ran it on real Android phones. SymEmu's version passes its start check, but has not been tried with firmware |

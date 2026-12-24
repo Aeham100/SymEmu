@@ -73,6 +73,7 @@ cd android-hosted && ./gradlew testDebugUnitTest
 .github/scripts/android-test.sh APK OUTDIR      # an arm64 Linux machine with Docker and binder
 ```
 
-The last one starts the APK in a real Android (`ANDROID=14.0.0` and others), then uses the app like a person
+The last one starts the APK in a real Android (`ANDROID=10.0.0` to `15.0.0`), then uses the app like a person
 (`android-ui-test.py`): it chooses each of the 20 languages and looks for English that is left, changes the theme and restarts the app, and
-takes made-up flash files through the Firmware Builder, the export, the import and the emulator.
+takes made-up flash files through the Firmware Builder, the export, the import and the emulator. Android 16 does not start in a
+container on GitHub's machines: `android-screens-test.sh` does the same in Google's emulator on an x86 PC, except starting a phone.

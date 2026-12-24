@@ -27,8 +27,13 @@ New in this version: the **Firmware Builder**, **20 languages**, and **dark, lig
 ([changelog](CHANGELOG.md)).
 
 <p>
-<img src="docs/symemu/images/home.webp" width="240" alt="SymEmu's start page: Open Symbian, and the phones you can add by Symbian version">
+<img src="docs/symemu/images/home.webp" width="240" alt="SymEmu's start page in the dark theme: Open Symbian, and the phones you can add by Symbian version">
 <img src="docs/symemu/images/open-symbian.webp" width="240" alt="Open Symbian's text shell after the help command, with the on-screen keyboard">
+<img src="docs/symemu/images/firmware-builder.webp" width="240" alt="The Firmware Builder with an N-Gage QD project: components, options and the check (made with test files)">
+</p>
+<p>
+<img src="docs/symemu/images/settings.webp" width="240" alt="The settings in the light theme">
+<img src="docs/symemu/images/arabic.webp" width="240" alt="The settings in Arabic, from right to left">
 <img src="docs/symemu/images/808-check.webp" width="240" alt="The Nokia 808 page: each check of the Android phone with its result">
 </p>
 
