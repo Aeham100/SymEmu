@@ -17,8 +17,8 @@ jobs:
         run: |
           mkdir -p control/lib/arm64-v8a control/lib/x86_64 control/classes; cd control
           bt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); pf=$(ls -d $ANDROID_HOME/platforms/android-3[56]* | sort -V | head -1); cc=$(ls -d $ANDROID_HOME/ndk/* | sort -V | tail -1)/toolchains/llvm/prebuilt/linux-x86_64/bin
-          $cc/aarch64-linux-android30-clang -shared -fPIC -O2 -Wl,-z,max-page-size=16384 -o lib/arm64-v8a/libcontrol.so ../.github/probe/control.c -landroid
-          $cc/x86_64-linux-android30-clang -shared -fPIC -O2 -o lib/x86_64/libcontrol.so ../.github/probe/control.c -landroid
+          $cc/aarch64-linux-android30-clang -shared -fPIC -O2 -Wl,-z,max-page-size=16384 -o lib/arm64-v8a/libcontrol.so ../.github/probe/control.c -landroid -llog
+          $cc/x86_64-linux-android30-clang -shared -fPIC -O2 -o lib/x86_64/libcontrol.so ../.github/probe/control.c -landroid -llog
           javac -source 8 -target 8 -cp $pf/android.jar -d classes ../.github/probe/C.java
           $bt/d8 --min-api 30 --lib $pf/android.jar --output . $(find classes -name '*.class')
           $bt/aapt2 link -o u.apk --manifest ../.github/probe/AndroidManifest.xml -I $pf/android.jar
