@@ -162,6 +162,17 @@ def shot(name):
     return p
 
 
+def phone_shot(name):
+    """Open Symbian runs: its picture has to be there, soon"""
+    for _ in range(5):
+        p = shot(name)
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'phone-picture.py'), p], capture_output=True, text=True)
+        if r.returncode == 0:
+            return
+        time.sleep(3)
+    fail(f'no picture from the phone: {name},{r.stdout.rstrip()}{r.stderr[-200:]}')
+
+
 def light(name):
     """how light the screen is, 0-255"""
     try:
@@ -895,7 +906,7 @@ def behind():
         return fail(f'the phone did not start: {on_top()}')
     time.sleep(8)
     one = pid()
-    shot('f-9-phone')
+    phone_shot('f-9-phone')
     choose('start_emulator')                                # the phone is on: nothing happens
     if not at('.EmulatorActivity') or pid() != one:
         fail('Start Emulator over the running phone does something')
@@ -923,7 +934,7 @@ def behind():
     time.sleep(10)
     if not at('.EmulatorActivity', 15) or pid() in ('', one):
         fail(f'the saved state was not loaded: {on_top()}, process {one}, now {pid()!r}')
-    shot('f-11-loaded')
+    phone_shot('f-11-loaded')
     one = pid()
     choose('my_devices')
     at('.DevicesActivity')

@@ -4,7 +4,7 @@ name: Android APK
 on:
   push:
     branches: [main, 'arena/**']
-    paths-ignore: ['**.md', 'docs/**', '.github/workflows/open-symbian-rom.yml', '.github/workflows/release.yml', 'patches/linux_build/**', '.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/android-ui-test.py', '.github/scripts/android-screens-test.sh', '.github/scripts/annotate-pictures.py']
+    paths-ignore: ['**.md', 'docs/**', '.github/workflows/open-symbian-rom.yml', '.github/workflows/release.yml', 'patches/linux_build/**', '.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/android-ui-test.py', '.github/scripts/android-screens-test.sh', '.github/scripts/phone-picture.py', '.github/scripts/annotate-pictures.py']
   workflow_dispatch:
 permissions:
   contents: read

@@ -125,7 +125,8 @@ static DisplaySurface *con_surface;     /* main loop only */
 static void present_one(ANativeWindow *w, const uint32_t *src, int sw, int sh, int k)
 {
     ANativeWindow_Buffer b;
-    ANativeWindow_setBuffersGeometry(w, sw * k, sh * k, WINDOW_FORMAT_RGBX_8888);
+    /* not RGBX_8888, although nothing is transparent: an Android 12 with software graphics (redroid's) shows that one black */
+    ANativeWindow_setBuffersGeometry(w, sw * k, sh * k, WINDOW_FORMAT_RGBA_8888);
     if (ANativeWindow_lock(w, &b, NULL) != 0) {
         return;
     }
@@ -139,7 +140,7 @@ static void present_one(ANativeWindow *w, const uint32_t *src, int sw, int sh, i
         }
         const uint32_t *i = src + (size_t)(y / k) * sw;
         if (k == 1) {
-            for (int x = 0; x < dw; x++) {          /* 0x00RRGGBB -> R, G, B, X bytes */
+            for (int x = 0; x < dw; x++) {          /* 0x00RRGGBB -> R, G, B, A bytes */
                 uint32_t p = i[x];
                 o[x] = 0xff000000u | (p & 0xff00) | (p >> 16 & 0xff) | (p & 0xff) << 16;
             }

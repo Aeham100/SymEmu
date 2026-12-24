@@ -10,6 +10,9 @@ sh_() { timeout 40 adb shell "$@" 2>&1 | tr -d '\r'; }
 shot() { timeout 40 adb exec-out screencap -p > "$OUT/$1.png"; echo "picture $1: $(stat -c %s "$OUT/$1.png") bytes, on top: $(sh_ dumpsys activity activities | grep -oE 'topResumedActivity.*|mResumedActivity.*' | sed -n 1p | cut -c1-140)"; }
 fail=0; bad() { echo "BAD: $*"; fail=1; }
 
+# the phone's own picture has to be on the screen, not only its keys around a black hole
+phone() { shot "$1"; python3 "$(dirname "$0")/phone-picture.py" "$OUT/$1.png" || bad "no picture from the phone: $1"; }
+
 image=redroid/redroid:${ANDROID:-14.0.0}_64only-latest
 docker pull -q "$image" || { image=redroid/redroid:$ANDROID-latest; docker pull -q "$image"; }     # the older ones have 32-bit parts
 docker run -d --privileged --name android -p 15555:5555 "$image" \
@@ -43,11 +46,11 @@ grep -a '^PROBE' "$OUT/preflight.txt" | grep -av ' lowmap ' | cut -c1-160
 unzip -Z1 "$APK" > "$OUT/apk-files.txt"; grep -F assets/ "$OUT/apk-files.txt"
 if grep -qx assets/open-symbian/rom.img.gzip "$OUT/apk-files.txt"; then
   sh_ am start -W -n $P/.EmulatorActivity --es phone open-symbian | grep -E 'Status|Error'
-  sleep 25; shot 3-open-symbian
-  sh_ input text help; sh_ input keyevent 66; sleep 5; shot 4-open-symbian-help
+  sleep 25; phone 3-open-symbian
+  sh_ input text help; sh_ input keyevent 66; sleep 5; phone 4-open-symbian-help
   # the same by touch, on the app's own keys: "ps" and Enter (places for this 720x1480 screen)
   sh_ input keyevent 62; sleep 1             # help's "Press any key to continue"
-  for at in "684 1150" "120 1245" "655 1430"; do sh_ input swipe $at $at 120; sleep 1; done; sleep 4; shot 5-open-symbian-touch
+  for at in "684 1150" "120 1245" "655 1430"; do sh_ input swipe $at $at 120; sleep 1; done; sleep 4; phone 5-open-symbian-touch
   sh_ "cat /data/data/$P/files/data/*/engine.log" | tail -20 > "$OUT/engine.txt"
   [ -n "$(sh_ pidof $P:qemu)" ] || bad "the QEMU process is gone"
 else

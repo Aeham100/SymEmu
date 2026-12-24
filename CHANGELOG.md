@@ -12,6 +12,9 @@ SymEmu's own changes. What came from Qembian is in Qembian's history.
   fills the ROM. The same mistake could happen with the 7650, N-Gage, N-Gage QD, 3660, 6600, 3230, 7610, 6670 and 6260.
 - The order in which files are added no longer matters, and one part's file never takes the place of another's.
 - Projects made with beta1.5 are put right when they are opened.
+- **Running phones:** the phone's picture was black at times on an Android 12 test system with software graphics, also with
+  beta1.5. Google's own Android 12 shows the same pixel format rightly. The app now uses the more common RGBA_8888, which
+  both show, and the tests check that the phone's picture is really on the screen.
 
 ### Added
 

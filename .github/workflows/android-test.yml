@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['arena/**', main]
-    paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/android-ui-test.py', '.github/scripts/android-screens-test.sh', '.github/scripts/annotate-pictures.py']
+    paths: ['.github/workflows/android-test.yml', '.github/scripts/android-test.sh', '.github/scripts/android-ui-test.py', '.github/scripts/android-screens-test.sh', '.github/scripts/phone-picture.py', '.github/scripts/annotate-pictures.py']
 permissions:
   contents: write        # the pictures become blobs, nothing is committed
   actions: read
