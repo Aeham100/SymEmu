@@ -19,7 +19,12 @@ jobs:
         run: |
           gh run download 51594023319 -n SymEmu -D apk
           { sudo apt-get update -q; sudo apt-get install -yq adb python3-pil
-            grep -q binder /proc/filesystems || { sudo apt-get install -yq "linux-modules-extra-$(uname -r)"; sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; }; } > setup.log 2>&1
+            grep -q binder /proc/filesystems || {
+              sudo apt-get install -yq "linux-modules-extra-$(uname -r)" || apt-cache search linux-modules-extra | grep azure | tail -5
+              sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+            }
+            grep binder /proc/filesystems
+          } > setup.log 2>&1 || { echo "::error::$(tail -c 900 setup.log | tr '\n' ' ')"; exit 1; }
       - name: Probe
         shell: bash {0}
         run: |
