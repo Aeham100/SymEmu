@@ -60,4 +60,9 @@ python3 -u "$(dirname "$0")/android-ui-test.py" "$OUT" || fail=1
 timeout 40 adb logcat -d > "$OUT/logcat.txt"
 grep -aE "FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|dlopen failed" "$OUT/logcat.txt" | grep -av bluetooth && bad "a crash in the log"      # the container has no Bluetooth chip, Android's service dies of it
 grep -aE ' (E|F|W) (AndroidRuntime|DEBUG|libc|SymEmu)|SymEmu' "$OUT/logcat.txt" | tail -60 > "$OUT/crash.txt"
+[ $fail = 0 ] || {      # whether Android's own services died first
+  echo "-- services:"; adb logcat -d -b all | grep -aE "gralloc-mapper is missing|hwservicemanager|lowmemorykiller|lmkd|serviceDied|binderDied|has died" | head -12 | cut -c1-220
+  adb shell getprop | tr -d '\r' | grep -E "init.svc.*(gralloc|hwservice|composer|surfaceflinger)"
+  echo "-- kernel:"; sudo dmesg | grep -iE "oom|killed process|out of memory|segfault|init: .*(exited|killed|signal|crash)" | tail -15 | cut -c1-220; free -m | sed -n 2p
+}
 exit $fail
