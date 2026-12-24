@@ -22,7 +22,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 | 112.020.0311 (Feature Pack 1) | 2012-06-26 | Euro 3 (language file 03.01) | unknown | [Profile](../../models/nokia-808-rm807/firmware/112.020.0311/firmware.toml) |
 | 112.020.0309 (first version sold) | unknown | unknown | unknown | [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

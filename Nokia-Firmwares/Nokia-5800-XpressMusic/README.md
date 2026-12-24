@@ -33,7 +33,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 | 10.0.010 | unknown | unknown | unknown | [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
 | 10.0.009 (first version sold) | unknown | unknown | unknown | [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

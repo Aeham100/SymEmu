@@ -22,7 +22,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 | 5.0737 (files `RM84_50737301`) | unknown | unknown | unknown | [Device page](../../docs/devices/nokia-n70-rm84/bring-up.md) |
 | 5.0705.3.0.1 | 2007-01-30 | unknown | unknown | [Blog](https://nokiainside.blogspot.com/2008/04/how-to-check-your-firmware-version.html) |
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

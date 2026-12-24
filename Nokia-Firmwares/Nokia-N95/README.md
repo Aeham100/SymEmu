@@ -20,14 +20,16 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 |---|---|---|---|---|
 | 35.0.002 | 2009-11-18 | unknown | unknown | [Profile](../../models/nokia-n95-rm159/firmware/35.0.002/firmware.toml), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
 | 31.0.017 | 2008-12-16 | unknown | unknown | [Profile](../../models/nokia-n95-rm159/firmware/31.0.017/firmware.toml), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
-| 30.0.015 | unknown | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
+| 30.0.015 | 2008-07-15 | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
 | 21.0.016 | 2008-02-14 | unknown | unknown | [Profile](../../models/nokia-n95-rm159/firmware/21.0.016/firmware.toml), [Forum](https://allaboutsymbian.com/forum/thread/58226/), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
-| 20.0.015 | unknown | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
-| 12.0.013 | unknown | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
-| 11.0.026 | unknown | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/) |
+| 20.0.015 | 2007-11-13 | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
+| 12.0.014 (regional variant of 12.0.013) | 2007-06-19 | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/) |
+| 12.0.013 | 2007-06-19 | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/), [Wiki](https://web.archive.org/web/20120714120217/http:/www.developer.nokia.com/Community/Wiki/Nokia_firmware_change_logs) |
+| 11.0.026 | 2007-04-17 | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/) |
 | 10.0.018 | 2007-03-15 | unknown | unknown | [Forum](https://allaboutsymbian.com/forum/thread/58226/) |
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

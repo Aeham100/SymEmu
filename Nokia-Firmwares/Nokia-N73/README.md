@@ -23,7 +23,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 | 3.0713.1.0.2 (RM-133) | unknown | unknown | unknown | [Blog](https://nokiainside.blogspot.com/2008/04/how-to-check-your-firmware-version.html) |
 | 3.0638.0.0.3 (RM-133, Music Edition) | unknown | unknown | unknown | [Blog](https://nokiainside.blogspot.com/2008/04/how-to-check-your-firmware-version.html) |
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

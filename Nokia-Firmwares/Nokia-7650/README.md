@@ -20,7 +20,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 |---|---|---|---|---|
 | 5.06 | 2003-06 | unknown | unknown | [Device page](../../docs/devices/nokia-7650-nhl2/bring-up.md), [Blog](https://nokiainside.blogspot.com/2008/04/how-to-check-your-firmware-version.html) |
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

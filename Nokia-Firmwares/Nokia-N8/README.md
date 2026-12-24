@@ -30,7 +30,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 The repository writes 011.012, 013.016 and 025.007 where the wiki writes 11.012, 13.016 and 25.007. They are the same
 versions. The regions listed are those of the packages Qembian was tested with; others exist.
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

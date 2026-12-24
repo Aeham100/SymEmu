@@ -20,7 +20,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 |---|---|---|---|---|
 | 3.0633.09.04 | 2006-11-20 | unknown | 0530150 | [Profile](../../models/nokia-e61-rm89/firmware/3.0633.09.04/firmware.toml), [Blog](https://nokiainside.blogspot.com/2008/04/how-to-check-your-firmware-version.html) |
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 

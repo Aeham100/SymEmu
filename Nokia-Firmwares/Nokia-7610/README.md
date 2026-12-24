@@ -24,7 +24,8 @@ Versions that a source names, newest first. The list may be incomplete. None of 
 These two rows are probably the same firmware: this repository calls it V 4.20, while the file number 706420 matches the
 7.0642.0 of the other source. Compare your file names, not only the version number.
 
-"unknown" means that neither this repository nor the source gives the value.
+"Date" is the date of the software itself, not the day of its release. "unknown" means that neither this repository nor the listed
+source gives the value.
 
 ## Firmware requirements
 
