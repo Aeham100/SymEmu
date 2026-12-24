@@ -47,7 +47,7 @@ Classic Symbian phones on Android, based on [Qembian](https://github.com/emgfc/q
 ## Known limits
 
 - No firmware is included, and none is offered for download.
-- Phones after Symbian 9 (N73, N95, E71, 5800, N8, 808 and others) still need a PC to make their package
+- Phones from Symbian 9 on (N73, N95, E71, 5800, N8, 808 and others) still need a PC to make their package
   ([how](FIRMWARE.md)): each needs a kernel built for it. The Firmware Builder recognises their files and says so.
 - A phone works best with the firmware version Qembian was made for; the Firmware Builder names it and warns about others.
 - MP3 and AAC are silent on all phones. Phones before S60 3rd Edition have no sound at all.

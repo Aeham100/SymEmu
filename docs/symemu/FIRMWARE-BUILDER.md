@@ -73,7 +73,7 @@ it compares the name, the size and the place of the kernel.
 
 Files can have any name. The names above are the ones the emulator's boards were made with; an equal name counts as a hint.
 
-## Phones after Symbian 9
+## Phones from Symbian 9 on
 
 Firmware of the N73, N95, E71, 5800, N8, 808 and other later phones is recognised and refused with the reason: these phones need
 qembian's open-source kernel, built for each phone on a PC, inside their system image. See [FIRMWARE.md](FIRMWARE.md). The app adds,

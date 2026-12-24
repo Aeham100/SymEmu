@@ -105,3 +105,65 @@ jobs:
         with:
           name: SymEmu-screens-on-Android-16
           path: test-out
+  install:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: The APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n SymEmu -D apk 2>/dev/null || {
+            # the newest one on this branch; a failed build leaves a small artifact with logs only
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=SymEmu&per_page=50" --jq \
+              "[.artifacts[] | select(.workflow_run.head_branch == \"$GITHUB_REF_NAME\" and .size_in_bytes > 20000000 and (.expired | not))][0].workflow_run.id")
+            gh run download "$id" -n SymEmu -D apk
+            echo "::warning title=Not this commit's APK::run $id, commit $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .head_sha)"
+          }
+          find apk -name '*.apk' | xargs ls -l
+      - name: Android
+        run: |
+          {
+            uname -a; cat /etc/os-release | head -2
+            grep -E 'BINDER|ASHMEM' "/boot/config-$(uname -r)"
+            sudo apt-get update -q
+            sudo apt-get install -yq adb unzip python3-pil
+            grep -q binder /proc/filesystems || {
+              sudo apt-get install -yq "linux-modules-extra-$(uname -r)" || apt-cache search linux-modules-extra | grep azure | tail -5
+              sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+            }
+            grep binder /proc/filesystems
+          } > setup-android.log 2>&1
+      - name: Over the version before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash {0}
+        run: |
+          # beta 1, the release APK over it, the debug APK over that: each has to install and start, and what the user has stays
+          exec > >(tee run.log) 2>&1
+          gh release download v1.0.0-beta1 -p '*.apk' -D before
+          export ANDROID_SERIAL=localhost:15555
+          P=com.symemu.android; fail=0; bad() { echo "BAD: $*"; fail=1; }
+          s() { timeout 40 adb shell "$@" 2>&1 | tr -d '\r'; }
+          docker run -d --privileged --name android -p 15555:5555 redroid/redroid:14.0.0_64only-latest androidboot.redroid_width=720 \
+            androidboot.redroid_height=1480 androidboot.redroid_dpi=320 androidboot.redroid_gpu_mode=guest > /dev/null || exit 1
+          for _ in $(seq 100); do adb connect localhost:15555 > /dev/null 2>&1; [ "$(s getprop sys.boot_completed)" = 1 ] && break; sleep 3; done
+          adb root > /dev/null; sleep 2; adb connect localhost:15555 > /dev/null; sleep 3
+          start() {
+            s am start -W -n $P/.HomeActivity | grep -E 'Status|Error'; sleep 4
+            [ -n "$(s pidof $P)" ] || bad "$1 does not run"
+            echo "$1: version $(s dumpsys package $P | sed -n 's/.*versionName=//p' | head -1), debuggable $(s dumpsys package $P | grep -c 'DEBUGGABLE'), on top: $(s dumpsys activity activities | grep -oE 'topResumedActivity.*' | grep -c $P)"
+          }
+          adb install before/*.apk || bad "the version before does not install"; start before
+          uid=$(s stat -c %u /data/data/$P)
+          s "mkdir -p /data/data/$P/files/phones/mine; echo kept > /data/data/$P/files/phones/mine/file; chown -R $uid:$uid /data/data/$P/files/phones"
+          adb install -r "$(find apk -name '*release*.apk')" || bad "the release APK does not install over it"; start release
+          adb install -r "$(find apk -name '*debug*.apk')" || bad "the debug APK does not install over it"; start debug
+          [ "$(s cat /data/data/$P/files/phones/mine/file)" = kept ] && echo "the phones stayed" || bad "the phones are gone"
+          adb logcat -d | grep -aE "FATAL EXCEPTION" -A4 | grep -a symemu && bad "a crash"
+          adb uninstall $P
+          [ $fail = 0 ] && echo "all well"; exit $fail
+      - name: What it said
+        if: always()
+        run: echo "::notice title=install::$(sed -e 's/%/%25/g' run.log | awk '{printf "%s%%0A", $0}')"
