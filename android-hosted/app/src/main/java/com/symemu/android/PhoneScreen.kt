@@ -3,6 +3,9 @@
 package com.symemu.android
 
 import android.content.Intent
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.util.ULocale
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateUtils
@@ -25,7 +28,9 @@ abstract class PhoneScreen : Screen() {
     /** when a phone ran last, 0: never. Its engine's log tells it for the runs before beta 2 */
     protected fun usedAt(m: PhoneModel) = maxOf(settings.usedAt(m.id), File(store.dataDir(m.id), "engine.log").lastModified())
 
-    protected fun ago(at: Long): CharSequence = DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+    protected fun ago(at: Long): CharSequence = if (System.currentTimeMillis() - at in 0 until DateUtils.MINUTE_IN_MILLIS) RelativeDateTimeFormatter.getInstance(ULocale.getDefault(), null,
+        RelativeDateTimeFormatter.Style.LONG, DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE).format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
+        else DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
 
     /** the state the phone was left in, when it can still be loaded */
     private fun left(m: PhoneModel): SaveState? = if (!m.saveStates) null else store.installed(m.id)?.let { p ->

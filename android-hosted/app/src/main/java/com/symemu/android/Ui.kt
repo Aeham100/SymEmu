@@ -42,6 +42,7 @@ class Palette(val dark: Boolean) {
 }
 
 class Ui(val ctx: Context) {
+    val rtl get() = ctx.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     val c = Palette((ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
     private val d = ctx.resources.displayMetrics.density
     fun dp(v: Int) = (v * d + 0.5f).toInt()

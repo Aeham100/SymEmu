@@ -17,6 +17,7 @@ docker run -d --privileged --name android -p 15555:5555 "$image" \
 for _ in $(seq 100); do
   adb connect localhost:15555 > /dev/null 2>&1
   [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break
+  adb devices | grep -q "$ANDROID_SERIAL.*offline" && adb disconnect "$ANDROID_SERIAL" > /dev/null      # connected too early, it stays offline
   sleep 3
 done
 echo "Android $(sh_ getprop ro.build.version.release), $(sh_ getprop ro.product.cpu.abilist), kernel $(sh_ uname -r), page $(sh_ getconf PAGE_SIZE)"

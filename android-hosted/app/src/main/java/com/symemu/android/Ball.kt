@@ -34,27 +34,29 @@ data class Ball(
     /** goes to the nearer edge when it is let go */
     val edge: Boolean = true,
     val tall: Spot = TALL, val wide: Spot = WIDE,
+    /** the user chose the upright place. Until then it is on the side where the language's lines end, so it covers less */
+    val placed: Boolean = false,
 ) {
-    fun spot(isWide: Boolean) = if (isWide) wide else tall
+    fun spot(isWide: Boolean, rtl: Boolean = false) = if (isWide) wide else if (rtl && !placed) tall.copy(x = 1f - tall.x) else tall
 
     /** the ball was let go here */
     fun moved(isWide: Boolean, to: Spot): Ball {
         val s = if (edge) to.copy(x = if (to.x < 0.5f) 0f else 1f) else to
-        return if (isWide) copy(wide = s) else copy(tall = s)
+        return if (isWide) copy(wide = s) else copy(tall = s, placed = true)
     }
 
-    fun toEdge(right: Boolean) = (if (right) 1f else 0f).let { copy(edge = true, tall = tall.copy(x = it), wide = wide.copy(x = it)) }
-    fun reset() = copy(edge = true, tall = TALL, wide = WIDE)
+    fun toEdge(right: Boolean) = (if (right) 1f else 0f).let { copy(edge = true, tall = tall.copy(x = it), wide = wide.copy(x = it), placed = true) }
+    fun reset() = copy(edge = true, tall = TALL, wide = WIDE, placed = false)
 
     fun json(): String = JSONObject().put("on", on).put("icon", icon.name).put("size", size).put("opacity", opacity).put("vibrate", vibrate)
         .put("in_phone", inPhone).put("outside", outside).put("edge", edge).put("tall_x", tall.x.toDouble()).put("tall_y", tall.y.toDouble())
-        .put("wide_x", wide.x.toDouble()).put("wide_y", wide.y.toDouble()).toString(1)
+        .put("wide_x", wide.x.toDouble()).put("wide_y", wide.y.toDouble()).put("placed", placed).toString(1)
 
     companion object {
         val SIZES = listOf(46 to R.string.small, 52 to R.string.medium, 64 to R.string.large)
         val OPACITIES = listOf(100, 80, 60, 40)
-        /** upright: at the right edge, above the keys of a running phone; lying: at the left edge, where the keys are not */
-        val TALL = Spot(1f, 0.45f)
+        /** upright: at the right edge, beside a heading of the first screen, above the keys of a running phone; lying: at the left edge, where the keys are not */
+        val TALL = Spot(1f, 0.27f)
         val WIDE = Spot(0f, 0.6f)
 
         fun parse(s: String): Ball = try {
@@ -62,7 +64,7 @@ data class Ball(
             fun at(n: String, d: Float) = o.optDouble(n, d.toDouble()).toFloat().let { if (it in 0f..1f) it else d }
             Ball(o.optBoolean("on", d.on), BallIcon.entries.find { it.name == o.optString("icon") } ?: d.icon, o.optInt("size", d.size).coerceIn(SIZES.first().first, SIZES.last().first),
                 o.optInt("opacity", d.opacity).coerceIn(OPACITIES.last(), 100), o.optBoolean("vibrate", d.vibrate), o.optBoolean("in_phone", d.inPhone), o.optBoolean("outside", d.outside),
-                o.optBoolean("edge", d.edge), Spot(at("tall_x", TALL.x), at("tall_y", TALL.y)), Spot(at("wide_x", WIDE.x), at("wide_y", WIDE.y)))
+                o.optBoolean("edge", d.edge), Spot(at("tall_x", TALL.x), at("tall_y", TALL.y)), Spot(at("wide_x", WIDE.x), at("wide_y", WIDE.y)), o.optBoolean("placed", d.placed))
         } catch (e: Exception) { Ball() }
     }
 }

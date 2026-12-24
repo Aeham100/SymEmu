@@ -98,11 +98,13 @@ def match(n, want):
 
 
 def find(want, scroll=0, last=False, seconds=0):
-    """the first (or last) thing on the screen with this text; scrolls down for it"""
+    """the first (or last) thing on the screen with this text; scrolls down for it, and up again: a swipe can go too far"""
     end = time.time() + seconds
     while True:
-        for i in range(scroll + 1):
-            hits = [n for n in screen() if match(n, want)]
+        up, was = 0, None
+        for i in range(2 * scroll + 1):
+            now = screen()
+            hits = [n for n in now if match(n, want)]
             # since Android 15 a page also runs under the bars, where a touch is Android's: up with what is there
             if hits and not any(n.free() for n in hits):
                 sh('input swipe 360 900 360 660 300' if hits[0].y0 > BARS[0] else 'input swipe 360 660 360 900 300')
@@ -111,8 +113,14 @@ def find(want, scroll=0, last=False, seconds=0):
             hits = [n for n in hits if n.free()]
             if hits:
                 return hits[-1 if last else 0]
-            if i < scroll:
-                sh('input swipe 360 1150 360 560 350')
+            at_end = was is not None and [(n.text, n.y0) for n in now] == was
+            was = [(n.text, n.y0) for n in now]
+            if scroll and not up and (i >= scroll or at_end):
+                up, was = 1, None
+            elif at_end or i == 2 * scroll:
+                break
+            if scroll:
+                sh('input swipe 360 660 360 1150 350' if up else 'input swipe 360 1150 360 560 350')
                 time.sleep(0.6)
         if time.time() >= end:
             return None
@@ -415,6 +423,7 @@ def give(phone, f, to=None):
             o.write(z.read())
         p = f'{OUT}/{f}'
     adb('push', p, '/sdcard/Download/' + (to or f))
+    sh(f'touch "/sdcard/Download/{to or f}"')               # the newest is at the top of the file picker
     if p.startswith(OUT):
         os.remove(p)
 
@@ -648,7 +657,7 @@ def nokia3650():
     expect('both', SYSTEM, CONTENT)
     shot('3650-2-both')
     s = ' '.join(texts(screen()))
-    if not re.search(r'19 MB|18[.]\d+ MB', s) or not re.search(r'1[.]\d+ MB', s) or s.count(EN['fit_name']) != 2:
+    if not re.search(r'19\sMB|18[.]\d+\sMB', s) or not re.search(r'1[.]\d+\sMB', s) or s.count(EN['fit_name']) != 2:
         fail(f'3650: sizes or states are missing: {s[:600]}')
     stop()
     start('BuilderActivity')
@@ -685,7 +694,7 @@ def nokia3650():
 # ---- the Floating Ball
 
 def on_top():
-    m = re.search(r'(?:topResumedActivity|mResumedActivity)\S*ActivityRecord\{\S+ \S+ (\S+)', sh('dumpsys activity activities'))
+    m = re.search(r'(?:topResumedActivity|mResumedActivity)[=: ]+ActivityRecord\{\S+ \S+ (\S+)', sh('dumpsys activity activities'))
     return m[1].split('/')[-1].strip('}') if m else '?'
 
 
@@ -714,8 +723,8 @@ def choose(k):
 
 
 def switch(k):
-    """turns a switch of the settings"""
-    n = find(EN[k], scroll=8, last=True)
+    """turns a switch of the settings, by the words below its name: the ball itself has the same name"""
+    n = find(EN[k + '_note'], scroll=8)
     if n is None:
         return fail(f'no switch {k}')
     n.tap()
@@ -727,12 +736,35 @@ def over():
     return re.findall(r'Window\{\S+ \S+ SymEmu\}', sh('dumpsys window windows | grep "Window #"'))
 
 
+def home():
+    """the first screen from top to bottom, its row of phones, and lying"""
+    stop()
+    start('HomeActivity')
+    for name, move in (('h-home-2', '360 1200 360 300 300'), ('h-home-3', '360 1300 360 200 300')):
+        sh('input swipe ' + move)
+        time.sleep(1)
+        shot(name)
+    row = find('Open Symbian', seconds=2)
+    if row:
+        sh(f'input swipe 640 {(row.y0 + row.y1) // 2} 60 {(row.y0 + row.y1) // 2} 250')
+        time.sleep(1.5)
+        shot('h-home-4')
+    else:
+        fail(f'the home screen does not show Open Symbian: {texts(screen())[:12]}')
+    sh('settings put system user_rotation 1')
+    time.sleep(3)
+    shot('h-home-landscape')
+    sh('settings put system user_rotation 0')
+    time.sleep(3)
+    stop()
+
+
 def floating():
     sh(f'appops set {P} SYSTEM_ALERT_WINDOW deny; rm -f /data/data/{P}/files/ball.json')
     stop()
     start('HomeActivity')
     b = ball()
-    if b is None or b.x1 < 700 or not 500 < b.y0 < 760:
+    if b is None or b.x1 < 700 or not 300 < b.y0 < 460:
         return fail(f'no Floating Ball at its first place: {b and (b.x0, b.y0, b.x1, b.y1)}')
     shot('f-1-home')
     b.tap()
@@ -911,7 +943,7 @@ if m:
     BARS[1] = int(m[0])
 print(f'Android\'s bars: above {BARS[0]}, below {BARS[1]}' + ('' if m else ' (not said by Android)'))
 sh('settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
-for f in (themes, firmware, nokia3650, rotate, floating, rtl_dark, languages):
+for f in (themes, firmware, nokia3650, rotate, home, floating, rtl_dark, languages):
     t = time.time()
     try:
         f()

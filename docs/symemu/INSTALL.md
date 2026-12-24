@@ -25,7 +25,7 @@ so export them in the Firmware Manager before.
 
 ## Language and theme
 
-Open **Settings** (the gear on the start page).
+Open **Settings** (the gear on the home screen, or the Floating Ball).
 
 - **Language:** 20 languages, or the language of your Android. The app changes at once. On Android 13 and newer the same choice is also in
   Android's settings, under the app's languages.
@@ -33,12 +33,17 @@ Open **Settings** (the gear on the start page).
 
 Both stay after a restart and after an update.
 
+## The Floating Ball
+
+The round button at the edge of the screen. Touch it for a menu, drag it where you like it, change it or turn it off in
+**Settings → Floating Ball**. It needs no permission inside SymEmu. [More](FLOATING-BALL.md)
+
 ## Add a phone
 
 - A phone before Symbian 9 (7650 to N90, Communicators, P800 to P910i): make its package on the device,
   [FIRMWARE-BUILDER.md](FIRMWARE-BUILDER.md).
 - A later phone: make its package on a PC, [FIRMWARE.md](FIRMWARE.md), copy the `.symphone` file to the device and choose
-  **Add a phone package**.
+  **My Devices → Add a phone package**.
 
 ## Remove
 

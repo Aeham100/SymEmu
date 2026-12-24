@@ -6,7 +6,7 @@ device, without a PC. It does the same work as qembian's extractors and `tools/s
 It works on real firmware files only. It contains no firmware, downloads none, and makes no stand-in for a missing file: a
 package without a complete Symbian system image is not built.
 
-**What is tested.** For nine phones, at least one of every file kind below, automated tests build the same made-up flash files
+**What is tested.** For eleven phones, at least one of every file kind below, automated tests build the same made-up flash files
 with the app and with qembian's extractors and compare every image by size and SHA-256. The whole way through the screens is
 tested too (choosing files, checking, building, exporting, importing). It has not been tried with a real firmware file, and
 no phone built this way has been started on a real Android device yet. If you try it, a report with the findings the builder
@@ -18,9 +18,11 @@ shows is welcome.
    on a service PC, for example). Unpack installers and RAR archives on a PC first. ZIP files can stay as they are.
 2. In SymEmu, open **Firmware Builder** and choose **New project**. Or choose a phone under "Phones you can add" and then
    **Build its package**.
-3. **Add firmware files.** You can choose several at once. SymEmu reads the content, not the name, and says what each file is.
+3. **Add firmware files.** You can choose several at once, or one after the other, in any order. SymEmu reads the content and says
+   what each file is.
 4. The phone is chosen by the files. When several phones fit, choose yours.
-5. **Components** shows each file the phone needs, and which file takes that place. Touch one to change it.
+5. **Components** has a card for each file the phone needs, with the file's name, kind and size, and whether it fits.
+   **Choose a file**, **Replace** and **Remove** change this one part only ([more](#each-file-in-its-own-place)).
 6. **Options**, all of them optional:
    | Option | What it does |
    |---|---|
@@ -37,6 +39,38 @@ shows is welcome.
 Projects are saved by themselves, with copies of the firmware files, until you delete them. A changed project has to be built
 again.
 
+## Each file in its own place
+
+A project keeps every part by its own id (`system_image`, `language_content_image`, `variant`, `user`, ...). Setting one never
+changes another.
+
+How a file gets its place:
+
+1. **What it is** decides first. A file is a system image only when its data fills the phone's ROM. A header alone is not enough:
+   the language file of the early Nokia phones rewrites the first block, so it starts with a valid ROM header too.
+2. **Its name** decides between places that take the same kind of file, and says which phone it belongs to.
+3. **You** can choose by hand. What you chose stays, also when more files are added.
+
+The card says how sure SymEmu is:
+
+| On the card | Meaning |
+|---|---|
+| ✓ Fits: the expected file name | right kind, and the name the emulator's board was made with |
+| ✓ Fits: the expected firmware number | right kind, and the name starts like this phone's files |
+| ! The right kind of file, but not the expected name | the name says nothing about the phone. Check that it is yours |
+| ✕ | nothing chosen, the wrong kind, or a file of another phone |
+
+- A place that has a file changes only after you say so. The same file cannot be added twice, and cannot take two places.
+- Files that fit nowhere stay in the project under **Files without a place**. Touch one to see its SHA-256, to give it a place it
+  fits, or to remove it.
+- The files are copied into the project, so they are still there after a restart, and Android's permission for the original
+  is not needed again.
+- Another phone for the same project: the places are filled anew for it.
+
+For example the Nokia 3650: `NHL83041.7C1` (about 19 MB) is the system image and `NHL83041.726` (about 1.3 MB) the language and
+content image, whichever is added first. SymEmu 1.0.0-beta1.5 could mix the two up; a project made with it is put right when you
+open it.
+
 ## Phones and files
 
 The builder makes packages for the 22 phones before Symbian 9 that qembian has a board for. Qembian's boards patch fixed places of one
@@ -45,8 +79,8 @@ firmware version, so another version of the same phone will probably not start. 
 | Phone | System image | Other files |
 |---|---|---|
 | Nokia 7650 | `NHL23250.6C1` | `NHL23250.677` |
-| Nokia 3650 ¹ | `NHL83041.*` | `NHL83041.726` |
-| Nokia 3660 ¹ | `NHL83050.*` | `NHL83050.826` |
+| Nokia 3650 | `NHL83041.7C1` | `NHL83041.726` |
+| Nokia 3660 ¹ | `NHL83050.*C1` | `NHL83050.826` |
 | Nokia N-Gage | `nem440.3c1` | `nem440.326` |
 | Nokia N-Gage QD | `RH2941.0C1` | `RH2941.026` |
 | Nokia 6600 | `NHL105530.C1` | `NHL105530.26` |
@@ -67,7 +101,7 @@ firmware version, so another version of the same phone will probably not start. 
 | Sony Ericsson P900 | `P900_R5B02_Symbian.bin` | `P900_EMEA2_Rolf_File.RLF.bin`, `P900_EMEA2_IT_FR_DE.LNG.bin` |
 | Sony Ericsson P910i | `P910i_R5B01_EU-EMEA-APAC_Symbian.bin` | `EAST-EMEA_Rolf_File.bin`, `EAST-EMEA_HU_RU_TR_PL_CS.bin` |
 
-¹ Nobody has started this phone in the emulator yet; the full name of its system image is not known.
+¹ The full name of its system image is not known, only how it starts and ends.
 ² The SHA-256 of the expected files is known, so the builder can tell the exact file from a changed one. For the other phones
 it compares the name, the size and the place of the kernel.
 
@@ -96,6 +130,7 @@ another device can import. **Remove** deletes the package and what is stored in 
 | "Another version than the one the emulator was made for" | the phone may not start: use the version from the table |
 | "The two files belong to different firmware versions" | take both files from the same firmware package |
 | "The files belong to another phone" | choose the right phone, or the right files |
+| "Missing. Expected: ..." | this part has no file yet: choose one on its card |
 
 ## Inside
 

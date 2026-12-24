@@ -28,6 +28,16 @@ class BallTest {
         b.copy(edge = false, opacity = 40).reset().let { assertEquals(Ball.TALL, it.tall); assertEquals(Ball.WIDE, it.wide); assertTrue(it.edge); assertEquals(40, it.opacity) }
     }
 
+    /** Arabic and Persian lines start at the right: the first place is at the left there, and only that one */
+    @Test fun fromRightToLeft() {
+        val b = Ball()
+        assertEquals(Spot(0f, Ball.TALL.y), b.spot(false, rtl = true)); assertEquals(Ball.TALL, b.spot(false)); assertEquals(Ball.WIDE, b.spot(true, rtl = true))
+        assertEquals(1f, b.toEdge(right = true).spot(false, rtl = true).x)          // chosen: as chosen
+        assertEquals(Spot(1f, 0.5f), b.moved(false, Spot(0.9f, 0.5f)).spot(false, rtl = true))
+        assertEquals(0f, b.moved(true, Spot(0.9f, 0.5f)).spot(false, rtl = true).x)
+        assertEquals(0f, b.toEdge(right = true).reset().spot(false, rtl = true).x)
+    }
+
     /** a running phone's keys take the lower 42 (at most 50) percent upright, and the right part of a lying screen */
     @Test fun theFirstPlaceIsNotOnThePhonesKeys() {
         for (size in Ball.SIZES.map { it.first * 2 }) {
@@ -42,7 +52,7 @@ class BallTest {
             val f = BallFile(d)
             assertEquals(Ball(), f.read())
             assertFalse("over other apps only when the user wants it", f.read().outside)
-            val b = Ball(false, BallIcon.RING, 64, 60, false, false, true, false, Spot(0.25f, 0.5f), Spot(0.75f, 1f))
+            val b = Ball(false, BallIcon.RING, 64, 60, false, false, true, false, Spot(0.25f, 0.5f), Spot(0.75f, 1f), true)
             f.change { b }
             assertEquals(b, BallFile(d).read())                                     // as the other process does
             f.change { it.copy(on = true) }; assertEquals(b.copy(on = true), BallFile(d).read())

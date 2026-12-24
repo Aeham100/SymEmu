@@ -57,7 +57,7 @@ class BuilderActivity : Screen() {
         if (p == null) projects() else if (p.dir.isDirectory) { project(p); questions(p) } else finish()
     }
 
-    private fun size(n: Long) = Formatter.formatShortFileSize(this, n)
+    private fun size(n: Long) = Formatter.formatShortFileSize(this, n).replace(' ', '\u00A0')       // "19 MB" stays on one line
     private fun open(p: Project) { current = p; startActivity(Intent(this, BuilderActivity::class.java).putExtra(PROJECT, p.id)) }
     private fun small(s: String) = ui.text(s, 14f, ui.c.dim).apply { setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(10)) }
     private fun button(label: Int, primary: Boolean = false, f: () -> Unit) = body.addView(ui.button(tr(label), primary) { if (!Work.running) f() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })

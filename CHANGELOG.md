@@ -2,6 +2,35 @@
 
 SymEmu's own changes. What came from Qembian is in Qembian's history.
 
+## 1.0.0-beta2.0 (2026-12-24)
+
+### Fixed
+
+- **Firmware Builder, Nokia 3650:** the language file `NHL83041.726` was taken for the system image, and the language and content
+  image stayed empty. The language files of the early Nokia phones rewrite the ROM's first block, so they start with a valid
+  ROM header, and every file with such a header counted as a system image. Now a file is a system image only when its data
+  fills the ROM. The same mistake could happen with the 7650, N-Gage, N-Gage QD, 3660, 6600, 3230, 7610, 6670 and 6260.
+- The order in which files are added no longer matters, and one part's file never takes the place of another's.
+- Projects made with beta1.5 are put right when they are opened.
+
+### Added
+
+- **New home screen:** quick actions, your phones, recent activity (last session, added phones, projects), and a list of the
+  phones SymEmu knows, each with what is known about it. **My Devices** is a screen of its own.
+- **Floating Ball:** a movable button with a small menu on every screen. Icon, size, opacity, position, vibration; one place for
+  the upright and one for the lying screen. Over other apps only if you turn it on and Android allows it.
+  [How it works](docs/symemu/FLOATING-BALL.md)
+- **Firmware Builder:** a card for each part with the file's name, kind, size and whether it fits; choose, replace and remove
+  each part by itself. A chosen file is replaced only after a question.
+- The check before building also finds a file used twice, a language file made for another ROM size, and a file of another phone.
+- A running phone stays on behind SymEmu's other screens, and the home screen leads back to it.
+
+### Changed
+
+- The parts of a project have ids of their own (`system_image`, `language_content_image`, ...).
+- The Nokia 3650 and 3660 are marked "Boots on PC": Qembian's notes record both running, with the camera.
+- New icons. A new permission, "Display over other apps", used only for the ball outside SymEmu and off until you allow it.
+
 ## 1.0.0-beta1.5 (2026-12-24)
 
 ### Added

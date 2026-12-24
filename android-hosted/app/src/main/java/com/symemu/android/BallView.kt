@@ -126,7 +126,7 @@ internal class BallButton(private val ui: Ui, private val file: BallFile, privat
     /** to its place, at once or gliding there */
     fun settle(slow: Boolean = false) {
         glide?.cancel()
-        val s = ball.spot(place.wide)
+        val s = ball.spot(place.wide, ui.rtl)
         val x = s.left(place.room, across); val y = s.top(place.room, across)
         if (!slow || x == atX && y == atY) return put(x, y)
         val x0 = atX; val y0 = atY
@@ -302,9 +302,9 @@ internal class BallOutside(private val app: Application) : BallPlace, Applicatio
         val b = file.read()
         if (shown || !b.on || !b.outside || !canDrawOverlays(app)) return
         try {
-            val words = Look.over(app)?.let { app.createConfigurationContext(it) } ?: app
-            ctx = if (Build.VERSION.SDK_INT >= 30) words.createDisplayContext(app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) else words
-            wm = ctx.getSystemService(WindowManager::class.java)
+            val window = if (Build.VERSION.SDK_INT >= 30) app.createDisplayContext(app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) else app
+            wm = window.getSystemService(WindowManager::class.java)
+            ctx = app.createConfigurationContext(Look.chosen(app))      // Android gives the chosen theme and language to screens only
             val v = BallButton(Ui(ctx), file, this)
             v.look(b)
             wm!!.addView(v, params(v.across, v.across, touchOnly = true))

@@ -15,15 +15,15 @@ Nokia S60 and Sony Ericsson UIQ Symbian firmware. It keeps Qembian's technology 
 
 - **The Nokia 808 runs without an emulator:** Qembian's Symbian kernel runs as a normal Android program on your phone's
   processor.
-- **47 other phones have a QEMU board** from Qembian, from the Nokia 9210 (2001) to the Nokia 701 (2011). 35 of them reach
-  their home screen in Qembian on a PC; 12 are experimental and stop earlier or were never started. This needs a 64-bit
+- **47 other phones have a QEMU board** from Qembian, from the Nokia 9210 (2001) to the Nokia 701 (2011). 37 of them reach
+  their home screen in Qembian on a PC; 10 are experimental and stop earlier or were never started. This needs a 64-bit
   phone.
 - **One Symbian is included:** the kernel, window server and text shell from the Symbian Foundation's open sources.
 
-**Status: beta, version 1.0.0-beta1.5.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real
+**Status: beta, version 1.0.0-beta2.0.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real
 firmware has been tried in SymEmu's QEMU engine on Android yet. The app says for each phone what is known about it.
 
-New in this version: the **Firmware Builder**, **20 languages**, and **dark, light and system themes**
+New in this version: a **new home screen**, the **Floating Ball**, and a **Firmware Builder** that puts each file in its own place
 ([changelog](CHANGELOG.md)).
 
 <p>
@@ -42,6 +42,9 @@ New in this version: the **Firmware Builder**, **20 languages**, and **dark, lig
 - Native Android application, no root.
 - **Firmware Builder:** makes the phone package of 22 phones before Symbian 9 from your own phone's flash files, on the Android device
   ([how](docs/symemu/FIRMWARE-BUILDER.md)). Later phones need a PC for that.
+- **Home screen:** quick actions, your phones, and what you did last.
+- **Floating Ball:** a movable button with a small menu on every screen, and over other apps if you allow it
+  ([how](docs/symemu/FLOATING-BALL.md)).
 - **Firmware Manager:** checks, exports and removes the phones on your device.
 - **20 languages:** English, Arabic, Spanish, French, German, Italian, Portuguese, Brazilian Portuguese, Russian, Turkish, Persian, Hindi,
   Chinese (simplified and traditional), Japanese, Korean, Indonesian, Vietnamese, Polish, Ukrainian. Arabic and Persian run from
@@ -95,6 +98,7 @@ GitHub Actions builds everything on each push. For your own PC: [docs/symemu/BUI
 - [x] Improve firmware management.
 - [x] Firmware Builder in the app (1.0.0-beta1.5). Not yet tried with a real firmware file.
 - [x] 20 languages, dark and light themes (1.0.0-beta1.5).
+- [x] New home screen and Floating Ball (1.0.0-beta2.0).
 - [ ] Test Android compatibility on real phones.
 - [x] Publish first APK (beta, signed with the test key).
 - [ ] Publish signed release APK.

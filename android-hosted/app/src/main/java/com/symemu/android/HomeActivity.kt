@@ -109,7 +109,7 @@ class HomeActivity : PhoneScreen() {
         addView(ui.badge(icon), LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)))
         addView(ui.gap(10))
         addView(ui.text(title, 15.5f, bold = true).apply { maxLines = 2 })
-        addView(ui.text(note, 12.5f, ui.c.dim).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END })
+        addView(ui.text(note, 12.5f, ui.c.dim).apply { maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END })
         isClickable = true; isFocusable = true
         ui.press(this)
         setOnClickListener { f() }

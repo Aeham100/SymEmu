@@ -63,7 +63,7 @@ class SettingsActivity : Screen() {
 
     // ---- the Floating Ball
 
-    private fun place(b: Ball) = when { !b.edge -> R.string.pos_free; b.spot(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE).x < 0.5f -> R.string.pos_left; else -> R.string.pos_right }
+    private fun place(b: Ball) = when { !b.edge -> R.string.pos_free; b.spot(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE, ui.rtl).x < 0.5f -> R.string.pos_left; else -> R.string.pos_right }
 
     /** over other apps: Android's own permission, given on a page of its settings. Nothing else of the ball needs it */
     private fun outside(on: Boolean) {

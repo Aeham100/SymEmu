@@ -69,12 +69,16 @@ object Look {
     fun over(c: Context): Configuration? {
         val t = if (nightByAndroid) Theme.SYSTEM else theme(c)
         val l = if (localeByAndroid) "" else language(c)
-        if (t == Theme.SYSTEM && l.isEmpty()) return null
-        return Configuration().apply {
-            fontScale = 0f          // not ours to set
-            if (t != Theme.SYSTEM) uiMode = if (t == Theme.DARK) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-            if (l.isNotEmpty()) { val loc = locale(l); setLocales(LocaleList(loc)); setLayoutDirection(loc) }
-        }
+        return if (t == Theme.SYSTEM && l.isEmpty()) null else config(t, l)
+    }
+
+    /** all that is chosen, for what is not one of the app's screens */
+    fun chosen(c: Context) = config(theme(c), language(c))
+
+    private fun config(t: Theme, l: String) = Configuration().apply {
+        fontScale = 0f              // not ours to set
+        if (t != Theme.SYSTEM) uiMode = if (t == Theme.DARK) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        if (l.isNotEmpty()) { val loc = locale(l); setLocales(LocaleList(loc)); setLayoutDirection(loc) }
     }
 
     /** changes whenever a screen made earlier no longer looks as chosen */
