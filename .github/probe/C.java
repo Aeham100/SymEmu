@@ -32,7 +32,9 @@ public class C extends Activity {
                 Surface s = surface;
                 try {
                     if (s != null && s.isValid()) {
-                        if (canvas) { Canvas c = s.lockCanvas(null); c.drawColor(i % 2 == 0 ? 0xff0000ff : 0xff0000f0); s.unlockCanvasAndPost(c); } else if (m.contains("once")) draw(s, i, i == 0 || fresh ? 720 : 0, 960);
+                        if (canvas) { Canvas c = s.lockCanvas(null); c.drawColor(i % 2 == 0 ? 0xff0000ff : 0xff0000f0); s.unlockCanvasAndPost(c); } else if (m.contains("rgbaview")) draw(s, i, 644, -859);
+                        else if (m.contains("rgba")) draw(s, i, 720, -960);
+                        else if (m.contains("once")) draw(s, i, i == 0 || fresh ? 720 : 0, 960);
                         else if (m.contains("nogeo") || m.contains("fixed")) draw(s, i, 0, 0);
                         else if (m.contains("viewsize")) draw(s, i, 644, 859);
                         else draw(s, i, 720, 960);
