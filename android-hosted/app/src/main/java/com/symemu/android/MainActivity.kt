@@ -266,6 +266,8 @@ class MainActivity : LookActivity() {
         }
     }
 
+    override val phoneShows get() = ::screen.isInitialized && screen.visibility == View.VISIBLE
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     /** the floating button (as in the QEMU app): semi-transparent, draggable; a tap opens the menu */
@@ -338,6 +340,7 @@ class MainActivity : LookActivity() {
     /** Android's keys while the phone's screen shows: volume -> the 808's volume keys; Back is eaten (a stray edge
      *  swipe must not leave the phone; Details is in the floating menu) */
     override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        if (ballTakes(e)) return true
         if (screen.visibility != View.VISIBLE) return super.dispatchKeyEvent(e)
         if (e.keyCode == android.view.KeyEvent.KEYCODE_BACK) return true
         val name = when (e.keyCode) {
@@ -437,6 +440,7 @@ class MainActivity : LookActivity() {
             if (onScreen) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (onScreen) hideBars(window) else { if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.show(android.view.WindowInsets.Type.systemBars()); look.bars(window) }
+            showBall()
         }
         if (onScreen) screenStatus.say(screenLine())
 

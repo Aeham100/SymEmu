@@ -101,6 +101,20 @@ class Phoenix(val b: Blob) {
 
     /** the start of the flash, when the file holds it: an EKA1 ROM has its header there */
     fun first(n: Int): Blob? = records.filter { it.address == 0L && it.size >= n }.firstOrNull()?.let { b.slice(it.at, n) }
+
+    /** the ROM header the file writes. That alone does not make it the system image: see holdsRom */
+    val header: RomHeader? get() = first(0x100)?.let { RomHeader.read(it) }
+
+    /** whether the file is the system image itself. A phone's language file (PPM) starts with the same ROM header, because it writes
+     *  the boot block again with new checksums (docs/eka1-ngage-questions.md, Q28). What tells the two apart is how much of the
+     *  lower flash bank they fill: nearly all of it, or the boot block and a few parts. eka1_extract.py chooses the ROM's file so too */
+    val holdsRom: Boolean get() {
+        val h = header ?: return false
+        val bank = minOf(h.size.toLong(), UPPER)
+        return runs().filter { it.start < bank }.sumOf { minOf(it.end, bank) - it.start } * 2 >= bank
+    }
+
+    companion object { /** where the second flash bank starts */ const val UPPER = 0x01000000L }
 }
 
 /** Nokia's BB5 container ("B2"): partition records, each followed by its data chunks */
@@ -213,9 +227,19 @@ enum class Flash(val label: Int, val usable: Boolean = false) {
     NEWER(R.string.kind_newer), PACKAGE(R.string.kind_package), ZIP(R.string.kind_zip), RAR(R.string.kind_rar), PROGRAM(R.string.kind_program),
     UNKNOWN(R.string.kind_unknown);
 
+    /** what a look into a file tells: its kind, and the ROM header it holds */
+    class Look(val kind: Flash, val header: RomHeader? = null)
+
     companion object {
+        fun of(b: Blob): Flash = look(b).kind
+
         /** what the file is, from its content; a file of a known format that is damaged throws BadPack with the reason */
-        fun of(b: Blob): Flash = when {
+        fun look(b: Blob): Look {
+            var h: RomHeader? = null
+            return Look(kind(b) { h = it }, h)
+        }
+
+        private fun kind(b: Blob, header: (RomHeader?) -> Unit): Flash = when {
             b.size < 16 -> UNKNOWN
             b.has(0, "PK\u0003\u0004") -> { val n = b.len(26, 2, true); val name = String(b.bytes(30, minOf(n, b.size - 30)), Charsets.UTF_8)
                 if (name == PhonePackage.INFO || name == "manifest.json") PACKAGE else ZIP }
@@ -223,13 +247,13 @@ enum class Flash(val label: Int, val usable: Boolean = false) {
             b.has(0, "MZ") -> PROGRAM
             b.u8(0) == 0xA2 -> { val p = Phoenix(b)
                 when { p.records.any { it.kind == 0x28 } -> SERIES80; p.records.any { it.kind == 0x19 } -> LINDA
-                    p.first(0x100)?.let { RomHeader.read(it) } != null -> DCT4_CORE; p.records.any { it.address >= 0 } -> DCT4_PPM; else -> UNKNOWN } }
+                    p.records.none { it.address >= 0 } -> UNKNOWN; else -> { header(p.header); if (p.holdsRom) DCT4_CORE else DCT4_PPM } } }
             b.u8(0) == 0xB2 -> { val f = Fiasco(b)
                 when { f.core != null -> if (Bb5.isEka1(b, f.core!!)) BB5_CORE else NEWER
                     f.variant?.let { v -> v.chunks.minByOrNull { it.to }!!.let { b.has(it.at, "ROFx") } } == true && f.parts.size == 1 -> BB5_VARIANT
                     else -> NEWER } }
             else -> try { val s = SeFile(b)
-                when { s.fat -> SE_FAT; RomHeader.read(s.body) != null -> SE_ROM; s.body.has(0, "ROLF") -> SE_ROLF; s.address >= 0x10000000 -> SE_DATA; else -> UNKNOWN }
+                when { s.fat -> SE_FAT; RomHeader.read(s.body).also(header) != null -> SE_ROM; s.body.has(0, "ROLF") -> SE_ROLF; s.address >= 0x10000000 -> SE_DATA; else -> UNKNOWN }
             } catch (e: BadPack) { UNKNOWN }
         }
     }

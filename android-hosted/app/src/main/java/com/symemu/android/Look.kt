@@ -15,6 +15,7 @@ import android.graphics.Canvas
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -116,13 +117,29 @@ object Look {
 }
 
 class App : Application() {
-    override fun onCreate() { super.onCreate(); Look.start(this) }
-    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); Look.words(this) }
+    private var ball: BallOutside? = null
+    override fun onCreate() { super.onCreate(); Look.start(this); ball = BallOutside(this).also { it.start() } }
+    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); Look.words(this); ball?.turned() }
 }
 
 /** every screen: the chosen theme and language, also when they change while it waits behind another one */
 abstract class LookActivity : Activity() {
     private var stamp = ""
+    private var ball: BallInside? = null
+
+    /** a running phone's picture is on this screen */
+    protected open val phoneShows get() = false
+
+    /** the Floating Ball as the settings want it now */
+    fun showBall() { (ball ?: BallInside(this).also { ball = it }).refresh(phoneShows) }
+
+    /** the Back key closes the ball's menu first */
+    protected fun ballTakes(e: KeyEvent): Boolean {
+        if (e.keyCode != KeyEvent.KEYCODE_BACK || ball?.open != true) return false
+        if (e.action == KeyEvent.ACTION_UP) ball?.close()
+        return true
+    }
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean = ballTakes(e) || super.dispatchKeyEvent(e)
 
     /** changes the theme or the language. Newer Androids make the screen again themselves, when anything changes on it */
     fun restyle(f: () -> Unit) {
@@ -160,6 +177,6 @@ abstract class LookActivity : Activity() {
         super.onResume()
         Look.use(resources)
         Look.dates(this)
-        if (stamp != Look.stamp(this)) recreate()
+        if (stamp != Look.stamp(this)) recreate() else showBall()
     }
 }

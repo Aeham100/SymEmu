@@ -153,13 +153,14 @@ class Ui(val ctx: Context) {
     }
 
     /** a whole screen: the title pane (with a way back, and one button at its end), then `body`, scrolling */
-    fun page(a: android.app.Activity, title: String, sub: String = "", back: (() -> Unit)? = null, end: View? = null, body: LinearLayout) {
-        a.setContentView(pageView(title, sub, back, end, body))
+    fun page(a: android.app.Activity, title: String, sub: String = "", back: (() -> Unit)? = null, end: View? = null, logo: View? = null, body: LinearLayout) {
+        a.setContentView(pageView(title, sub, back, end, body, logo))
         bars(a.window)
     }
 
-    fun pageView(title: String, sub: String = "", back: (() -> Unit)? = null, end: View? = null, body: LinearLayout): View {
+    fun pageView(title: String, sub: String = "", back: (() -> Unit)? = null, end: View? = null, body: LinearLayout, logo: View? = null): View {
         val h = row()
+        if (logo != null) h.addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) })
         if (back != null) h.addView(text("‹", 32f, c.accent).centred().apply {
             if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) scaleX = -1f
             background = pressable(Color.TRANSPARENT, 24)
@@ -169,7 +170,7 @@ class Ui(val ctx: Context) {
         }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = -dp(10) })
         val t = column()
         val width = minOf(ctx.resources.displayMetrics.widthPixels - dp(32), dp(640))
-        t.addView(text(title, if (back == null) 30f else 23f, bold = true).apply {
+        t.addView(text(title, if (back == null) 27f else 23f, bold = true).apply {
             id = android.R.id.title
             if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
             // a long word that would break in two is a little smaller
@@ -207,6 +208,25 @@ class Ui(val ctx: Context) {
         background = shape(c.background, 12, c.line)
         setPadding(dp(14), dp(12), dp(14), dp(12))
     }
+
+    /** one of the app's line drawings in a colour */
+    fun icon(id: Int, color: Int = c.accent) = android.widget.ImageView(ctx).apply { setImageResource(id); imageTintList = ColorStateList.valueOf(color); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    /** a drawing on a round, tinted ground */
+    fun badge(id: Int, color: Int = c.accent) = icon(id, color).apply { background = shape(color and 0x00FFFFFF or 0x26000000, 40); dp(9).let { setPadding(it, it, it, it) } }
+
+    /** a word on a small coloured ground: a state */
+    fun chip(s: String, color: Int) = text(s, 11.5f, color, bold = true).apply { background = shape(color and 0x00FFFFFF or 0x22000000, 8); setPadding(dp(8), dp(3), dp(8), dp(3)) }
+
+    /** a little smaller while a finger is on it */
+    fun press(v: View) = v.apply {
+        fun to(s: Float) = android.animation.ObjectAnimator.ofPropertyValuesHolder(this, android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, s), android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, s)).setDuration(110)
+        stateListAnimator = android.animation.StateListAnimator().apply { addState(intArrayOf(android.R.attr.state_pressed), to(0.96f)); addState(intArrayOf(), to(1f)) }
+    }
+
+    /** the parts of a screen come in one after the other, once */
+    fun enter(l: LinearLayout) { for (i in 0 until l.childCount) l.getChildAt(i).apply { alpha = 0f; translationY = dp(14).toFloat()
+        animate().alpha(1f).translationY(0f).setStartDelay(minOf(i, 8) * 35L).setDuration(240).setInterpolator(android.view.animation.DecelerateInterpolator()).start() } }
 
     fun gap(h: Int) = View(ctx).apply { layoutParams = LinearLayout.LayoutParams(1, dp(h)) }
 

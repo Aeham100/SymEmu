@@ -50,6 +50,8 @@ data class PhoneModel(
 
     /** the Firmware Builder can make its package (the later phones need a kernel built for them on a PC) */
     val buildable get() = core == Core.EKA1
+    /** where its package is made */
+    val way get() = tr(if (buildable) R.string.builder else R.string.needs_pc)
 
     /** QEMU can write the whole machine to a file: the EKA1 boards and the GPU state have no such support yet */
     val saveStates get() = core == Core.SYBORG && !gl
@@ -93,8 +95,8 @@ object Phones {
         eka1("nokia-7650", "Nokia 7650", "Symbian 6.1", S1, Proof.DESKTOP),
         eka1("ngageqd", "Nokia N-Gage QD", "Symbian 6.1", S1, Proof.DESKTOP),
         eka1("ngage", "Nokia N-Gage", "Symbian 6.1", S1, Proof.DESKTOP),
-        eka1("nokia-3650", "Nokia 3650", "Symbian 6.1", S1, Proof.DRAFT, note = R.string.note_never),
-        eka1("nokia-3660", "Nokia 3660", "Symbian 6.1", S1, Proof.DRAFT, note = R.string.note_never),
+        eka1("nokia-3650", "Nokia 3650", "Symbian 6.1", S1, Proof.DESKTOP),
+        eka1("nokia-3660", "Nokia 3660", "Symbian 6.1", S1, Proof.DESKTOP),
 
         eka1("nokia-6600", "Nokia 6600", "Symbian 7.0s", S2, Proof.DESKTOP),
         eka1("nokia-3230", "Nokia 3230", "Symbian 7.0s", S2, Proof.DESKTOP),
@@ -148,6 +150,10 @@ object Phones {
             note = R.string.note_lid),
         eka1("nokia-7710", "Nokia 7710", "Symbian 7.0s, Series 90", CO, Proof.DESKTOP, 640, 320, touch = Touch.PEN, pad = Pad.FRONT),
     )
+
+    /** the home screen shows these when they are not on this device yet; all the others are in My Devices */
+    val SHOWN = listOf("nokia-3650", "nokia-3660", "nokia-n95-8gb-rm320", "nokia-5800-rm356", "nokia-c6-00-rm612", "nokia-5230-rm588", "nokia-n97-rm505",
+        "nokia-n8-rm596", "nokia-e6-00-rm609", "nokia-701-rm774", N808)
 
     private val byId = all.associateBy { it.id }
     fun find(id: String?): PhoneModel? = byId[id]

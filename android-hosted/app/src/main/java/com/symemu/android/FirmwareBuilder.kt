@@ -17,12 +17,22 @@ import java.util.zip.Inflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** one file a phone needs: name = the file the emulated board was written against, sha256 its known sum */
+/** the parts of a firmware: each has its own id, in builder.json, in a project and in a package. The other ids are in Need.label */
+object Role { const val SYSTEM = "system_image"; const val CONTENT = "language_content_image"
+    /** what beta 1.5 wrote into its projects */
+    val OLD = mapOf("core" to SYSTEM, "ppm" to CONTENT) }
+
+/** one file a phone needs: name = the file the emulated board was written against (* = any letters), sha256 its known sum */
 data class Need(val role: String, val name: String, val optional: Boolean, val sha256: String?) {
-    val label: String get() = tr(when (role) { "core" -> R.string.role_core; "ppm" -> R.string.role_ppm; "variant" -> R.string.role_variant
+    val label: String get() = tr(when (role) { Role.SYSTEM -> R.string.role_core; Role.CONTENT -> R.string.role_ppm; "variant" -> R.string.role_variant
         "user" -> R.string.role_user; "rolf" -> R.string.role_rolf; "lng" -> R.string.role_lng; else -> R.string.role_fat })
-    fun named(n: String) = if ('*' in name) n.startsWith(name.substringBefore('*'), true) else n.equals(name, true)
+    fun named(n: String) = if ('*' !in name) n.equals(name, true) else name.split('*', limit = 2).let { (a, z) -> n.length >= a.length + z.length && n.startsWith(a, true) && n.endsWith(z, true) }
+    /** the same firmware by its number, another part or language of it: NHL83041.726 and NHL83041.727 */
+    fun related(n: String) = name.substringBefore('.').let { it.length >= 5 && it.equals(n.substringBefore('.'), true) }
 }
+
+/** how a file fits a place: not at all, by its content only, by its ROM's size, by its firmware's number, by its name */
+enum class Fit(val points: Int) { NO(0), KIND(1), SIZE(3), NUMBER(5), NAME(10) }
 
 class Recipe(o: JSONObject) {
     val id: String = o.getString("id")
@@ -42,27 +52,44 @@ class Recipe(o: JSONObject) {
         k.getJSONObject(r).let { m -> m.keys().asSequence().associate { it.toInt() to m.getString(it) } } } } ?: emptyMap()
 
     fun accepts(role: String, k: Flash) = when (family) {
-        "dct4" -> k == if (role == "core") Flash.DCT4_CORE else Flash.DCT4_PPM
-        "bb5" -> k == if (role == "core") Flash.BB5_CORE else Flash.BB5_VARIANT
+        "dct4" -> k == if (role == Role.SYSTEM) Flash.DCT4_CORE else Flash.DCT4_PPM
+        "bb5" -> k == if (role == Role.SYSTEM) Flash.BB5_CORE else Flash.BB5_VARIANT
         "a2" -> k == Flash.SERIES80
         "linda" -> k == Flash.LINDA
-        "linda5" -> if (role == "core") k == Flash.LINDA else k == Flash.LINDA || k == Flash.DCT4_PPM
-        else -> k == when (role) { "core" -> Flash.SE_ROM; "rolf" -> Flash.SE_ROLF; "lng" -> Flash.SE_DATA; else -> Flash.SE_FAT }
+        "linda5" -> if (role == Role.SYSTEM) k == Flash.LINDA else k == Flash.LINDA || k == Flash.DCT4_PPM
+        else -> k == when (role) { Role.SYSTEM -> Flash.SE_ROM; "rolf" -> Flash.SE_ROLF; "lng" -> Flash.SE_DATA; else -> Flash.SE_FAT }
+    }
+
+    /** the content decides whether a file can take a place at all; its name only which of several is the better one */
+    fun fit(w: Need, f: SourceFile): Fit = when {
+        !accepts(w.role, f.kind) -> Fit.NO
+        w.named(f.name) -> Fit.NAME
+        w.related(f.name) -> Fit.NUMBER
+        romSize != 0 && f.rom == romSize -> Fit.SIZE
+        else -> Fit.KIND
     }
 
     companion object {
         fun all(json: String): List<Recipe> = JSONObject(json).getJSONArray("phones").let { a -> (0 until a.length()).map { Recipe(a.getJSONObject(it)) } }
 
-        /** the phones these files can be for, the best match first */
-        fun match(all: List<Recipe>, files: List<Pair<String, Flash>>): List<Recipe> = all.map { r ->
-            r to files.sumOf { (n, k) -> r.needs.maxOf { w -> if (!r.accepts(w.role, k)) 0 else if (w.named(n)) 10 else 1 }.toInt() }
-        }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+        private fun points(all: List<Recipe>, files: List<SourceFile>) = all.map { r -> r to files.sumOf { f -> r.needs.maxOf { r.fit(it, f).points }.toInt() } }
+            .filter { it.second > 0 }.sortedByDescending { it.second }
 
-        /** each file's role: by its name first, then by its kind */
-        fun roles(r: Recipe, files: List<Pair<String, Flash>>): Map<String, Int> {
-            val out = LinkedHashMap<String, Int>()
-            for (byName in listOf(true, false)) for (w in r.needs) if (w.role !in out)
-                files.indices.firstOrNull { i -> i !in out.values && r.accepts(w.role, files[i].second) && (!byName || w.named(files[i].first)) }?.let { out[w.role] = it }
+        /** the phones these files can be for, the best match first */
+        fun match(all: List<Recipe>, files: List<SourceFile>): List<Recipe> = points(all, files).map { it.first }
+
+        /** the phone the files are for, when they say it: several phones may fit equally well */
+        fun only(all: List<Recipe>, files: List<SourceFile>): Recipe? = points(all, files).let { l -> l.firstOrNull()?.takeIf { l.size == 1 || it.second > l[1].second }?.first }
+
+        /** the phone a file is made for by its name, when that is another one than r */
+        fun owner(all: List<Recipe>, r: Recipe, name: String): String? =
+            if (r.needs.any { it.named(name) || it.related(name) }) null else all.find { o -> o.needs.any { it.named(name) || it.related(name) } }?.let { Phones.find(it.id)?.name }
+
+        /** a file for every free place, the best fit first; a file has one place at most, whatever the order they came in */
+        fun roles(r: Recipe, files: List<SourceFile>, taken: Map<String, String> = emptyMap(), closed: Set<String> = emptySet()): Map<String, String> {
+            val out = LinkedHashMap(taken)
+            for (level in Fit.entries.drop(1).reversed()) for (w in r.needs) if (w.role !in out && w.role !in closed)
+                files.firstOrNull { it.stored !in out.values && r.fit(w, it) == level }?.let { out[w.role] = it.stored }
             return out
         }
     }
@@ -265,7 +292,7 @@ class Series80(val b: Blob) {
         if (d.size < 40 || d.le32(0) != 0x99123456L) Item(i, r.head, d, null, false, d.size, 0)
         else {
             var z = 36
-            while (d.u8(z) != 0) z++
+            while (d.u8(z) != 0) if (++z > 36 + 64) throw BadPack(tr(R.string.flash_bad_stream))       // it becomes a file's name
             val how = d.le32(16)
             if (how > 1) throw BadPack(tr(R.string.flash_bad_stream))
             Item(i, r.head, d, String(d.bytes(36, z - 36), Charsets.ISO_8859_1), how == 1L, d.len(12, 4, true), maxOf(z + 1, 56))
@@ -359,8 +386,8 @@ class FirmwareBuilder(private val recipe: Recipe, private val inputs: List<Input
 
     // ---- before building
 
-    /** every reason why a build cannot start or may not run; ERROR stops it */
-    fun check(free: Long = Long.MAX_VALUE): List<Finding> {
+    /** every reason why a build cannot start or may not run; ERROR stops it. owner: the other phone a file's name belongs to */
+    fun check(free: Long = Long.MAX_VALUE, owner: (String) -> String? = { null }): List<Finding> {
         val out = ArrayList<Finding>()
         for (w in recipe.needs) {
             val i = input(w.role)
@@ -368,11 +395,20 @@ class FirmwareBuilder(private val recipe: Recipe, private val inputs: List<Input
             try {
                 val b = Blob.map(i.file)
                 if (Flash.of(b) != i.kind) throw BadPack(tr(R.string.flash_unknown))
+                if (inputs.any { it !== i && (it.file == i.file || it.sha256.isNotEmpty() && it.sha256 == i.sha256) }) throw BadPack(tr(R.string.check_twice))
+                if (!recipe.accepts(w.role, i.kind)) throw BadPack(tr(R.string.check_wrong_kind, tr(i.kind.label), w.label))
+                owner(i.name)?.let { throw BadPack(tr(R.string.check_other_phone, it)) }
                 if (b.u8(0) == 0xA2) Phoenix(b).badSums.let { if (it > 0) out += Finding(Level.ERROR, w.label, tr(R.string.check_sums, i.name, it)) }
                 if (recipe.family == "a2") { val s = Series80(b); for ((n, what) in recipe.keep[w.role] ?: emptyMap()) if (s.items.getOrNull(n)?.isA(what) != true) throw BadPack(tr(R.string.check_other_version, w.name)) }
-                if (w.role == "core") {
-                    val h = if (i.kind == Flash.DCT4_CORE) RomHeader.read(Phoenix(b).first(0x100)!!) else if (i.kind == Flash.SE_ROM) RomHeader.read(SeFile(b).body) else null
+                if (w.role == Role.SYSTEM) {
+                    val h = Flash.look(b).header
                     if (h != null && recipe.romSize != 0 && h.size != recipe.romSize) out += Finding(Level.WARN, w.label, tr(R.string.check_other_version, w.name))
+                }
+                // the language file writes the start of the ROM again: it must be the start of this system image
+                if (w.role == Role.CONTENT) input(Role.SYSTEM)?.takeIf { it.kind == Flash.DCT4_CORE }?.let { s ->
+                    val mine = Flash.look(b).header; val its = Flash.look(Blob.map(s.file)).header
+                    if (mine != null && its != null && mine.size != its.size) throw BadPack(tr(R.string.check_pair, s.name))
+                    if (mine != null && its != null && mine.root != its.root) out += Finding(Level.WARN, w.label, i.name + ": " + tr(R.string.build_other_variant))
                 }
                 out += when {
                     w.sha256 != null && w.sha256 == i.sha256 -> Finding(Level.OK, w.label, tr(R.string.check_same_file, i.name))
@@ -403,11 +439,11 @@ class FirmwareBuilder(private val recipe: Recipe, private val inputs: List<Input
 
     /** the images the phone's board reads; the ROM's name in the package */
     private fun images(): String {
-        val core = Blob.map(input("core")!!.file)
+        val core = Blob.map(input(Role.SYSTEM)!!.file)
         when (recipe.family) {
             "dct4" -> {
                 image("ROM.bin") { it.write(dct4(core)) }
-                val b = Blob.map(input("ppm")!!.file)
+                val b = Blob.map(input(Role.CONTENT)!!.file)
                 // neighbours of one kind and device are one segment
                 class Seg(val kind: Int, val dev: Int, val at: Long, val parts: ArrayList<Rec>) { val end get() = parts.last().let { it.address + it.size } }
                 val segs = ArrayList<Seg>()
@@ -443,7 +479,7 @@ class FirmwareBuilder(private val recipe: Recipe, private val inputs: List<Input
                         val wanted = keep[t.index]
                         if (wanted == null && choices.trim) continue
                         if (t.tag == null || !choices.trim) image(folder + t.raw) { copy(t.data, it) }
-                        if (t.tag != null) { image(folder + t.image) { s.unpack(t, it) }; if (w.role == "core" && wanted != null) rom = folder + t.image }
+                        if (t.tag != null) { image(folder + t.image) { s.unpack(t, it) }; if (w.role == Role.SYSTEM && wanted != null) rom = folder + t.image }
                     }
                 }
                 return rom
@@ -467,7 +503,7 @@ class FirmwareBuilder(private val recipe: Recipe, private val inputs: List<Input
     /** a DCT4 phone's ROM: the lower flash bank as it is, then what lies above 16 MB, right behind it */
     private fun dct4(b: Blob): ByteArray {
         val p = Phoenix(b)
-        val size = (p.first(0x100)?.let { RomHeader.read(it) } ?: throw BadPack(tr(R.string.flash_no_rom))).size
+        val size = (p.header ?: throw BadPack(tr(R.string.flash_no_rom))).size
         val img = ByteArray(size) { -1 }
         val runs = p.runs()
         val low = runs.filter { it.start < UPPER }
@@ -538,7 +574,7 @@ class FirmwareBuilder(private val recipe: Recipe, private val inputs: List<Input
     }
 
     companion object {
-        private const val UPPER = 0x01000000L
+        private const val UPPER = Phoenix.UPPER
         fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(Locale.ROOT, it) }
     }
 }

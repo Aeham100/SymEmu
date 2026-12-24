@@ -4,7 +4,9 @@ package com.symemu.android
 import android.content.Context
 
 class Settings(ctx: Context) {
-    private val p = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    // the running phone's process and the app's both write them: read the file again when the other one changed it
+    @Suppress("DEPRECATION")
+    private val p = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_MULTI_PROCESS)
 
     private fun flag(k: String, d: Boolean) = p.getBoolean(k, d)
     private fun set(k: String, v: Boolean) = p.edit().putBoolean(k, v).apply()
@@ -21,6 +23,10 @@ class Settings(ctx: Context) {
     /** QEMU's memory for translated code, MB */
     var codeCache: Int get() = p.getInt("cache", 256).takeIf { it in CACHES } ?: 256; set(v) = p.edit().putInt("cache", v).apply()
     var lastPhone: String? get() = p.getString("last", null); set(v) = p.edit().putString("last", v).apply()
+
+    /** when a phone was started last, 0: never (or before this was kept) */
+    fun usedAt(id: String) = p.getLong("used_$id", 0)
+    fun used(id: String) { p.edit().putString("last", id).putLong("used_$id", System.currentTimeMillis()).apply() }
 
     companion object {
         val KEYPAD_SIZES = listOf(34 to R.string.small, 42 to R.string.medium, 50 to R.string.large)

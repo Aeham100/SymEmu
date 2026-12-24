@@ -23,8 +23,8 @@ class Builder(unittest.TestCase):
         for pid, e in expected.items():
             if fx.pack.BUILDER[pid]['family'] == 'bb5' and not numpy:
                 continue
-            with self.subTest(pid):
-                self.assertEqual(e['images'], fx.summary(fx.images(pid, {r: os.path.join(fx.OUT, pid, n) for r, n in e['files'].items()})))
+            with self.subTest(pid), tempfile.TemporaryDirectory() as t:
+                self.assertEqual(e['images'], fx.summary(fx.images(pid, fx.unpacked(pid, t))))
 
     def test_the_apps_tables_are_current(self):
         d = os.path.join(fx.ROOT, 'android-hosted/app/src/main/assets/builder')

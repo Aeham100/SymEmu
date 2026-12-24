@@ -1,149 +1,178 @@
-// HomeActivity.kt: the first screen: the phones on this device, the ones that can be added, and the way to add them.
-// QEMU phones open in EmulatorActivity (its own process), the 808 in MainActivity.
+// HomeActivity.kt: the first screen: what one does most, the phones, and what was done last.
 package com.symemu.android
 
-import android.app.ActivityManager
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.text.format.DateUtils
-import android.text.format.Formatter
+import android.view.Gravity
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import java.io.File
 
-class HomeActivity : Screen() {
-    private lateinit var list: LinearLayout
-    private val main = Handler(Looper.getMainLooper())
-    private val open = HashSet<String>()        // the expanded groups
+class HomeActivity : PhoneScreen() {
+    private lateinit var body: LinearLayout
+    private var fresh = true                    // the parts come in once
+    private var ask: Intent? = null             // what another screen wants to have started here
 
-    private companion object { const val RUN = 2 }
+    companion object {
+        const val START = "start"               // the last phone
+    }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
-        saved?.getStringArrayList("open")?.let { open += it }
-        list = ui.column()
+        fresh = saved == null
+        if (saved == null) ask = intent
+        body = ui.column()
         val gear = ImageView(this).apply {
             setImageDrawable(Gear(ui.c.dim)); setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
             background = ui.pressable(0, 24); contentDescription = tr(R.string.settings)
-            setOnClickListener { startActivity(Intent(context, SettingsActivity::class.java)) }
+            setOnClickListener { go(SettingsActivity::class.java) }
         }
-        show("SymEmu", tr(R.string.home_sub), back = false, end = gear, body = list)
+        val logo = ImageView(this).apply { setImageResource(R.mipmap.ic_app); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        show("SymEmu", tr(R.string.version) + " " + value(packageManager.getPackageInfo(packageName, 0).versionName ?: ""), back = false, end = gear, logo = logo, body = body)
     }
 
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putStringArrayList("open", ArrayList(open)) }
-    override fun onDestroy() { main.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); ask = i }
 
-    // ---- the list
-
-    private fun here(m: PhoneModel) = when {
-        m.id == Phones.OPEN -> OpenSymbian.available(this)
-        m.core == Core.HOSTED -> MainActivity.firmware(this).facts().state == "installed"
-        else -> store.isInstalled(m.id)
+    override fun onResume() {
+        super.onResume()
+        val i = ask ?: return
+        ask = null
+        val m = Phones.find(i.getStringExtra(EmulatorActivity.PHONE))
+        if (m != null) { if (here(m)) start(m, i.getStringExtra(EmulatorActivity.SLOT)) } else if (i.getBooleanExtra(START, false)) startLast()
     }
+
+    /** a phone that runs below this screen comes back, and nothing is turned off */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val on = Go.running(this)
+        if (on != null && on.core != Core.HOSTED && !isTaskRoot) Go.toPhone(this, on) else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    private fun go(c: Class<*>) = startActivity(Intent(this, c))
 
     override fun refresh() {
-        list.removeAllViews()
-        val mine = Phones.all.filter { here(it) }.sortedByDescending { it.id == settings.lastPhone }
-        list.addView(ui.head(tr(R.string.on_device)))
-        for (m in mine) list.addView(card(m))
-        if (mine.none { it.needsFirmware }) list.addView(ui.text(tr(R.string.home_empty), 14f, ui.c.dim).apply { setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(8)) })
-        list.addView(ui.button(tr(R.string.add_package), primary = true) { pick() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
-        list.addView(ui.button(tr(R.string.builder)) { startActivity(Intent(this, BuilderActivity::class.java)) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
-        list.addView(ui.head(tr(R.string.can_add)))
-        for (g in Phones.groups) {
-            val l = Phones.all.filter { it.group == g && it.needsFirmware && it !in mine }
-            if (l.isEmpty()) continue
-            list.addView(groupRow(g, l))
-            if (g.name in open) for (m in l) list.addView(card(m))
+        body.removeAllViews()
+        val mine = mine()
+        val projects = Project.all(File(filesDir, "projects"))
+        body.addView(top())
+        body.addView(ui.head(tr(R.string.quick)))
+        quick(mine, projects)
+        body.addView(ui.head(tr(R.string.my_devices)))
+        body.addView(phones(mine))
+        body.addView(ui.head(tr(R.string.recent)))
+        body.addView(recent(mine, projects))
+        if (fresh) { fresh = false; ui.enter(body) }
+    }
+
+    // ---- the parts
+
+    private fun top(): View {
+        val on = Go.running(this)
+        return ui.row().apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(ui.c.pane, ui.c.card)).apply { cornerRadius = ui.dp(20).toFloat(); setStroke(ui.dp(1), if (on == null) ui.c.line else ui.c.accent) }
+            setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(16))
+            val t = ui.column()
+            t.addView(ui.text(if (on == null) tr(R.string.welcome) else tr(R.string.ntf_running, on.name), 19f, bold = true))
+            t.addView(ui.text(tr(if (on == null) R.string.home_sub else R.string.ntf_back), 13.5f, ui.c.dim))
+            addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+            if (on != null) {
+                addView(ui.badge(R.drawable.ic_play), LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginStart = ui.dp(12) })
+                isClickable = true; isFocusable = true
+                ui.press(this)
+                setOnClickListener { Go.toPhone(this@HomeActivity, on) }
+            }
         }
     }
 
-    private fun groupRow(g: Group, l: List<PhoneModel>): View = ui.row().apply {
-        val on = g.name in open
-        val t = ui.column()
-        t.addView(ui.text(g.label, 16f, bold = true))
-        t.addView(ui.text(l.joinToString { it.name.removePrefix(it.maker + " ") }, 12.5f, ui.c.dim).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-        addView(t, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(ui.text(if (on) "▴" else "▾", 18f, ui.c.dim), LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(12) })
-        setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
-        background = ui.pressable(ui.c.card, 14, ui.c.line)
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) }
-        contentDescription = "${g.label}, ${l.size}, " + tr(if (on) R.string.expanded else R.string.collapsed)
-        setOnClickListener { if (!open.remove(g.name)) open += g.name; refresh() }
+    private fun quick(mine: List<PhoneModel>, projects: List<Project>) {
+        val last = mine.firstOrNull { usedAt(it) > 0 }
+        val tiles = listOf(
+            tile(R.drawable.ic_play, tr(R.string.start_emulator), last?.name ?: tr(R.string.choose_phone), strong = true) { startLast() },
+            tile(R.drawable.ic_build, tr(R.string.builder), if (projects.isEmpty()) tr(R.string.builder_note) else tr(R.string.projects) + ": ${projects.size}") { go(BuilderActivity::class.java) },
+            tile(R.drawable.ic_phones, tr(R.string.my_devices), tr(R.string.on_device) + ": ${mine.size}") { go(DevicesActivity::class.java) },
+            tile(R.drawable.ic_import, tr(R.string.import_fw), tr(R.string.import_note)) { import() },
+            tile(R.drawable.ic_history, tr(R.string.recent_sessions), last?.let { ago(usedAt(it)).toString() } ?: tr(R.string.no_sessions)) { sessions(mine) },
+            tile(R.drawable.ic_settings, tr(R.string.settings), tr(R.string.theme) + " · " + tr(R.string.set_language) + " · " + tr(R.string.ball)) { go(SettingsActivity::class.java) })
+        val across = if (resources.configuration.screenWidthDp >= 600) 3 else 2
+        for (l in tiles.chunked(across)) body.addView(LinearLayout(this).apply {
+            clipChildren = false
+            l.forEachIndexed { i, v -> addView(v, LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = ui.dp(10) }) }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(10) })
     }
 
-    private fun card(m: PhoneModel): View = ui.row().apply {
-        setPadding(ui.dp(10), ui.dp(10), ui.dp(14), ui.dp(10))
-        background = ui.pressable(ui.c.card, 14, ui.c.line)
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) }
-        addView(ImageView(context).apply { setImageDrawable(PhoneArt(m, ui.c)) }, LinearLayout.LayoutParams(ui.dp(52), ui.dp(64)))
-        val t = ui.column()
-        t.setPaddingRelative(ui.dp(12), 0, 0, 0)
-        t.addView(ui.text(m.name, 17f, bold = true))
-        t.addView(ui.text(m.os, 13f, ui.c.dim))
-        t.addView(ui.text(m.proof.short, 12.5f, ui.c.proof(m.proof), bold = true))
-        addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+    private fun tile(icon: Int, title: String, note: String, strong: Boolean = false, f: () -> Unit): View = ui.column(14).apply {
+        background = ui.pressable(ui.c.card, 18, if (strong) ui.c.accent else ui.c.line)
+        minimumHeight = ui.dp(116)
+        addView(ui.badge(icon), LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)))
+        addView(ui.gap(10))
+        addView(ui.text(title, 15.5f, bold = true).apply { maxLines = 2 })
+        addView(ui.text(note, 12.5f, ui.c.dim).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END })
+        isClickable = true; isFocusable = true
+        ui.press(this)
+        setOnClickListener { f() }
+    }
+
+    private fun phones(mine: List<PhoneModel>): View {
+        val row = ui.row().apply { gravity = Gravity.TOP }
+        fun put(v: View) = row.addView(v, LinearLayout.LayoutParams(ui.dp(132), -1).apply { marginEnd = ui.dp(10) })
+        for (m in mine) put(phone(m, true))
+        for (m in Phones.SHOWN.mapNotNull { Phones.find(it) }) if (m !in mine) put(phone(m, false))
+        put(ui.column(12).apply {
+            gravity = Gravity.CENTER
+            background = ui.pressable(ui.c.card, 18, ui.c.line)
+            addView(ui.badge(R.drawable.ic_phones), LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+            addView(ui.gap(10))
+            addView(ui.text(tr(R.string.all_phones), 14.5f, ui.c.accent, bold = true).centred())
+            isClickable = true; isFocusable = true
+            ui.press(this)
+            setOnClickListener { go(DevicesActivity::class.java) }
+        })
+        return HorizontalScrollView(this).apply { id = android.R.id.tabs; isHorizontalScrollBarEnabled = false; clipChildren = false; addView(row) }
+    }
+
+    private fun phone(m: PhoneModel, installed: Boolean): View = ui.column(12).apply {
+        background = ui.pressable(ui.c.card, 18, if (installed) ui.c.accent else ui.c.line)
+        gravity = Gravity.CENTER_HORIZONTAL
+        addView(ImageView(context).apply { setImageDrawable(PhoneArt(m, ui.c)); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(ui.dp(72), ui.dp(84)))
+        addView(ui.gap(8))
+        addView(ui.text(m.name.removePrefix(m.maker + " "), 14f, bold = true).centred().apply { minLines = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
+        addView(ui.gap(4))
+        addView(ui.chip(if (installed) tr(R.string.on_device) else m.proof.short, if (installed) ui.c.accent else ui.c.proof(m.proof)).centred(), LinearLayout.LayoutParams(-2, -2))
+        if (!installed) addView(ui.text(m.way, 11.5f, ui.c.dim).centred().apply { setPadding(0, ui.dp(5), 0, 0) })
+        contentDescription = m.name + ", " + if (installed) tr(R.string.on_device) else m.proof.short + ", " + m.way
+        isClickable = true; isFocusable = true
+        ui.press(this)
         setOnClickListener { details(m) }
     }
 
-    // ---- one phone
+    private class Event(val icon: Int, val what: Int, val name: String, val at: Long, val open: () -> Unit)
 
-    private fun details(m: PhoneModel) {
-        val installed = here(m)
-        val s = Sheet(ui, m.name, "${m.os} · ${m.width}×${m.height}")
-        val b = s.body
-        b.addView(ui.text(m.proof.text, 14f, ui.c.proof(m.proof)))
-        if (m.note.isNotEmpty()) { b.addView(ui.gap(6)); b.addView(ui.text(m.note, 14f, ui.c.dim)) }
-        val silent = m.core == Core.EKA1 || m.id == Phones.OPEN
-        val limits = listOfNotNull(if (silent) R.string.lim_sound else R.string.lim_mp3, R.string.lim_states.takeIf { !m.saveStates })
-        b.addView(ui.gap(6)); b.addView(ui.text(tr(R.string.not_yet, limits.joinToString(" · ") { tr(it) }), 13f, ui.c.dim))
-        b.addView(ui.gap(16))
-        val stop = if (m.core == Core.HOSTED) null else Qemu.missing(this)
-        if (!installed) {
-            val here = m.buildable
-            b.addView(ui.text(tr(if (here) R.string.how_build else R.string.how_pc), 14f))
-            b.addView(ui.gap(12))
-            if (here) {
-                b.addView(ui.button(tr(R.string.build_it), primary = true) { s.close(); startActivity(Intent(this, BuilderActivity::class.java).putExtra(BuilderActivity.PHONE, m.id)) })
-                b.addView(ui.gap(10))
-            }
-            b.addView(ui.button(tr(R.string.add_its), primary = !here) { s.close(); pick() })
-        } else if (stop != null) b.addView(ui.text(stop, 14f, ui.c.bad))
-        else {
-            val auto = if (m.saveStates) store.installed(m.id)?.let { p -> SaveStates(store.dataDir(m.id)).let { st -> st.find(SaveStates.AUTO)?.takeIf { x -> st.problem(x, p, version()) == null } } } else null
-            if (auto != null) {
-                b.addView(ui.button(tr(R.string.continue_from, DateUtils.getRelativeTimeSpanString(auto.savedAt)), primary = true) { s.close(); start(m, SaveStates.AUTO) })
-                b.addView(ui.gap(10))
-            }
-            b.addView(ui.button(tr(if (auto != null) R.string.start_fresh else R.string.start), primary = auto == null) { s.close(); start(m, null) })
-            if (m.core != Core.HOSTED) {
-                b.addView(ui.gap(10))
-                b.addView(ui.text(tr(R.string.uses_space, Formatter.formatShortFileSize(this, store.usedBytes(m.id))), 13f, ui.c.dim))
-                s.item(tr(R.string.erase_phone), tr(R.string.erase_note), ui.c.bad) { ask(ui, tr(R.string.erase_ask, m.name), tr(R.string.erase_ask_note), tr(R.string.erase)) { store.erase(m.id); refresh() } }
-                if (m.needsFirmware) s.item(tr(R.string.remove_phone), tr(R.string.remove_note), ui.c.bad) { ask(ui, tr(R.string.remove_ask, m.name), tr(R.string.remove_ask_note), tr(R.string.remove)) { store.remove(m.id); refresh() } }
-            }
-        }
+    private fun recent(mine: List<PhoneModel>, projects: List<Project>): View {
+        val l = ArrayList<Event>()
+        mine.firstOrNull { usedAt(it) > 0 }?.let { m -> l += Event(R.drawable.ic_play, R.string.act_session, m.name, usedAt(m)) { details(m) } }
+        for (m in mine) if (m.needsFirmware && m.core != Core.HOSTED) File(store.bundleDir(m.id), PhonePackage.INFO).lastModified().let { if (it > 0) l += Event(R.drawable.ic_import, R.string.act_import, m.name, it) { details(m) } }
+        for (p in projects) l += Event(R.drawable.ic_build, R.string.act_project, p.title, File(p.dir, Project.INFO).lastModified()) { startActivity(Intent(this, BuilderActivity::class.java).putExtra(BuilderActivity.PROJECT, p.id)) }
+        if (l.isEmpty()) return ui.text(tr(R.string.no_recent), 14f, ui.c.dim).apply { setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(10)) }
+        return ui.card(*l.sortedByDescending { it.at }.take(6).map { e -> (ui.item(e.name, tr(e.what), end = ago(e.at).toString(), f = e.open) as LinearLayout).apply {
+            addView(ui.icon(e.icon), 0, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)).apply { marginEnd = ui.dp(14) }) } }.toTypedArray())
+    }
+
+    // ---- behind the tiles
+
+    /** a finished package, or a phone's own flash files */
+    private fun import() {
+        val s = Sheet(ui, tr(R.string.import_fw), tr(R.string.bld_legal))
+        s.item(tr(R.string.add_package), tr(R.string.import_note)) { pick() }
+        s.item(tr(R.string.add_files), tr(R.string.builder_note)) { startActivity(Intent(this, BuilderActivity::class.java).putExtra(BuilderActivity.FILES_NOW, true)) }
+        s.item(tr(R.string.manager), tr(R.string.manager_note)) { go(ManagerActivity::class.java) }
         s.show()
     }
 
-    private fun start(m: PhoneModel, slot: String?) {
-        settings.lastPhone = m.id
-        if (m.core == Core.HOSTED) { startActivity(Intent(this, MainActivity::class.java)); return }
-        whenEngineFree { startActivityForResult(Intent(this, EmulatorActivity::class.java).putExtra(EmulatorActivity.PHONE, m.id).putExtra(EmulatorActivity.SLOT, slot), RUN) }
-    }
-
-    /** the last phone's process ends a moment after its screen; a new phone needs a new one */
-    private fun whenEngineFree(tries: Int = 50, f: () -> Unit) {
-        val busy = getSystemService(ActivityManager::class.java).runningAppProcesses?.any { it.processName == "$packageName:qemu" } == true
-        if (!busy) f()
-        else if (tries > 0) main.postDelayed({ whenEngineFree(tries - 1, f) }, 100)
-        else Sheet(ui, tr(R.string.busy), tr(R.string.busy_note)).show()
-    }
-
-    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
-        super.onActivityResult(code, result, data)
-        if (code == RUN && result == EmulatorActivity.RESULT_RELOAD) Phones.find(data?.getStringExtra(EmulatorActivity.PHONE))?.let { start(it, data?.getStringExtra(EmulatorActivity.SLOT)) }
+    private fun sessions(mine: List<PhoneModel>) {
+        val l = mine.filter { usedAt(it) > 0 }
+        if (l.isEmpty()) Sheet(ui, tr(R.string.recent_sessions), tr(R.string.no_sessions)).show() else choose(R.string.recent_sessions, l)
     }
 }

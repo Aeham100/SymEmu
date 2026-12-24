@@ -6,6 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhonesTest : Words() {
+    /** the home screen shows only phones an engine runs, and each says what is known and where its package is made */
+    @Test fun theHomeScreensPhones() {
+        val l = Phones.SHOWN.map { Phones.find(it) }
+        assertTrue(l.all { it != null }); assertEquals(11, l.size)
+        for (m in l.filterNotNull()) { assertTrue(m.name, m.proof.short.isNotEmpty() && m.way.isNotEmpty()); assertEquals(m.name, m.core == Core.EKA1, m.way == tr(R.string.builder)) }
+        assertEquals(setOf("nokia-5230-rm588", "nokia-n97-rm505"), l.filterNotNull().filter { it.proof == Proof.DRAFT }.map { it.id }.toSet())
+    }
+
     @Test fun catalogue() {
         assertEquals(Phones.all.size, Phones.all.map { it.id }.toSet().size)
         assertEquals(Phones.all.size, Phones.all.map { it.name }.toSet().size)

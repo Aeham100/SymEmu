@@ -73,6 +73,8 @@ QNAMES = {'qspace': 'space', 'qenter': 'enter', 'qshift': 'shift', 'qshiftr': 's
 # The app's Firmware Builder makes the EKA1 packages on the Android device itself: the flash files it takes, per phone. The names are
 # the files the boards were written against (docs/devices/); `app_assets` writes this table for the app. rom: the ROM header's size;
 # the kernel's address comes from ngage_run.MODELS (a ROM with EKern.exe elsewhere is another firmware version).
+# Each part of a firmware has its own id: system_image, language_content_image (a DCT4 phone's PPM), variant, user, ... A * in a name
+# stands for any letters: the 3660's system image is not named in qembian's notes, only its language file is.
 # keep: the records the 9500's board reads: number -> what its tag or content must hold.
 SHA = {
     'RM1_6.050340_B4.C0R': '5fa64f072c060646cde277560bc2c6bb11cddbcef75b1a5d04e7be212b4cae3a',
@@ -85,32 +87,32 @@ SHA = {
     '5060773_RM42.V05': '5171868a96f650da45aba327a71b0239676951743fbfec8e9d582c7683121a32',
 }
 BUILDER = {
-    'nokia-7650': dict(family='dct4', rom=0xF00000, files=[('core', 'NHL23250.6C1'), ('ppm', 'NHL23250.677')]),
-    'ngageqd': dict(family='dct4', rom=0x1170000, files=[('core', 'RH2941.0C1'), ('ppm', 'RH2941.026')]),
-    'ngage': dict(family='dct4', rom=0x11C0000, files=[('core', 'nem440.3c1'), ('ppm', 'nem440.326')]),
-    'nokia-3650': dict(family='dct4', files=[('core', 'NHL83041.*'), ('ppm', 'NHL83041.726')]),
-    'nokia-3660': dict(family='dct4', files=[('core', 'NHL83050.*'), ('ppm', 'NHL83050.826')]),
-    'nokia-6600': dict(family='dct4', rom=0x1600000, files=[('core', 'NHL105530.C1'), ('ppm', 'NHL105530.26')]),
-    'nokia-3230': dict(family='dct4', rom=0x1B00000, files=[('core', 'RM51PE507170.C1'), ('ppm', 'RM51PE507170.26')]),
-    'nokia-7610': dict(family='dct4', rom=0x1900000, files=[('core', 'RH51_52_67_68PE706420.C1'), ('ppm', 'RH51PE706420.26')]),
-    'nokia-6670': dict(family='dct4', rom=0x1900000, files=[('core', 'RH51_52_67_68PE706420.C1'), ('ppm', 'RH67PE706420.26')]),
-    'nokia-6260': dict(family='dct4', rom=0x1D00000, files=[('core', 'RM25PE505360.C1'), ('ppm', 'RM25PE505360.26')]),
-    'nokia-6630': dict(family='bb5', rom=0xC00000, user=0x1000000, files=[('core', 'RM1_6.050340_B4.C0R'), ('variant?', 'RM1_6.050340.v27')]),
-    'nokia-6680': dict(family='bb5', user=0x1000000, files=[('core', 'RM36_5.050440_B5.C0R'), ('variant?', 'RM36_5.050440.v27')]),
-    'nokia-n70': dict(family='bb5', user=0x2600000, files=[('core', 'RM84_51003301.C0'), ('variant?', 'RM84_51003301.V05')]),
-    'nokia-n72': dict(family='bb5', user=0x2600000, files=[('core', 'RM180_50819401.C0'), ('variant?', 'RM180_50819401.V05')]),
-    'nokia-n90': dict(family='bb5', user=0x2600000, files=[('core', '5060773_RM42.C0'), ('variant?', '5060773_RM42.V05')]),
-    'nokia-9500': dict(family='a2', rom=0x1200000, files=[('core', 'RA2n6270.c01'), ('variant', 'RA2n6270.l18'), ('user', 'RA2n6270.u18')],
-                       keep={'core': {'01': 'C', '02': 'ROFS'}, 'variant': {'09': 'V', '06': 'ROFx'}, 'user': {'01': 'FAT'}}),
-    'nokia-7710': dict(family='a2', rom=0x1B00000, files=[('core', 'RM12mPR4.10.0.c1u'), ('variant', 'RM12mPR4.10.0.V10')],
-                       keep={'core': {'06': 'RM_12', '08': 'ROFS', '05': 'FAT'}, 'variant': {'02': 'ID10'}}),
-    'nokia-9210': dict(family='linda', rom=0xBD0000, files=[('core', 'RAE33004.130')]),
-    'nokia-9210i': dict(family='linda5', rom=0xFD0000, files=[('core', 'RAE53006.000'), ('variant?', 'RAE53006.00A')]),
-    'se-p800': dict(family='se', rom=0x1000000, files=[('core', 'P800_Symbian_CXC162001_R2D02.sym.bin'),
+    'nokia-7650': dict(family='dct4', rom=0xF00000, files=[('system_image', 'NHL23250.6C1'), ('language_content_image', 'NHL23250.677')]),
+    'ngageqd': dict(family='dct4', rom=0x1170000, files=[('system_image', 'RH2941.0C1'), ('language_content_image', 'RH2941.026')]),
+    'ngage': dict(family='dct4', rom=0x11C0000, files=[('system_image', 'nem440.3c1'), ('language_content_image', 'nem440.326')]),
+    'nokia-3650': dict(family='dct4', files=[('system_image', 'NHL83041.7C1'), ('language_content_image', 'NHL83041.726')]),
+    'nokia-3660': dict(family='dct4', files=[('system_image', 'NHL83050.*C1'), ('language_content_image', 'NHL83050.826')]),
+    'nokia-6600': dict(family='dct4', rom=0x1600000, files=[('system_image', 'NHL105530.C1'), ('language_content_image', 'NHL105530.26')]),
+    'nokia-3230': dict(family='dct4', rom=0x1B00000, files=[('system_image', 'RM51PE507170.C1'), ('language_content_image', 'RM51PE507170.26')]),
+    'nokia-7610': dict(family='dct4', rom=0x1900000, files=[('system_image', 'RH51_52_67_68PE706420.C1'), ('language_content_image', 'RH51PE706420.26')]),
+    'nokia-6670': dict(family='dct4', rom=0x1900000, files=[('system_image', 'RH51_52_67_68PE706420.C1'), ('language_content_image', 'RH67PE706420.26')]),
+    'nokia-6260': dict(family='dct4', rom=0x1D00000, files=[('system_image', 'RM25PE505360.C1'), ('language_content_image', 'RM25PE505360.26')]),
+    'nokia-6630': dict(family='bb5', rom=0xC00000, user=0x1000000, files=[('system_image', 'RM1_6.050340_B4.C0R'), ('variant?', 'RM1_6.050340.v27')]),
+    'nokia-6680': dict(family='bb5', user=0x1000000, files=[('system_image', 'RM36_5.050440_B5.C0R'), ('variant?', 'RM36_5.050440.v27')]),
+    'nokia-n70': dict(family='bb5', user=0x2600000, files=[('system_image', 'RM84_51003301.C0'), ('variant?', 'RM84_51003301.V05')]),
+    'nokia-n72': dict(family='bb5', user=0x2600000, files=[('system_image', 'RM180_50819401.C0'), ('variant?', 'RM180_50819401.V05')]),
+    'nokia-n90': dict(family='bb5', user=0x2600000, files=[('system_image', '5060773_RM42.C0'), ('variant?', '5060773_RM42.V05')]),
+    'nokia-9500': dict(family='a2', rom=0x1200000, files=[('system_image', 'RA2n6270.c01'), ('variant', 'RA2n6270.l18'), ('user', 'RA2n6270.u18')],
+                       keep={'system_image': {'01': 'C', '02': 'ROFS'}, 'variant': {'09': 'V', '06': 'ROFx'}, 'user': {'01': 'FAT'}}),
+    'nokia-7710': dict(family='a2', rom=0x1B00000, files=[('system_image', 'RM12mPR4.10.0.c1u'), ('variant', 'RM12mPR4.10.0.V10')],
+                       keep={'system_image': {'06': 'RM_12', '08': 'ROFS', '05': 'FAT'}, 'variant': {'02': 'ID10'}}),
+    'nokia-9210': dict(family='linda', rom=0xBD0000, files=[('system_image', 'RAE33004.130')]),
+    'nokia-9210i': dict(family='linda5', rom=0xFD0000, files=[('system_image', 'RAE53006.000'), ('variant?', 'RAE53006.00A')]),
+    'se-p800': dict(family='se', rom=0x1000000, files=[('system_image', 'P800_Symbian_CXC162001_R2D02.sym.bin'),
                                                       ('rolf', 'P800_Language_5_Rolf_File.RLF.bin'), ('lng', 'P800_Language_5_EN.LNG.bin')]),
-    'se-p900': dict(family='se', files=[('core', 'P900_R5B02_Symbian.bin'), ('rolf', 'P900_EMEA2_Rolf_File.RLF.bin'),
+    'se-p900': dict(family='se', files=[('system_image', 'P900_R5B02_Symbian.bin'), ('rolf', 'P900_EMEA2_Rolf_File.RLF.bin'),
                                         ('fat', 'P900_EMEA2_IT_FR_DE.LNG.bin')]),
-    'se-p910i': dict(family='se', rom=0x1B00000, files=[('core', 'P910i_R5B01_EU-EMEA-APAC_Symbian.bin'), ('rolf', 'EAST-EMEA_Rolf_File.bin'),
+    'se-p910i': dict(family='se', rom=0x1B00000, files=[('system_image', 'P910i_R5B01_EU-EMEA-APAC_Symbian.bin'), ('rolf', 'EAST-EMEA_Rolf_File.bin'),
                                                         ('fat', 'EAST-EMEA_HU_RU_TR_PL_CS.bin')]),
 }
 

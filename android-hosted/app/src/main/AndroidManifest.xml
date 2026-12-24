@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- the Floating Ball over other apps: only when the user turns that on, and allows it in Android's settings -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <application
         android:name=".App"
         android:label="SymEmu"
@@ -22,6 +24,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".DevicesActivity" android:exported="false" android:theme="@style/App" />
         <activity android:name=".SettingsActivity" android:exported="false" android:theme="@style/App" />
         <activity android:name=".BuilderActivity" android:exported="false" android:theme="@style/App" />
         <activity android:name=".ManagerActivity" android:exported="false" android:theme="@style/App" />

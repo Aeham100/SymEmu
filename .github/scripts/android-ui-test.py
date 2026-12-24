@@ -5,8 +5,11 @@
   firmware    the Firmware Builder from flash files picked in Android's file picker to the exported package, whose images are
               compared with the ones the PC tools made (tests/symemu_builder_fixtures.py: made-up files in the makers' formats,
               no firmware); then removing the phone, importing the exported package, checking it and starting it
+  3650        its two files, the language file first: each in its own place, also after a restart; removed, chosen again, replaced
+  ball        the Floating Ball: every entry of its menu, dragging, turning, its settings, over other apps with and without the
+              permission, and around a running phone, which stays on behind the other screens
 Usage: android-ui-test.py OUTDIR    after android-test.sh installed the app. adb runs as root; needs Pillow."""
-import hashlib, json, os, re, subprocess, sys, time, zipfile
+import gzip, hashlib, json, os, re, subprocess, sys, time, zipfile
 import xml.etree.ElementTree as ET
 from PIL import Image
 
@@ -189,6 +192,14 @@ def choose_language(tag, was):
     return True
 
 
+MENU = ('home', 'start_emulator', 'builder', 'my_devices', 'settings', 'close_menu')
+
+
+def ball(w=EN):
+    """the Floating Ball on this screen (the settings have a switch of the same name)"""
+    return next((n for n in screen() if n.desc == w['ball'] and n.cls.endswith('ImageView')), None)
+
+
 def languages():
     was = 'en'
     for tag in LANGS:
@@ -203,7 +214,7 @@ def languages():
         stop()
         start('HomeActivity')
         home = screen()
-        for k in ('on_device', 'add_package', 'builder', 'can_add'):
+        for k in ('welcome', 'quick', 'start_emulator', 'builder', 'my_devices', 'import_fw', 'recent_sessions'):
             if w[k] not in texts(home):
                 fail(f'{tag}: the first screen has no {k} ({w[k]!r}) after a restart: {texts(home)[:8]}')
         gear = next((n for n in home if n.desc == w['settings']), None)
@@ -213,18 +224,43 @@ def languages():
             fail(f'{tag}: the settings button is on the wrong side ({gear.x0})')
         left = english_left(tag, home)
         shot(f'l-{tag}-1')
-        for name, act in (('2', 'SettingsActivity'), ('3', 'BuilderActivity'), ('4', 'ManagerActivity'), ('5', 'MainActivity')):
+        sh('input swipe 360 1200 360 300 300')
+        time.sleep(0.8)
+        home = screen()
+        left += english_left(tag, home)
+        if w['recent'] not in texts(home):
+            fail(f'{tag}: the first screen has no recent activity: {texts(home)[-8:]}')
+        if tag in ('ar', 'de', 'ja'):
+            shot(f'l-{tag}-1-below')
+        b = ball(w)
+        if b is None:
+            fail(f'{tag}: no Floating Ball')
+        else:
+            b.tap()
+            menu = screen()
+            left += english_left(tag, menu)
+            for k in MENU:
+                if w[k] not in texts(menu):
+                    fail(f'{tag}: the Floating Ball\'s menu has no {k}: {texts(menu)[-8:]}')
+            if tag in ('ar', 'de', 'ja'):
+                shot(f'l-{tag}-ball')
+            back()
+        for name, act in (('2', 'SettingsActivity'), ('3', 'BuilderActivity'), ('4', 'ManagerActivity'), ('5', 'MainActivity'), ('6', 'DevicesActivity')):
             start(act)
             nodes = screen()
             left += english_left(tag, nodes)
+            if name == '6':
+                for k in ('on_device', 'add_package', 'builder', 'can_add'):
+                    if w[k] not in texts(nodes):
+                        fail(f'{tag}: My Devices has no {k} ({w[k]!r}): {texts(nodes)[:8]}')
             if tag in ('ar', 'fa', 'ja') or name == '2':
                 shot(f'l-{tag}-{name}')
             if name == '2':                                 # each part of the settings, and what is behind it
                 sh('input swipe 360 1200 360 300 300')
                 time.sleep(0.8)
                 left += english_left(tag, screen())
-                for k in ('performance', 'graphics', 'audio', 'input', 'version', 'release_info'):
-                    if tap(w[k], scroll=2, last=k == 'version'):
+                for k in ('performance', 'graphics', 'audio', 'input', 'position', 'version', 'release_info'):
+                    if tap(w[k], scroll=5, last=k == 'version'):
                         s = screen()
                         left += english_left(tag, s)
                         if len(texts(s)) < 2 or w['performance'] in texts(s) and k != 'performance':
@@ -371,11 +407,27 @@ def compare(path, phone, want):
         fail(f'{phone}: images differ: {wrong}')
 
 
+def give(phone, f, to=None):
+    """one of the made-up files into the device's Downloads; the large ones are kept compressed"""
+    p = f'{FIX}/{phone}/{f}'
+    if not os.path.exists(p):
+        with gzip.open(p + '.gz') as z, open(f'{OUT}/{f}', 'wb') as o:
+            o.write(z.read())
+        p = f'{OUT}/{f}'
+    adb('push', p, '/sdcard/Download/' + (to or f))
+    if p.startswith(OUT):
+        os.remove(p)
+
+
+def scan():
+    sh('content call --uri content://media --method scan_volume --arg external_primary')
+
+
 def build(phone, name, pictures):
     want = json.load(open(FIX + '/expected.json'))[phone]
     for f in want['files'].values():
-        adb('push', f'{FIX}/{phone}/{f}', '/sdcard/Download/' + f)
-    sh('content call --uri content://media --method scan_volume --arg external_primary')
+        give(phone, f)
+    scan()
     start('BuilderActivity')
     tap(EN['new_project'])
     time.sleep(1)
@@ -458,8 +510,8 @@ def firmware():
             print('ngageqd: removed, imported again, all files intact')
             back()
     # a file that is no package
-    adb('push', f'{FIX}/ngageqd/RH2941.026', '/sdcard/Download/wrong.symphone')
-    sh('content call --uri content://media --method scan_volume --arg external_primary')
+    give('ngageqd', 'RH2941.026', 'wrong.symphone')
+    scan()
     start('ManagerActivity')
     tap(EN['import_fw'])
     if picker('wrong.symphone'):
@@ -499,7 +551,7 @@ def rotate():
         time.sleep(3)
         s = texts(screen())
         shot('r-landscape')
-        if not {EN['files'], 'RH2941.0C1', EN['components']} & set(s):
+        if not {EN['phone'], 'RH2941.0C1', EN['components']} & set(s):
             fail(f'the project is gone after turning the screen: {s[:8]}')
         sh('settings put system user_rotation 0')
         time.sleep(2)
@@ -515,6 +567,8 @@ def rtl_dark():
         shot('a-themes')
         back()
         start('HomeActivity')
+        shot('a-home')
+        start('DevicesActivity')
         tap('Open Symbian')
         shot('a-phone')
         t = texts(screen())
@@ -544,12 +598,320 @@ def rtl_dark():
         stop()
 
 
+# ---- the Nokia 3650's two files
+
+SYSTEM, CONTENT = 'NHL83041.7C1', 'NHL83041.726'
+
+
+def places():
+    """what the builder shows in the two parts: the texts between their names"""
+    out, now = {}, None
+    for t in texts(sorted(screen(), key=lambda n: (n.y0, n.x0))):
+        if t in (EN['role_core'], EN['role_ppm']):
+            now = t
+        elif now and re.match(r'NHL83041\.\w+$|other\.\w+$', t):
+            out.setdefault(now, t)
+        elif now and t in (EN['unused_files'], EN['options']):
+            now = None
+    return out
+
+
+def expect(what, system, content):
+    sh('input swipe 360 700 360 620 300')                   # both parts on the screen
+    time.sleep(0.6)
+    p = places()
+    want = {k: v for k, v in ((EN['role_core'], system), (EN['role_ppm'], content)) if v}
+    print(f'3650, {what}: {p}', flush=True)
+    if p != want:
+        shot('3650-' + re.sub(r'\W+', '-', what))
+        fail(f'3650, {what}: {p} and not {want}; {texts(screen())[:24]}')
+
+
+def nokia3650():
+    give('nokia-3650', SYSTEM)
+    give('nokia-3650', CONTENT)
+    give('nokia-3660', 'NHL83050.826', 'other.826')         # another language file, with a name that says nothing
+    scan()
+    start('BuilderActivity')
+    tap(EN['new_project'])
+    time.sleep(1)
+    if not tap(EN['add_files'], scroll=1) or not picker(CONTENT):
+        return stop()
+    find(CONTENT, seconds=8)
+    if 'Nokia 3650' not in texts(screen()):
+        fail(f'3650: not found from its language file: {texts(screen())[:10]}')
+    expect('the language file alone', None, CONTENT)
+    shot('3650-1-language')
+    if not tap(EN['add_files'], scroll=1) or not picker(SYSTEM):
+        return stop()
+    find(SYSTEM, seconds=20)
+    expect('both', SYSTEM, CONTENT)
+    shot('3650-2-both')
+    s = ' '.join(texts(screen()))
+    if not re.search(r'19 MB|18[.]\d+ MB', s) or not re.search(r'1[.]\d+ MB', s) or s.count(EN['fit_name']) != 2:
+        fail(f'3650: sizes or states are missing: {s[:600]}')
+    stop()
+    start('BuilderActivity')
+    tap(re.compile('^Nokia 3650'))
+    time.sleep(1)
+    expect('after a restart', SYSTEM, CONTENT)
+    tap(f'{EN["remove"]}, {EN["role_ppm"]}', scroll=2)
+    time.sleep(1)
+    expect('without the language file', SYSTEM, None)
+    tap(EN['validate'], scroll=6, last=True)
+    time.sleep(3)
+    if find(re.compile(re.escape(EN['check_missing'].replace('%1$s', CONTENT))), scroll=3) is None:
+        fail(f'3650: the check does not name the missing file: {texts(screen())[:20]}')
+    sh('input swipe 360 500 360 1300 200; input swipe 360 500 360 1300 200; input swipe 360 500 360 1300 200')
+    time.sleep(1)
+    # another file by hand, into the empty place; then the right one instead of it, after a question
+    if tap(f'{EN["choose_file"]}, {EN["role_ppm"]}', scroll=3) and picker('other.826'):
+        find('other.826', seconds=8)
+        expect('another file by hand', SYSTEM, 'other.826')
+        shot('3650-3-by-hand')
+        if tap(f'{EN["replace"]}, {EN["role_ppm"]}', scroll=3) and picker(CONTENT):
+            q = EN['replace_ask'].replace('%1$s', CONTENT).replace('%2$s', 'other.826')
+            if find(q, seconds=8) is None:
+                fail(f'3650: no question before a file is replaced: {texts(screen())[:8]}')
+            shot('3650-4-question')
+            tap(EN['replace'], last=True)
+            time.sleep(1)
+            expect('replaced', SYSTEM, CONTENT)
+    stop()
+    build('nokia-3650', 'Nokia 3650', False)
+    stop()
+
+
+# ---- the Floating Ball
+
+def on_top():
+    m = re.search(r'(?:topResumedActivity|mResumedActivity)\S*ActivityRecord\{\S+ \S+ (\S+)', sh('dumpsys activity activities'))
+    return m[1].split('/')[-1].strip('}') if m else '?'
+
+
+def at(activity, seconds=6):
+    end = time.time() + seconds
+    while time.time() < end:
+        if on_top().endswith(activity):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def choose(k):
+    """opens the ball's menu and takes an entry"""
+    b = ball()
+    if b is None:
+        shot('no-ball')
+        return fail(f'no Floating Ball on {on_top()}')
+    b.tap()
+    n = next((n for n in reversed(screen()) if n.text == EN[k]), None)         # above the screen's own words
+    if n is None:
+        shot('no-entry')
+        return fail(f'the Floating Ball\'s menu has no {k}: {texts(screen())[-10:]}')
+    n.tap()
+    time.sleep(1)
+
+
+def switch(k):
+    """turns a switch of the settings"""
+    n = find(EN[k], scroll=8, last=True)
+    if n is None:
+        return fail(f'no switch {k}')
+    n.tap()
+    time.sleep(0.8)
+
+
+def over():
+    """the ball's own windows over other apps"""
+    return re.findall(r'Window\{\S+ \S+ SymEmu\}', sh('dumpsys window windows | grep "Window #"'))
+
+
+def floating():
+    sh(f'appops set {P} SYSTEM_ALERT_WINDOW deny; rm -f /data/data/{P}/files/ball.json')
+    stop()
+    start('HomeActivity')
+    b = ball()
+    if b is None or b.x1 < 700 or not 500 < b.y0 < 760:
+        return fail(f'no Floating Ball at its first place: {b and (b.x0, b.y0, b.x1, b.y1)}')
+    shot('f-1-home')
+    b.tap()
+    shot('f-2-menu')
+    m = texts(screen())
+    print('the ball\'s menu:', m[-7:])
+    back()
+    if not at('.HomeActivity') or EN['close_menu'] in texts(screen()):
+        fail('Back does not close the ball\'s menu')
+    for k, a in (('builder', '.BuilderActivity'), ('my_devices', '.DevicesActivity'), ('settings', '.SettingsActivity'), ('home', '.HomeActivity')):
+        choose(k)
+        if not at(a):
+            fail(f'the ball\'s entry {k} leads to {on_top()}')
+    choose('close_menu')
+    if EN['close_menu'] in texts(screen()):
+        fail('the ball\'s menu stays open')
+    # a touch beside the ball reaches the screen; one on it only the ball
+    b = ball()
+    sh(f'input swipe {(b.x0 + b.x1) // 2} {(b.y0 + b.y1) // 2} 90 1000 500')
+    time.sleep(1)
+    b = ball()
+    if b.x0 > 20 or not 900 < (b.y0 + b.y1) // 2 < 1100 or not at('.HomeActivity'):
+        fail(f'dragged to the left, the ball is at {b.x0},{b.y0} on {on_top()}')
+    stop()
+    start('SettingsActivity')
+    c = ball()
+    if c is None or abs(c.y0 - b.y0) > 4 or c.x0 != b.x0:
+        fail(f'the ball does not remember its place: {b.x0},{b.y0}, after a restart {c and (c.x0, c.y0)}')
+    sh('settings put system user_rotation 1')
+    time.sleep(3)
+    d = ball()
+    shot('f-3-landscape')
+    if d is None or d.x0 < 0 or d.y0 < 0 or d.x1 > 1480 or d.y1 > 720:
+        fail(f'turned, the ball is at {d and (d.x0, d.y0, d.x1, d.y1)}')
+    sh('settings put system user_rotation 0')
+    time.sleep(3)
+    d = ball()
+    if d is None or abs(d.y0 - b.y0) > 4 or d.x0 != b.x0:
+        fail(f'turned back, the ball is at {d and (d.x0, d.y0)} and not {b.x0},{b.y0}')
+    # its settings: off and on, the size, the first place
+    switch('ball')
+    if ball() is not None:
+        fail('turned off, the ball is still there')
+    switch('ball')
+    if ball() is None:
+        fail('turned on again, there is no ball')
+    tap(EN['ball_size'], scroll=5)
+    tap(EN['large'])
+    b = ball()
+    if b is None or b.x1 - b.x0 != 128:
+        fail(f'large, the ball is {b and b.x1 - b.x0} pixels wide')
+    shot('f-4-settings')
+    tap(EN['ball_reset'], scroll=5)
+    time.sleep(1)
+    b = ball()
+    if b is None or b.x1 < 700:
+        fail('the ball is not back at its first place')
+    print('ball: inside SymEmu tried', flush=True)
+    # outside, without Android's permission
+    switch('ball_outside')
+    if find(EN['to_android'], seconds=3) is None:
+        fail(f'nothing explains the permission: {texts(screen())[:8]}')
+    shot('f-5-why')
+    tap(EN['to_android'])
+    time.sleep(2)
+    print('the permission\'s page:', on_top())
+    if on_top() == '.SettingsActivity':
+        fail('Android\'s page for the permission did not open')
+    for _ in range(4):
+        if find(EN['ball_denied'], seconds=2):
+            break
+        back()
+    else:
+        fail(f'refused, SymEmu says nothing: {texts(screen())[:8]}')
+    shot('f-6-refused')
+    back()
+    sh('input keyevent 3')
+    time.sleep(2.5)
+    if over():
+        fail('without the permission there is a window over other apps')
+    # with it
+    sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow')
+    start('SettingsActivity')
+    switch('ball_outside')
+    if over():
+        fail('the window over other apps is there while SymEmu is in front')
+    sh('input keyevent 3')
+    time.sleep(2.5)
+    shot('f-7-outside')
+    if not over():
+        fail('with the permission there is no ball over other apps')
+    else:
+        sh(f'input tap {(b.x0 + b.x1) // 2} {(b.y0 + b.y1) // 2}')
+        time.sleep(1)
+        shot('f-8-outside-menu')
+        n = next((n for n in screen() if n.text == EN['my_devices']), None)
+        if n is None:
+            fail(f'no menu over other apps: {texts(screen())[:10]}')
+        else:
+            n.tap()
+            if not at('.DevicesActivity'):
+                fail(f'from outside My Devices leads to {on_top()}')
+            time.sleep(1)
+            if over():
+                fail('the window over other apps stays while SymEmu is in front')
+    print('ball: outside SymEmu tried', flush=True)
+    sh(f'rm -f /data/data/{P}/files/ball.json')
+    stop()
+    if not SCREENS_ONLY:
+        behind()
+    sh(f'appops set {P} SYSTEM_ALERT_WINDOW default')
+    stop()
+
+
+def pid():
+    return sh(f'pidof {P}:qemu').strip()
+
+
+def behind():
+    """a running phone stays on behind the other screens, and only the user turns it off"""
+    start('DevicesActivity')
+    tap('Open Symbian')
+    s = texts(screen())
+    tap(next((t for t in s if t.startswith(EN['continue_from'].split('%')[0])), EN['start']))
+    if not at('.EmulatorActivity', 15):
+        return fail(f'the phone did not start: {on_top()}')
+    time.sleep(8)
+    one = pid()
+    shot('f-9-phone')
+    choose('start_emulator')                                # the phone is on: nothing happens
+    if not at('.EmulatorActivity') or pid() != one:
+        fail('Start Emulator over the running phone does something')
+    choose('home')
+    if not at('.HomeActivity') or pid() != one or not one:
+        fail(f'the ball\'s Home turned the phone off, or did not leave it: {on_top()}, process {one!r}, now {pid()!r}')
+    want = EN['ntf_running'].replace('%1$s', 'Open Symbian')
+    if want not in texts(screen()):
+        fail(f'the home screen does not say that the phone runs: {texts(screen())[:8]}')
+    shot('f-10-running')
+    tap(want)
+    if not at('.EmulatorActivity') or pid() != one:
+        fail(f'no way back to the running phone: {on_top()}')
+    choose('settings')
+    at('.SettingsActivity')
+    back()
+    if not at('.EmulatorActivity'):
+        fail(f'Back from the settings leads to {on_top()}')
+    # the state written when it was left: a new run, started by the home screen
+    time.sleep(6)
+    tap(EN['emu_menu'])
+    tap(EN['load_state'])
+    tap(EN['state_auto'])
+    tap(EN['state_load'])
+    time.sleep(10)
+    if not at('.EmulatorActivity', 15) or pid() in ('', one):
+        fail(f'the saved state was not loaded: {on_top()}, process {one}, now {pid()!r}')
+    shot('f-11-loaded')
+    one = pid()
+    choose('my_devices')
+    at('.DevicesActivity')
+    tap('Open Symbian')
+    if EN['remove_phone'] in texts(screen()) or EN['erase_phone'] in texts(screen()):
+        fail('a running phone can be erased')
+    tap(EN['quit'])
+    for _ in range(20):
+        if not pid():
+            break
+        time.sleep(1)
+    else:
+        fail('the phone did not turn off')
+    print(f'phone behind other screens: tried, on top now {on_top()}', flush=True)
+
+
 m = re.findall(r'(?:navigationBars|NAVIGATION_BAR)\b[^\n]*?rame=\[0,(\d+)\]\[720,1480\]', sh('dumpsys window'))
 if m:
     BARS[1] = int(m[0])
 print(f'Android\'s bars: above {BARS[0]}, below {BARS[1]}' + ('' if m else ' (not said by Android)'))
 sh('settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
-for f in (themes, firmware, rotate, rtl_dark, languages):
+for f in (themes, firmware, nokia3650, rotate, floating, rtl_dark, languages):
     t = time.time()
     try:
         f()

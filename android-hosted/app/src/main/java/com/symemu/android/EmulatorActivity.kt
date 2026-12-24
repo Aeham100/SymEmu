@@ -67,11 +67,14 @@ class EmulatorActivity : LookActivity() {
     private var lastFrames = 0L
     private var lastTime = 0L
     private var shape = 0                       // Qemu.pictureSize() the layout was made for
+    private var reload: String? = null          // the save state to start with once this run has ended
+
+    override val phoneShows get() = true
 
     companion object {
         const val PHONE = "phone"
         const val SLOT = "slot"
-        const val RESULT_RELOAD = 10
+        const val OFF = "off"               // turn the phone off (from another screen)
         private val HARDWARE = mapOf(KeyEvent.KEYCODE_DPAD_UP to "up", KeyEvent.KEYCODE_DPAD_DOWN to "down", KeyEvent.KEYCODE_DPAD_LEFT to "left",
             KeyEvent.KEYCODE_DPAD_RIGHT to "right", KeyEvent.KEYCODE_DPAD_CENTER to "ok", KeyEvent.KEYCODE_BUTTON_A to "ok",
             KeyEvent.KEYCODE_BUTTON_L1 to "lsk", KeyEvent.KEYCODE_BUTTON_R1 to "rsk", KeyEvent.KEYCODE_F1 to "lsk", KeyEvent.KEYCODE_F2 to "rsk",
@@ -93,9 +96,23 @@ class EmulatorActivity : LookActivity() {
         model = m
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         build()
-        if (Session.phone == null) { Session.phone = m.id; boot(intent.getStringExtra(SLOT)) }
+        if (Session.phone == null) { Session.phone = m.id; try { Go.mark(this).writeText(m.id) } catch (e: java.io.IOException) { }; boot(intent.getStringExtra(SLOT)) }
         else Session.worker.execute { pkg = load(); main.post { if (pkg != null) { started = true; attach(); arrange() } } }
         main.post(tick)
+    }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.getBooleanExtra(OFF, false) && ::model.isInitialized) quit() }
+
+    /** the phone is off: a new run (to load a state) begins at the home screen, which waits for this process to end. Other screens
+     *  may lie below this one, or none */
+    override fun finish() {
+        if (::model.isInitialized && Session.phone == model.id) {
+            Go.mark(this).delete()
+            val slot = reload
+            if (slot != null || isTaskRoot) startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).apply { if (slot != null) putExtra(PHONE, model.id).putExtra(SLOT, slot) })
+            reload = null
+        }
+        super.finish()
     }
 
     private fun load(): PhonePackage? = if (model.id == Phones.OPEN) OpenSymbian.ensure(this, store) else store.installed(model.id)
@@ -104,7 +121,7 @@ class EmulatorActivity : LookActivity() {
 
     private fun boot(slot: String?) {
         say(tr(R.string.emu_starting, model.name))
-        startForegroundService(Intent(this, QemuService::class.java).putExtra(PHONE, model.name))
+        startForegroundService(Intent(this, QemuService::class.java).putExtra(PHONE, model.id))
         Session.worker.execute {
             try {
                 val p = load() ?: throw BadPack(tr(R.string.emu_no_pack))
@@ -199,6 +216,7 @@ class EmulatorActivity : LookActivity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        if (::ui.isInitialized) settings = Settings(this)           // changed on another screen meanwhile
         Session.worker.execute { try { Session.qmp?.run("cont") } catch (e: Exception) { } }
         hideBars(window)
     }
@@ -332,6 +350,7 @@ class EmulatorActivity : LookActivity() {
 
     /** a connected keyboard or gamepad, and this phone's volume keys where the Symbian phone has them */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (ballTakes(e)) return true
         if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP) menu(); return true }
         val has = pkg?.keys ?: return super.dispatchKeyEvent(e)
         val name = when (e.keyCode) {
@@ -470,7 +489,7 @@ class EmulatorActivity : LookActivity() {
         val s = Sheet(ui, name(x), why ?: "")
         s.item(tr(R.string.state_load), tr(R.string.state_load_note), enabled = why == null) {
             Session.quitting = true
-            setResult(RESULT_RELOAD, Intent().putExtra(PHONE, model.id).putExtra(SLOT, x.slot))
+            reload = x.slot
             say(tr(R.string.loading))
             Qemu.quit()
         }

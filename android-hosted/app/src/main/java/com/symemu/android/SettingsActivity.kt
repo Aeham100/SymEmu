@@ -1,4 +1,4 @@
-// SettingsActivity.kt: Appearance, Language, Firmware, Emulator, About. A phone reads its settings when it starts.
+// SettingsActivity.kt: Appearance, Language, Firmware, Emulator, Floating Ball, About. A phone reads its settings when it starts.
 package com.symemu.android
 
 import android.content.Context
@@ -8,10 +8,14 @@ import android.widget.LinearLayout
 
 class SettingsActivity : Screen() {
     private lateinit var body: LinearLayout
+    private lateinit var ball: BallFile
+
+    private companion object { const val OVERLAY = 11 }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         body = ui.column()
+        ball = BallFile(filesDir)
         show(tr(R.string.settings), body = body)
     }
 
@@ -32,11 +36,58 @@ class SettingsActivity : Screen() {
             ui.item(tr(R.string.audio)) { audio() },
             ui.item(tr(R.string.input)) { input() },
             ui.item("Nokia 808: " + tr(R.string.start_check), tr(R.string.start_check_note), f = open(MainActivity::class.java)))
+        val b = ball.read()
+        fun ball(f: (Ball) -> Ball) { ball.change(f); showBall(); refresh() }
+        part(R.string.ball,
+            ui.toggle(tr(R.string.ball), tr(R.string.ball_note), b.on) { v -> ball { it.copy(on = v) } },
+            ui.item(tr(R.string.ball_icon), end = tr(b.icon.label)) { val s = Sheet(ui, tr(R.string.ball_icon)); for (i in BallIcon.entries) s.choice(tr(i.label), "", i == b.icon) { ball { it.copy(icon = i) } }; s.show() },
+            ui.item(tr(R.string.ball_size), end = tr(Ball.SIZES.minByOrNull { kotlin.math.abs(it.first - b.size) }!!.second)) { val s = Sheet(ui, tr(R.string.ball_size)); for ((v, n) in Ball.SIZES) s.choice(tr(n), "", v == b.size) { ball { it.copy(size = v) } }; s.show() },
+            ui.item(tr(R.string.opacity), end = value("${b.opacity}%")) { val s = Sheet(ui, tr(R.string.opacity)); for (v in Ball.OPACITIES) s.choice(value("$v%"), "", v == b.opacity) { ball { it.copy(opacity = v) } }; s.show() },
+            ui.item(tr(R.string.position), end = tr(place(b))) {
+                val s = Sheet(ui, tr(R.string.position))
+                s.choice(tr(R.string.pos_left), "", place(b) == R.string.pos_left) { ball { it.toEdge(right = false) } }
+                s.choice(tr(R.string.pos_right), "", place(b) == R.string.pos_right) { ball { it.toEdge(right = true) } }
+                s.choice(tr(R.string.pos_free), "", !b.edge) { ball { it.copy(edge = false) } }
+                s.show()
+            },
+            ui.toggle(tr(R.string.ball_haptics), "", b.vibrate) { v -> ball { it.copy(vibrate = v) } },
+            ui.toggle(tr(R.string.ball_in_phone), tr(R.string.ball_in_phone_note), b.inPhone) { v -> ball { it.copy(inPhone = v) } },
+            ui.toggle(tr(R.string.ball_outside), tr(R.string.ball_outside_note), b.outside && android.provider.Settings.canDrawOverlays(this)) { v -> outside(v) },
+            ui.item(tr(R.string.ball_reset)) { ball { it.reset() }; android.widget.Toast.makeText(this, tr(R.string.ball_reset_done), android.widget.Toast.LENGTH_SHORT).show() })
         part(R.string.about,
             ui.item(tr(R.string.version), end = packageManager.getPackageInfo(packageName, 0).versionName ?: "") { about() },
             ui.item(tr(R.string.release_info)) { Sheet(ui, tr(R.string.release_info), "SymEmu " + packageManager.getPackageInfo(packageName, 0).versionName).apply { body.addView(ui.text(tr(R.string.news), 15f)) }.show() },
             ui.item(tr(R.string.licenses)) { licenses() },
             ui.item(tr(R.string.source_code), "github.com/Aeham100/SymEmu") { browse() })
+    }
+
+    // ---- the Floating Ball
+
+    private fun place(b: Ball) = when { !b.edge -> R.string.pos_free; b.spot(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE).x < 0.5f -> R.string.pos_left; else -> R.string.pos_right }
+
+    /** over other apps: Android's own permission, given on a page of its settings. Nothing else of the ball needs it */
+    private fun outside(on: Boolean) {
+        if (!on || android.provider.Settings.canDrawOverlays(this)) { ball.change { it.copy(outside = on) }; return refresh() }
+        val s = Sheet(ui, tr(R.string.ball_outside), tr(R.string.ball_why))
+        s.body.addView(ui.button(tr(R.string.to_android), primary = true) {
+            s.onClosed = {}
+            s.close()
+            try { startActivityForResult(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")), OVERLAY) }
+            catch (e: android.content.ActivityNotFoundException) { denied() }           // some small devices have no such page
+        })
+        s.body.addView(ui.gap(10))
+        s.body.addView(ui.button(tr(R.string.cancel)) { s.close() })
+        s.onClosed = { refresh() }                              // the switch goes back
+        s.show()
+    }
+
+    private fun denied() { Sheet(ui, tr(R.string.ball_outside), tr(R.string.ball_denied)).show(); refresh() }
+
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        if (code != OVERLAY) return
+        // some Androids say it a moment late
+        window.decorView.postDelayed({ if (!isDestroyed) { if (android.provider.Settings.canDrawOverlays(this)) { ball.change { it.copy(outside = true) }; refresh() } else denied() } }, 400)
     }
 
     // ---- appearance and language

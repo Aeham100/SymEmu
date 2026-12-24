@@ -96,7 +96,7 @@ abstract class Screen : LookActivity() {
     }
 
     /** the whole screen: its title, the card for long work, then `body` */
-    protected fun show(title: String, sub: String = "", back: Boolean = true, end: View? = null, body: LinearLayout) {
+    protected fun show(title: String, sub: String = "", back: Boolean = true, end: View? = null, logo: View? = null, body: LinearLayout) {
         workText = ui.text("", 14f)
         workBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progressTintList = android.content.res.ColorStateList.valueOf(ui.c.accent); indeterminateTintList = progressTintList }
         workStop = ui.button(tr(R.string.cancel)) { Work.stop = true }
@@ -107,10 +107,10 @@ abstract class Screen : LookActivity() {
         val all = ui.column()
         all.addView(workCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(12) })
         all.addView(body)
-        ui.page(this, title, sub, if (back) ({ finish() }) else null, end, all)
+        ui.page(this, title, sub, if (back) ({ finish() }) else null, end, logo, all)
     }
 
-    override fun onResume() { super.onResume(); Work.screen = ::work; refresh(); work() }
+    override fun onResume() { super.onResume(); settings = Settings(this); Work.screen = ::work; refresh(); work() }
     override fun onPause() { super.onPause(); Work.screen = null }
 
     /** what the screen lists may have changed */
@@ -154,7 +154,8 @@ abstract class Screen : LookActivity() {
                 m
             } else opener().use { i ->
                 var m: PhoneModel? = null
-                store.install(i, { id -> m = Phones.find(id); m != null && m!!.core != Core.HOSTED && id != Phones.OPEN }) { n -> Work.note(tr(R.string.adding, m!!.name, "$n%"), n) }
+                val on = Go.running(this)?.id
+                store.install(i, { id -> m = Phones.find(id); if (id == on) throw BadPack(tr(R.string.already_running)); m != null && m!!.core != Core.HOSTED && id != Phones.OPEN }) { n -> Work.note(tr(R.string.adding, m!!.name, "$n%"), n) }
                 m!!
             }
         } finally { zip.close() }

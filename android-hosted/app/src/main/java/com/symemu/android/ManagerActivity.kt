@@ -38,7 +38,7 @@ class ManagerActivity : Screen() {
             Work.start(tr(R.string.checking, ""), p.title) { store.verify(m.id) { n -> Work.note(tr(R.string.checking, "$n%"), n) }; Work.Result(p.title, tr(R.string.files_ok)) }
         }
         s.item(tr(R.string.export), "${m.id}.symphone") { if (!Work.running) askWhere(m.id) }
-        s.item(tr(R.string.remove_phone), tr(R.string.remove_note), ui.c.bad) { ask(ui, tr(R.string.remove_ask, m.name), tr(R.string.remove_ask_note), tr(R.string.remove)) { store.remove(m.id); refresh() } }
+        s.item(tr(R.string.remove_phone), tr(R.string.remove_note), ui.c.bad, enabled = Go.running(this)?.id != m.id) { ask(ui, tr(R.string.remove_ask, m.name), tr(R.string.remove_ask_note), tr(R.string.remove)) { store.remove(m.id); refresh() } }
         s.show()
     }
 

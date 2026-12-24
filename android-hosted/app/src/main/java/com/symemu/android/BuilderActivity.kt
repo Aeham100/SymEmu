@@ -16,11 +16,15 @@ class BuilderActivity : Screen() {
     private lateinit var root: File
     private lateinit var recipes: List<Recipe>
     private var project: Project? = null
+    private var part: String? = null                    // the role the file picker is open for
+    private var asking = false
 
     companion object {
         const val PHONE = "phone"           // a new project for this phone
-        private const val PROJECT = "project"
+        const val PROJECT = "project"       // an existing one
+        const val FILES_NOW = "files_now"   // a new project that starts with choosing its files
         private const val FILES = 3
+        private const val ONE = 4           // the file for one part
         /** the open project, for as long as the process lives: work goes on while the screen is made again */
         private var current: Project? = null
     }
@@ -31,23 +35,26 @@ class BuilderActivity : Screen() {
         recipes = Recipe.all(assets.open("builder/builder.json").use { it.reader().readText() })
         val id = saved?.getString(PROJECT) ?: intent.getStringExtra(PROJECT)
         project = when {
-            id != null -> current?.takeIf { it.id == id && it.dir.isDirectory } ?: Project.load(File(root, id))
+            id != null -> current?.takeIf { it.id == id && it.dir.isDirectory } ?: Project.open(File(root, id), recipes)
             intent.hasExtra(PHONE) -> intent.getStringExtra(PHONE).let { p -> Project.all(root).find { it.phone == p } ?: Project.create(root, p) }
+            intent.hasExtra(FILES_NOW) -> Project.create(root)
             else -> null
         }
+        part = saved?.getString("part")
         if (id != null && project == null) { body = ui.column(); show("", body = body); finish(); return }
         project?.let { current = it }
         body = ui.column()
         val p = project
         show(p?.title ?: tr(R.string.builder), if (p == null) tr(R.string.builder_note) else tr(R.string.builder), body = body)
+        if (id == null && intent.hasExtra(FILES_NOW)) pick(FILES, many = true)
     }
 
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); project?.let { o.putString(PROJECT, it.id) } }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); project?.let { o.putString(PROJECT, it.id) }; o.putString("part", part) }
 
     override fun refresh() {
         body.removeAllViews()
         val p = project
-        if (p == null) projects() else if (p.dir.isDirectory) project(p) else finish()
+        if (p == null) projects() else if (p.dir.isDirectory) { project(p); questions(p) } else finish()
     }
 
     private fun size(n: Long) = Formatter.formatShortFileSize(this, n)
@@ -70,24 +77,27 @@ class BuilderActivity : Screen() {
 
     private fun project(p: Project) {
         val r = p.recipe(recipes)
-        findViewById<android.widget.TextView>(android.R.id.title)?.say(p.title)
-        body.addView(ui.head(tr(R.string.files)))
-        if (p.files.isEmpty()) body.addView(small(tr(R.string.bld_intro)))
-        else body.addView(ui.card(*p.files.map { f -> ui.item(f.name, tr(f.kind.label) + " · " + size(f.size)) { fileMenu(p, f) } }.toTypedArray()))
-        button(R.string.add_files, primary = p.files.isEmpty()) { pick(FILES, many = true) }
-
-        body.addView(ui.head(tr(R.string.phone)))
         val m = Phones.find(p.phone)
+        findViewById<android.widget.TextView>(android.R.id.title)?.say(p.title)
+        if (p.files.isEmpty()) body.addView(small(tr(R.string.bld_intro)))
+        body.addView(ui.head(tr(R.string.phone)))
         body.addView(ui.card(ui.item(m?.name ?: tr(R.string.choose_phone), m?.let { "${it.os} · ${it.proof.short}" } ?: if (p.files.isEmpty()) "" else tr(R.string.no_match), end = "›") { phones(p) }))
         if (m != null && m.note.isNotEmpty()) body.addView(small(m.note))
+        button(R.string.add_files, primary = p.files.isEmpty()) { pick(FILES, many = true) }
 
         if (r != null) {
             body.addView(ui.head(tr(R.string.components)))
-            body.addView(ui.card(*r.needs.map { w ->
-                val f = p.files.find { it.stored == p.roles[w.role] }
-                val name = w.label + if (w.optional) " (" + tr(R.string.optional) + ")" else ""
-                ui.item(name, f?.name ?: (tr(R.string.not_chosen) + ". " + tr(R.string.expected, w.name)), if (f == null && !w.optional) ui.c.bad else ui.c.text, end = "›") { component(p, r, w) }
-            }.toTypedArray()))
+            val needed = r.needs.filter { !it.optional }
+            val there = needed.count { p.of(it.role) != null }
+            body.addView(ui.text(tr(R.string.parts_ready, there, needed.size), 13.5f, if (there == needed.size) ui.c.good else ui.c.dim).apply { setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) })
+            for (w in r.needs) body.addView(part(p, r, w), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(10) })
+        }
+        val loose = p.files.filter { p.roleOf(it) == null }
+        if (loose.isNotEmpty()) {
+            body.addView(ui.head(tr(if (r == null) R.string.files else R.string.unused_files)))
+            body.addView(ui.card(*loose.map { f -> ui.item(f.name, tr(f.kind.label) + " · " + size(f.size), end = "›") { fileMenu(p, f) } }.toTypedArray()))
+        }
+        if (r != null) {
             options(p, r)
             if (p.findings.isNotEmpty()) findings(p.findings)
             body.addView(ui.gap(10))
@@ -106,34 +116,103 @@ class BuilderActivity : Screen() {
         })
     }
 
+    /** one part of the firmware: its own place with its own file, what the file is and whether it fits */
+    private fun part(p: Project, r: Recipe, w: Need): View = ui.column(14).apply {
+        val f = p.of(w.role)
+        val fit = f?.let { r.fit(w, it) } ?: Fit.NO
+        val other = f?.let { Recipe.owner(recipes, r, it.name) }
+        val (mark, colour, words) = when {
+            f == null && w.optional -> Triple("–", ui.c.dim, tr(R.string.not_chosen))
+            f == null -> Triple("✕", ui.c.bad, tr(R.string.not_chosen))
+            fit == Fit.NO -> Triple("✕", ui.c.bad, tr(R.string.check_wrong_kind, tr(f.kind.label), w.label))
+            other != null -> Triple("✕", ui.c.bad, tr(R.string.check_other_phone, other))
+            fit == Fit.NAME -> Triple("✓", ui.c.good, tr(R.string.fit_name))
+            fit == Fit.NUMBER -> Triple("✓", ui.c.good, tr(R.string.fit_number))
+            else -> Triple("!", ui.c.warn, tr(R.string.fit_kind))
+        }
+        background = ui.shape(ui.c.card, 16, if (colour == ui.c.bad) ui.c.bad else ui.c.line)
+        val top = ui.row()
+        top.addView(ui.badge(when (w.role) { Role.SYSTEM -> R.drawable.ic_build; Role.CONTENT, "variant", "lng" -> R.drawable.ic_language; else -> R.drawable.ic_file }, colour), LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(12) })
+        val t = ui.column()
+        t.addView(ui.text(w.label, 16f, bold = true))
+        val how = listOfNotNull(tr(R.string.optional).takeIf { w.optional }, if (f == null) null else tr(if (w.role in p.byHand) R.string.by_hand else R.string.auto_chosen))
+        if (how.isNotEmpty()) t.addView(ui.text(how.joinToString(" · "), 12.5f, ui.c.dim))
+        top.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(top)
+        addView(ui.gap(10))
+        if (f != null) {
+            addView(ui.text(f.name, 15.5f, bold = true).apply { setOnClickListener { if (!Work.running) fileMenu(p, f) } })
+            addView(ui.text(tr(f.kind.label) + " · " + size(f.size), 13f, ui.c.dim))
+        } else addView(ui.text(tr(R.string.expected, w.name), 13f, ui.c.dim))
+        addView(ui.text("$mark $words", 13f, colour).apply { setPadding(0, ui.dp(4), 0, 0) })
+        addView(ui.gap(10))
+        val does = ui.row()
+        fun act(label: Int, colour: Int, g: () -> Unit) = does.addView(ui.button(tr(label), color = colour) { if (!Work.running) g() }.apply { contentDescription = tr(label) + ", " + w.label },
+            LinearLayout.LayoutParams(0, -1, 1f).apply { if (does.childCount > 0) marginStart = ui.dp(10) })
+        act(if (f == null) R.string.choose_file else R.string.replace, ui.c.accent) { component(p, r, w) }
+        if (f != null) act(R.string.remove, ui.c.bad) { remove(p, f) }
+        addView(does, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun remove(p: Project, f: SourceFile) { p.drop(f); p.arrange(recipes); p.changed(); refresh() }
+
     private fun fileMenu(p: Project, f: SourceFile) {
         val s = Sheet(ui, f.name, tr(f.kind.label) + " · " + size(f.size))
         s.body.addView(ui.text("SHA-256\n" + f.sha256, 12f, ui.c.dim).apply { setTextIsSelectable(true); textDirection = View.TEXT_DIRECTION_LTR })
         s.body.addView(ui.gap(8))
-        s.item(tr(R.string.remove), color = ui.c.bad, enabled = !Work.running) { p.drop(f); p.changed(); refresh() }
+        p.recipe(recipes)?.let { r -> for (w in r.needs) if (r.fit(w, f) != Fit.NO && p.of(w.role) != f) s.item(tr(R.string.use_as, w.label), enabled = !Work.running) { place(p, r, w, f) } }
+        s.item(tr(R.string.remove), color = ui.c.bad, enabled = !Work.running) { remove(p, f) }
         s.show()
     }
 
     private fun phones(p: Project) {
         if (Work.running) return
-        val best = Recipe.match(recipes, p.kinds()).filter { r -> Recipe.roles(r, p.kinds()).let { got -> r.needs.all { it.optional || it.role in got } } }
+        val best = Recipe.match(recipes, p.files).filter { r -> Recipe.roles(r, p.files).let { got -> r.needs.all { it.optional || it.role in got } } }
         val s = Sheet(ui, tr(R.string.choose_phone))
         fun list(title: Int, l: List<Recipe>) {
             if (l.isEmpty()) return
             s.body.addView(ui.head(tr(title)))
-            for (r in l) { val m = Phones.find(r.id)!!; s.choice(m.name, "${m.os} · ${m.proof.short}", p.phone == r.id) { p.phone = r.id; p.arrange(recipes); p.changed(); refresh() } }
+            for (r in l) { val m = Phones.find(r.id)!!; s.choice(m.name, "${m.os} · ${m.proof.short}", p.phone == r.id) { p.choosePhone(r.id, recipes); refresh() } }
         }
         list(R.string.best_match, best)
         list(if (best.isEmpty()) R.string.phone else R.string.other_phones, recipes - best.toSet())
         s.show()
     }
 
+    /** the user's own choice for a part: one of the project's files that fit it, or a new one */
     private fun component(p: Project, r: Recipe, w: Need) {
-        if (Work.running) return
+        fun other() { part = w.role; pick(ONE) }
+        if (p.files.none { r.fit(w, it) != Fit.NO && p.of(w.role) != it }) return other()
         val s = Sheet(ui, w.label, tr(R.string.expected, w.name))
-        for (f in p.files) if (r.accepts(w.role, f.kind)) s.choice(f.name, tr(f.kind.label), p.roles[w.role] == f.stored) { p.roles.values.remove(f.stored); p.roles[w.role] = f.stored; p.changed(); refresh() }
-        s.choice(tr(R.string.not_chosen), "", w.role !in p.roles) { p.roles.remove(w.role); p.changed(); refresh() }
+        for (f in p.files) if (r.fit(w, f) != Fit.NO) s.choice(f.name, tr(f.kind.label) + " · " + size(f.size), p.of(w.role) == f) { place(p, r, w, f) }
+        s.item(tr(R.string.other_file)) { other() }
         s.show()
+    }
+
+    /** puts a file into a part's place. Nothing that is already chosen changes without a question */
+    private fun place(p: Project, r: Recipe, w: Need, f: SourceFile, then: () -> Unit = {}) {
+        val now = p.of(w.role)
+        val from = r.needs.find { it.role == p.roleOf(f) }
+        fun go() { p.assign(w.role, f); if (p.arrange(recipes)) p.changed(); refresh() }
+        if (now == f) return then()
+        if (now == null && from == null) { go(); return then() }
+        val s = Sheet(ui, if (now != null) tr(R.string.replace_ask, f.name, now.name) else tr(R.string.move_ask, f.name), w.label + if (from != null) "\n" + tr(R.string.move_note, from.label) else "")
+        s.body.addView(ui.button(tr(if (now != null) R.string.replace else R.string.use_as, w.label), primary = true) { s.close(); go() })
+        s.body.addView(ui.gap(10))
+        s.body.addView(ui.button(tr(R.string.keep_it)) { s.close() })
+        s.onClosed = then
+        s.show()
+    }
+
+    /** new files that fit a part which has its file already */
+    private fun questions(p: Project) {
+        val r = p.recipe(recipes) ?: return
+        if (asking || Work.running || isFinishing) return
+        val (w, f) = p.questions.firstOrNull() ?: return
+        p.questions = p.questions.drop(1)
+        if (f !in p.files) return questions(p)
+        asking = true
+        place(p, r, w, f) { asking = false; questions(p) }
     }
 
     private fun options(p: Project, r: Recipe) {
@@ -176,18 +255,34 @@ class BuilderActivity : Screen() {
 
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
-        val p = project
-        if (code != FILES || result != RESULT_OK || data == null || p == null) return
-        val uris = data.clipData?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
-        if (uris.isEmpty()) return
+        val p = project ?: return
+        if (code != FILES && code != ONE) return
+        val role = part.takeIf { code == ONE }
+        part = null
+        val uris = data?.takeIf { result == RESULT_OK }?.let { d -> d.clipData?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } } ?: listOfNotNull(d.data) } ?: emptyList()
+        if (uris.isEmpty()) {
+            if (intent.hasExtra(FILES_NOW) && p.files.isEmpty()) { p.dir.deleteRecursively(); current = null; finish() }         // nothing was chosen
+            return
+        }
         val named: List<Pair<Uri, String>> = uris.map { it to name(it) }
         Work.start(tr(R.string.reading, named.first().second), tr(R.string.add_files)) {
             val said = ArrayList<String>()
+            val before = p.files.toList()
             for ((u, n) in named) {
                 Work.note(tr(R.string.reading, n))
                 try { open(u).use { said += p.add(n, it) } } catch (e: java.io.IOException) { said += "$n: " + tr(R.string.err_storage) }
             }
+            val new = p.files - before.toSet()
+            val r = p.recipe(recipes)
+            val w = r?.needs?.find { it.role == role }
+            val one = new.singleOrNull()
+            if (r != null && w != null && one != null) {                    // for this part, the user said
+                if (r.fit(w, one) == Fit.NO) said += one.name + ": " + tr(R.string.check_wrong_kind, tr(one.kind.label), w.label)
+                else if (p.of(w.role) == null) p.assign(w.role, one)
+                else p.questions = listOf(w to one)
+            }
             p.arrange(recipes)
+            if (w == null || p.questions.isEmpty()) p.questions = p.rivals(recipes, new)
             p.changed()
             if (said.isEmpty()) null else Work.Result(tr(R.string.add_files), said.joinToString("\n\n"))
         }
@@ -195,14 +290,14 @@ class BuilderActivity : Screen() {
 
     private fun builder(p: Project, r: Recipe) = FirmwareBuilder(r, p.inputs(r), p.choices, File(p.dir, "work"), { n -> assets.open("builder/$n").use { it.readBytes() } }, "SymEmu " + packageManager.getPackageInfo(packageName, 0).versionName)
 
-    private fun check(p: Project, r: Recipe) = Work.start(tr(R.string.step_verify), tr(R.string.validate)) { p.findings = builder(p, r).check(filesDir.usableSpace); null }
+    private fun check(p: Project, r: Recipe) = Work.start(tr(R.string.step_verify), tr(R.string.validate)) { p.findings = builder(p, r).check(filesDir.usableSpace) { Recipe.owner(recipes, r, it) }; null }
 
     private fun build(p: Project, r: Recipe) = Work.start(tr(R.string.building, p.title), tr(R.string.build_failed), canStop = true) {
         val b = builder(p, r)
         val name = p.title
         b.progress = { n, what, percent -> if (Work.stop) b.stop = true; Work.note(tr(R.string.building, name) + "\n" + tr(R.string.step_of, n, b.steps, what), percent) }
         try {
-            val found = b.check(filesDir.usableSpace)
+            val found = b.check(filesDir.usableSpace) { Recipe.owner(recipes, r, it) }
             p.findings = found
             val bad = found.filter { it.level == Level.ERROR }
             if (bad.isNotEmpty()) Work.Result(tr(R.string.build_failed), bad.joinToString("\n\n") { it.title + ": " + it.detail })

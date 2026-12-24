@@ -7,7 +7,7 @@ formats and random content; no byte of them comes from a phone.
 expected.json: phone -> its files' roles, and the images (size, SHA-256) that qembian's own Python extractors make of these files.
 FirmwareBuilderTest.kt builds the same files with the app's builder and compares; symemu_builder_test.py runs the extractors again.
 """
-import hashlib, json, os, random, shutil, struct, subprocess, sys, tempfile, zlib
+import gzip, hashlib, json, os, random, shutil, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +17,7 @@ for p in ('eka1', 'eka1/tools', 'tools/fw', 'tools', 'tools/symemu'):
 import dct4_extract, eka1_extract, pack, ra2_extract, rae3_extract, rm1_nand, xzip_core     # noqa: E402
 
 BASE = 0x50000000
-rnd = random.Random(20261223)
+rnd = random.Random()
 
 
 def noise(n):
@@ -98,26 +98,40 @@ def r28(d, kind=1):
 
 
 def dct4(b, kernel):
-    """a core in two flash banks (with a hole, a repeated part and an old file's sum), and a language file in several devices"""
-    low = kernel - BASE + 0x3000 & ~0xFFF
-    img = rom(b['rom'], kernel, 0xFF)
+    """a phone's two files as they really are: a system image as large as its ROM, in two flash banks (with a hole, a repeated part and
+    an old file's sum), and a small language file that writes the boot block again, so that it starts with the same ROM header"""
+    size = b.get('rom') or 0x11E0000                    # the 3650's and 3660's flash is mapped so (ngage.c); their ROMs' sizes are not known here
+    low = min(size, 1 << 24)
+    img = rom(size, kernel, 0xFF)
     img[low - 64:low] = noise(64)               # the lower bank's end
-    up = noise(5000)
+    up = noise(5000) if size > low else b''
     img[low:low + len(up)] = up
-    rec = [r14(o, d, extra=1 if i == 1 else 0) for i, (o, d) in enumerate(pieces(img, 0, low, 0x800, 0xFF))]
+    rec = [r21(0, bytes(img[:300]))]
+    for i, o in enumerate(range(0, low, 0x10000)):
+        if o != 0x700000:                       # the hole
+            rec.append(r14(max(o, 300), bytes(img[max(o, 300):o + 0x10000]), extra=1 if i == 1 else 0))
     rec.insert(3, r14(0x240, bytes(img[0x240:0x300])))                    # the same bytes twice
-    rec += [b'\x20\0\0' + struct.pack('>H', 5) + b'\0hello', r14(0x02000000, up[:3000]), b'\x25\x03abc', r14(0x02000000 + 3000, up[3000:]), b'\x26' + bytes(9)]
-    a, c = noise(1200), noise(900)
-    ppm = [r14(0x01000000, a[:600]), r14(0x01000000 + 600, a[600:]), r2e(1, 0x40000, c[:512]), r14(0x01200000, noise(77)), r2e(1, 0x40200, c[512:]),
-           r2e(2, 0x40000, noise(512)), r21(0x01400000, noise(300))]
-    return {'core': head() + b''.join(rec), 'ppm': head(b'', 0) + b''.join(ppm)}
+    rec += [b'\x20\0\0' + struct.pack('>H', 5) + b'\0hello']
+    if up:
+        rec += [r14(0x02000000, up[:3000]), b'\x25\x03abc', r14(0x02000000 + 3000, up[3000:] + b'\xff' * (size - low - len(up)))]
+    rec += [b'\x26' + bytes(9)]
+    # the boot block of the language file: another time, checksum and digest (docs/eka1-ngage-questions.md, Q28)
+    boot = bytearray(img[:0x10000])
+    for at, n in ((0x84, 8), (0xA8, 4), (0x180, 8), (0x8F00, 24)):
+        boot[at:at + n] = noise(n)
+    a, c = noise(1200), noise(1024)
+    ppm = [r14(0x02330000, a[:600]), r14(0x02330000 + 600, a[600:]), r2e(1, 0x40000, c[:512]), r14(0x02520000, noise(77)), r2e(1, 0x40200, c[512:]),
+           r2e(2, 0x40400, noise(512)), r21(0x02600000, noise(300)), r21(0, bytes(boot[:300])), r14(300, bytes(boot[300:]))]
+    if b.get('large'):
+        ppm.append(r14(0x02700000, noise(500) + b'\xff' * 0x130000))        # 1.3 MB, as the 3650's
+    return {'system_image': head() + b''.join(rec), 'language_content_image': head(b'', 0) + b''.join(ppm)}
 
 
 def dct4_images(d, f):
-    src = eka1_extract.load_source(Path(f['core']))
+    src = eka1_extract.choose_rom_source([eka1_extract.load_source(Path(p)) for p in f.values()])         # finds the system image itself
     out = {'ROM.bin': bytes(eka1_extract.reconstruct_rom(src)[0].data)}
     o = Path(os.path.join(d, 'ppm'))
-    dct4_extract.extract(Path(f['ppm']), o, rom=False)
+    dct4_extract.extract(Path(f['language_content_image']), o, rom=False)
     out.update(folder(o, 'ppm/'))
     return out
 
@@ -179,7 +193,7 @@ def bb5(b, kernel, moved=0):
     c = fiasco([('part', 'OTHER', 0, noise(40)), ('data', '', 0x100, noise(200)), ('part', 'SOS*CORE', lo - 0x400, first)] + chunks)
     x, _ = rofs(b'ROFx', limit, [('one.txt', body[:3000], at[0] - moved), ('two.app', body[3000:], at[1] - 4 * moved), ('new.txt', noise(500), None)], 0)
     v = fiasco([('data', '', 0x01060000, x[:700]), ('data', '', 0x01060000 + 700, x[700:])])
-    return {'core': c, 'variant': v}
+    return {'system_image': c, 'variant': v}
 
 
 def bb5_images(d, f, user):
@@ -189,7 +203,7 @@ def bb5_images(d, f, user):
     def part(r, end, start):
         n = [n for n in os.listdir(os.path.join(d, r)) if n.startswith(start) and n.endswith(end)]
         return read(os.path.join(d, r, n[0]))
-    image, _, _, files = xzip_core.unpack(part('core', '.hdr', 'SOS'), part('core', '.bin', 'SOS'))
+    image, _, _, files = xzip_core.unpack(part('system_image', '.hdr', 'SOS'), part('system_image', '.bin', 'SOS'))
     nand, _ = rm1_nand.build(files, part('variant', '.bin', '_pre') if 'variant' in f else b'', user)
     return {'ppm/ROM.bin': image, 'ppm/nand.img': nand}
 
@@ -242,7 +256,7 @@ def linda(b, kernel):
         rec.append(r19(1, o, lanes(img[o:o + 0x800], img[0x400000 + o:0x400000 + o + 0x800])))
     rec.append(r19(8, rae3_extract.DEV8_ROM_BASE, lanes(img[0x800000:0x800100], noise(0x100))))
     rec.append(r14(0x021D0100, bytes(img[0x9D0100:0x9D0180])))
-    return {'core': head(b'', 0) + b''.join(rec)}
+    return {'system_image': head(b'', 0) + b''.join(rec)}
 
 
 def linda5(b, kernel):
@@ -250,7 +264,7 @@ def linda5(b, kernel):
     img[0x800000 + 0x300:0x800000 + 0x700] = noise(0x400)
     rec = [r19(1, o, lanes(img[o:o + 0x800], img[0x800000 + o:0x800000 + o + 0x800])) for o in range(0, 0x4000, 0x800)]
     rec += [r14(0x007D0000, noise(256)), r14(0x013A0000, noise(300)), r14(0x017D0000, noise(0x200))]
-    return {'core': head(b'', 0) + b''.join(rec), 'variant': head(b'', 0) + r14(0x01500000, noise(700)) + r14(0x007E0000, noise(90))}
+    return {'system_image': head(b'', 0) + b''.join(rec), 'variant': head(b'', 0) + r14(0x01500000, noise(700)) + r14(0x007E0000, noise(90))}
 
 
 # ---- Sony Ericsson
@@ -258,7 +272,7 @@ def linda5(b, kernel):
 def se(b, kernel):
     def pre(addr, d):
         return struct.pack('<II', addr, len(d)) + d + bytes(48)
-    out = {'core': pre(0x90000000, bytes(rom(0x40000, kernel))), 'rolf': pre(0x91D00000, b'ROLF' + noise(700))}
+    out = {'system_image': pre(0x90000000, bytes(rom(0x40000, kernel))), 'rolf': pre(0x91D00000, b'ROLF' + noise(700))}
     if 'lng' in b['need']:
         out['lng'] = pre(0xB0000000, noise(1500))
     else:
@@ -273,7 +287,7 @@ def se(b, kernel):
 def se_images(d, f):
     import semc
     body = {r: semc.prefixed(read(p))[2] for r, p in f.items()}
-    out = {'ppm/core/ROM.bin': body['core'], 'ppm/rolf.bin': body['rolf']}
+    out = {'ppm/core/ROM.bin': body['system_image'], 'ppm/rolf.bin': body['rolf']}
     if 'lng' in body:
         out['ppm/lng.bin'] = body['lng']
     if 'fat' in body:
@@ -285,8 +299,26 @@ def se_images(d, f):
 # ----
 
 def read(p):
+    if not os.path.exists(p):
+        with gzip.open(p + '.gz', 'rb') as f:           # a file of a phone's real size, nearly all of it blank
+            return f.read()
     with open(p, 'rb') as f:
         return f.read()
+
+
+def unpacked(phone, d):
+    """the phone's files (role -> path), those that are kept compressed unpacked into d"""
+    with open(os.path.join(OUT, 'expected.json')) as f:
+        names = json.load(f)[phone]['files']
+    out = {}
+    for r, n in names.items():
+        out[r] = os.path.join(OUT, phone, n)
+        if not os.path.exists(out[r]):
+            data = read(out[r])
+            out[r] = os.path.join(d, n)
+            with open(out[r], 'wb') as f:
+                f.write(data)
+    return out
 
 
 def quiet(f, *a):
@@ -312,9 +344,9 @@ def images(pid, f):
         if k == 'a2':
             return a2_images(d, f)
         if k == 'linda':
-            return {'ppm/ROM.bin': rae3_extract.core_rom(read(f['core']))}
+            return {'ppm/ROM.bin': rae3_extract.core_rom(read(f['system_image']))}
         if k == 'linda5':
-            return {'ppm/ROM.bin': rae3_extract.rae5_image(read(f['core']), read(f['variant']) if 'variant' in f else None)}
+            return {'ppm/ROM.bin': rae3_extract.rae5_image(read(f['system_image']), read(f['variant']) if 'variant' in f else None)}
         return se_images(d, f)
 
 
@@ -322,11 +354,11 @@ def summary(im):
     return {n: [len(d), hashlib.sha256(d).hexdigest()] for n, d in sorted(im.items())}
 
 
-SETS = ['ngageqd', 'nokia-6630', 'nokia-6680', 'nokia-9500', 'nokia-7710', 'nokia-9210', 'nokia-9210i', 'se-p800', 'se-p910i']
+SETS = ['ngageqd', 'nokia-3650', 'nokia-3660', 'nokia-6630', 'nokia-6680', 'nokia-9500', 'nokia-7710', 'nokia-9210', 'nokia-9210i', 'se-p800', 'se-p910i']
 
 
 def make(pid):
-    b = dict(pack.BUILDER[pid], need=[r.rstrip('?') for r, _ in pack.BUILDER[pid]['files']])
+    b = dict(pack.BUILDER[pid], large=pid == 'nokia-3650', need=[r.rstrip('?') for r, _ in pack.BUILDER[pid]['files']])
     kernel = pack.eka1_model(pid)['code'][0]
     f = b['family']
     if f == 'bb5':
@@ -338,16 +370,21 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     expected = {}
     for pid in SETS:
-        names = {r.rstrip('?'): n for r, n in pack.BUILDER[pid]['files']}
+        rnd.seed(pid)                           # a change of one phone's files leaves the others as they are
+        names = {r.rstrip('?'): n.replace('*', '8') for r, n in pack.BUILDER[pid]['files']}
         os.makedirs(os.path.join(OUT, pid))
-        paths = {}
-        for r, d in make(pid).items():
-            paths[r] = os.path.join(OUT, pid, names[r])
-            with open(paths[r], 'wb') as f:
-                f.write(d)
-        im = images(pid, paths)
-        expected[pid] = dict(files={r: names[r] for r in paths}, images=summary(im))
-        print('%-12s %8d bytes of files, %d images' % (pid, sum(os.path.getsize(p) for p in paths.values()), len(im)))
+        with tempfile.TemporaryDirectory() as t:
+            paths = {}
+            for r, d in make(pid).items():
+                paths[r] = os.path.join(t, names[r])
+                with open(paths[r], 'wb') as f:
+                    f.write(d)
+                p = os.path.join(OUT, pid, names[r])
+                with open(p + '.gz' if len(d) > 1 << 20 else p, 'wb') as f:
+                    f.write(gzip.compress(d, 9, mtime=0) if len(d) > 1 << 20 else d)
+            im = images(pid, paths)
+            expected[pid] = dict(files={r: names[r] for r in paths}, images=summary(im))
+            print('%-12s %8d bytes of files, %d images' % (pid, sum(os.path.getsize(p) for p in paths.values()), len(im)))
     with open(os.path.join(OUT, 'expected.json'), 'w') as f:
         json.dump(expected, f, indent=1)
         f.write('\n')

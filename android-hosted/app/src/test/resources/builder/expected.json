@@ -1,158 +1,250 @@
 {
  "ngageqd": {
   "files": {
-   "core": "RH2941.0C1",
-   "ppm": "RH2941.026"
+   "system_image": "RH2941.0C1",
+   "language_content_image": "RH2941.026"
   },
   "images": {
    "ROM.bin": [
     18284544,
-    "bce30025a51464061c9c4bed135e44d8b09324cc167264f5677b8b6ed8bece40"
+    "30d1ca2a109fdc15bce4b040e42475b7ce5982c1552ce2aaee8fc977af3c66c5"
    ],
-   "ppm/segment_000_type14_01000000.bin": [
+   "ppm/segment_000_type14_02330000.bin": [
     1200,
-    "6e1303a4bef289e5b1d28ee01738cb8f7e5c544b6f0823f0236a03bcbaf78c2b"
+    "2fd448ede53961b32e18af77a8cdc6dc6ee2a4f2e77655bcf2f40ae759b18168"
    ],
    "ppm/segment_001_type2e_00040000.bin": [
-    900,
-    "f283058c5df0f670a690329530672da0cb6a5131f31547467a12fbf972723d9f"
+    1024,
+    "880a919db9e821f51d1c27a016b58ad62ad2eb8d310cff7b3f8402bac56c997c"
    ],
-   "ppm/segment_002_type14_01200000.bin": [
+   "ppm/segment_002_type14_02520000.bin": [
     77,
-    "6dc7f8bc57de5e16b00967a28a745fb842c8781ae4490ccab1a9a067f3b14d5c"
+    "d3b107155a59a0f472d921b2771c392a4e15a3ae3b4ead754ec23b166d48c85c"
    ],
-   "ppm/segment_003_type2e_00040000.bin": [
+   "ppm/segment_003_type2e_00040400.bin": [
     512,
-    "84ffe1886128b78ee74f562f73eb78737e766dedf14948ecdfef75ffd24fad0f"
+    "6a79c0fc01d1c5386e1dc3baa4c5095248873376588c255250e0da379d8aae28"
    ],
-   "ppm/segment_004_type21_01400000.bin": [
+   "ppm/segment_004_type21_02600000.bin": [
     300,
-    "fc4999f0c336696db4529733f8fde05790516b03fb59ce06a356387a32a46597"
+    "a06d601f63c141248f5c866ef49a5c0a3fbb1e4a756a9015b00f8c22e22c69e0"
+   ],
+   "ppm/segment_005_type21_00000000.bin": [
+    300,
+    "ab138425ddaec31170bbf00f45c1be0760f4a49f82573fffe9b9e458fa72fba4"
+   ],
+   "ppm/segment_006_type14_0000012c.bin": [
+    65236,
+    "5ec03f7029c1808ad71228cd6f538d027df58dc8709df7dbcbbb42556cde2400"
+   ]
+  }
+ },
+ "nokia-3650": {
+  "files": {
+   "system_image": "NHL83041.7C1",
+   "language_content_image": "NHL83041.726"
+  },
+  "images": {
+   "ROM.bin": [
+    18743296,
+    "431efd5775edc631ea097355f3b9b758d3aa16f695173425dda79cc8cac75210"
+   ],
+   "ppm/segment_000_type14_02330000.bin": [
+    1200,
+    "3ba09211512e22f2651b0c3607879f61fb284730a1b295950410b36c0f3be096"
+   ],
+   "ppm/segment_001_type2e_00040000.bin": [
+    1024,
+    "2591b973d574003500e59f23ab5d55ad3d3c8011322330a59eb83553db7017e6"
+   ],
+   "ppm/segment_002_type14_02520000.bin": [
+    77,
+    "7812a04e0d6445c1d296f22484f5c55460b82627ba13452b735b9de080a7ceb5"
+   ],
+   "ppm/segment_003_type2e_00040400.bin": [
+    512,
+    "4647545785e68febc4694a87418096356c9a0c91eb7525c6eeb93fa2edc45aac"
+   ],
+   "ppm/segment_004_type21_02600000.bin": [
+    300,
+    "3756d3c3f7a844dcaee4e4983afaeaceb8eebf35afd163ca0b7836445a243005"
+   ],
+   "ppm/segment_005_type21_00000000.bin": [
+    300,
+    "c9d43c703c5514f0d984ec45dd42262184e800f68561725f8ad4f937625bab33"
+   ],
+   "ppm/segment_006_type14_0000012c.bin": [
+    65236,
+    "f0398d51985f080ded2fd12fcd0db347e006c0d092f95627bd3604a41f40ba2e"
+   ],
+   "ppm/segment_007_type14_02700000.bin": [
+    1245684,
+    "6b9c34f505b7f7092576bb3986ed1d454b93f33f60d4c85d8e5a6a2bb27832f6"
+   ]
+  }
+ },
+ "nokia-3660": {
+  "files": {
+   "system_image": "NHL83050.8C1",
+   "language_content_image": "NHL83050.826"
+  },
+  "images": {
+   "ROM.bin": [
+    18743296,
+    "b4fcc7aa9450043c3d05eed03594e3eb3161c3ad77f1b945180ff67cd7c93f16"
+   ],
+   "ppm/segment_000_type14_02330000.bin": [
+    1200,
+    "495dc6d3368bbc708a081aa0b0bb339b04994399f42bd3836292b2b13a8db92a"
+   ],
+   "ppm/segment_001_type2e_00040000.bin": [
+    1024,
+    "198f076c226e345f3b413427fe025cc1162182d8b436fe2120c06971a0c361a6"
+   ],
+   "ppm/segment_002_type14_02520000.bin": [
+    77,
+    "ebc8076a4050c87fbae1b95e0d8aa64bb50c2ee00fbc68241d73543b175917a6"
+   ],
+   "ppm/segment_003_type2e_00040400.bin": [
+    512,
+    "42356bc7a0215fc139a78dddc67ef1db7fb431c9f4fdfd5bf17fb006cdd5a6d0"
+   ],
+   "ppm/segment_004_type21_02600000.bin": [
+    300,
+    "6acd40cfc6034a4657d39380f32e09add54feb8b19eac736043ab3a20acdc027"
+   ],
+   "ppm/segment_005_type21_00000000.bin": [
+    300,
+    "7872551a05b1d1b0fa717af33554661d99d5c34da9de6816a7b88ef096d62af6"
+   ],
+   "ppm/segment_006_type14_0000012c.bin": [
+    65236,
+    "600dea918bd5cd942ddeba211f4b324bfcfd44e45b275d4e691a9c24996cb60f"
    ]
   }
  },
  "nokia-6630": {
   "files": {
-   "core": "RM1_6.050340_B4.C0R",
+   "system_image": "RM1_6.050340_B4.C0R",
    "variant": "RM1_6.050340.v27"
   },
   "images": {
    "ppm/ROM.bin": [
     12582912,
-    "97c759874687b8dc0358828f049d37bf29a339adb6ba98d0ca5225e23cd9148a"
+    "25701dc54b07c4b4aa112f6062ff668afe3db4c5a281827c76b5d44890efbace"
    ],
    "ppm/nand.img": [
     69206016,
-    "86a43caad2232ae729e18dbdabc987463ac6a29d7b272e169af8030e21721e7f"
+    "858cd18f6dae9d5dc803513af6ed679196985d6fa5c7ded4f3c6308fdcd27e36"
    ]
   }
  },
  "nokia-6680": {
   "files": {
-   "core": "RM36_5.050440_B5.C0R",
+   "system_image": "RM36_5.050440_B5.C0R",
    "variant": "RM36_5.050440.v27"
   },
   "images": {
    "ppm/ROM.bin": [
     12582912,
-    "848d76621e425886b426cacf3702dcfd0ccf0b86ceb86f48cc211a42ee9e8a09"
+    "9ca9d3daadac658dcf6f9c5f7ac17f2731d5ed71f11682e068de6fc2e3df9a06"
    ],
    "ppm/nand.img": [
     69206016,
-    "4bedebb867f764a52b6f64beb3f5695e0f64afb1cedc53e2a39b6885c2c5db41"
+    "b76d86c053d625b51156c2ba4e08950f3e8d2b432b73587e3c284cd0603deaae"
    ]
   }
  },
  "nokia-9500": {
   "files": {
-   "core": "RA2n6270.c01",
+   "system_image": "RA2n6270.c01",
    "variant": "RA2n6270.l18",
    "user": "RA2n6270.u18"
   },
   "images": {
    "ppm/RA2n6270.c01/r01-0000019.bin": [
-    4661,
-    "7115ff5a1acb3b4f4ae1c62425650aafef24d6028022de17caf7fa6e3cd751fc"
+    4660,
+    "17a64c57650845f1aa9d9783f02c9a5b7b2b57c4232718c33257b5adc9516684"
    ],
    "ppm/RA2n6270.c01/r01-001C24070606_27_00_.img": [
     262144,
-    "228f4ddc7138745848d662278dbeec01ae7b40b907dfb7fb178f639aea1abbd5"
+    "a8385c5d6824b2732b9f15155fe2f04678c9ab80e72f3cc9930aaed3890610c9"
    ],
-   "ppm/RA2n6270.c01/r02-000125e.bin": [
+   "ppm/RA2n6270.c01/r02-000125d.bin": [
     504,
-    "46b80f26c4ff81cae69dd8b76618f5e1b66796c33117940459dcfdba4f814c6b"
+    "9a3c6859b9dbea2a202a212bc461375ffdd67ece1cffe37cef0c88cc0c3d7d10"
    ],
-   "ppm/RA2n6270.c01/r03-0001466.bin": [
+   "ppm/RA2n6270.c01/r03-0001465.bin": [
     22,
     "b252c32032b6b7d14e3735dd852d4e03e6d0ecec7e3a8acdfd1f0eb568f397f3"
    ],
    "ppm/RA2n6270.l18/r01-0000019.bin": [
     456,
-    "a497ab01bcc39ba220d055245178c8e4be24bd15c3c0720ed3f481ff2d5daea6"
+    "763c43b1b23a8c33938bedb68fc519ef61a4d3aefcffead3823b598ac8870a43"
    ],
    "ppm/RA2n6270.l18/r01-001T24070606_27_00_.img": [
     400,
-    "b1fdab3a1f81d0a7c5b845e92152262e8d16898647913cf5dcf2c82fbcb4c4e0"
+    "7ec3a917433cf20b0a3d04623bbf7b531dd2e205c992332edd0f443e4eb1523a"
    ],
    "ppm/RA2n6270.l18/r02-00001f1.bin": [
     456,
-    "a497ab01bcc39ba220d055245178c8e4be24bd15c3c0720ed3f481ff2d5daea6"
+    "763c43b1b23a8c33938bedb68fc519ef61a4d3aefcffead3823b598ac8870a43"
    ],
    "ppm/RA2n6270.l18/r02-001T24070606_27_00_.img": [
     400,
-    "b1fdab3a1f81d0a7c5b845e92152262e8d16898647913cf5dcf2c82fbcb4c4e0"
+    "7ec3a917433cf20b0a3d04623bbf7b531dd2e205c992332edd0f443e4eb1523a"
    ],
    "ppm/RA2n6270.l18/r03-00003c9.bin": [
     456,
-    "a497ab01bcc39ba220d055245178c8e4be24bd15c3c0720ed3f481ff2d5daea6"
+    "763c43b1b23a8c33938bedb68fc519ef61a4d3aefcffead3823b598ac8870a43"
    ],
    "ppm/RA2n6270.l18/r03-001T24070606_27_00_.img": [
     400,
-    "b1fdab3a1f81d0a7c5b845e92152262e8d16898647913cf5dcf2c82fbcb4c4e0"
+    "7ec3a917433cf20b0a3d04623bbf7b531dd2e205c992332edd0f443e4eb1523a"
    ],
    "ppm/RA2n6270.l18/r04-00005a1.bin": [
     456,
-    "a497ab01bcc39ba220d055245178c8e4be24bd15c3c0720ed3f481ff2d5daea6"
+    "763c43b1b23a8c33938bedb68fc519ef61a4d3aefcffead3823b598ac8870a43"
    ],
    "ppm/RA2n6270.l18/r04-001T24070606_27_00_.img": [
     400,
-    "b1fdab3a1f81d0a7c5b845e92152262e8d16898647913cf5dcf2c82fbcb4c4e0"
+    "7ec3a917433cf20b0a3d04623bbf7b531dd2e205c992332edd0f443e4eb1523a"
    ],
    "ppm/RA2n6270.l18/r05-0000779.bin": [
     456,
-    "a497ab01bcc39ba220d055245178c8e4be24bd15c3c0720ed3f481ff2d5daea6"
+    "763c43b1b23a8c33938bedb68fc519ef61a4d3aefcffead3823b598ac8870a43"
    ],
    "ppm/RA2n6270.l18/r05-001T24070606_27_00_.img": [
     400,
-    "b1fdab3a1f81d0a7c5b845e92152262e8d16898647913cf5dcf2c82fbcb4c4e0"
+    "7ec3a917433cf20b0a3d04623bbf7b531dd2e205c992332edd0f443e4eb1523a"
    ],
    "ppm/RA2n6270.l18/r06-0000951.bin": [
     304,
-    "e0cf8f6fa88c565bacd52892d65da0ce25192c8b90e666610799f0ea92b9c9e1"
+    "a72fb7452eb00b6187c20412d0ee4db9b45c7f0deb661cc0b571e2a4fd12d33c"
    ],
    "ppm/RA2n6270.l18/r07-0000a91.bin": [
     456,
-    "a497ab01bcc39ba220d055245178c8e4be24bd15c3c0720ed3f481ff2d5daea6"
+    "763c43b1b23a8c33938bedb68fc519ef61a4d3aefcffead3823b598ac8870a43"
    ],
    "ppm/RA2n6270.l18/r07-001T24070606_27_00_.img": [
     400,
-    "b1fdab3a1f81d0a7c5b845e92152262e8d16898647913cf5dcf2c82fbcb4c4e0"
+    "7ec3a917433cf20b0a3d04623bbf7b531dd2e205c992332edd0f443e4eb1523a"
    ],
    "ppm/RA2n6270.l18/r08-0000c69.bin": [
     456,
-    "a497ab01bcc39ba220d055245178c8e4be24bd15c3c0720ed3f481ff2d5daea6"
+    "763c43b1b23a8c33938bedb68fc519ef61a4d3aefcffead3823b598ac8870a43"
    ],
    "ppm/RA2n6270.l18/r08-001T24070606_27_00_.img": [
     400,
-    "b1fdab3a1f81d0a7c5b845e92152262e8d16898647913cf5dcf2c82fbcb4c4e0"
+    "7ec3a917433cf20b0a3d04623bbf7b531dd2e205c992332edd0f443e4eb1523a"
    ],
    "ppm/RA2n6270.l18/r09-0000e41.bin": [
     661,
-    "90e277a85ea854acde82fc6abef02958f38f5c357ef9ac049cf2fcd1c950467f"
+    "7e317b79287d05bc91294e8d752e3c4a72cf5b577883f262d3c3bb3fb7a8825c"
    ],
    "ppm/RA2n6270.l18/r09-001V24070606_27_18_.img": [
     600,
-    "4ac19503a4cbe1a01270a6d2daebe0d5faf30760d5d019b15e06ec6f32ec752e"
+    "feefa56436a749e29eb6b2b2712d49f2a05f144c98dc3f29edc0ffb99265d099"
    ],
    "ppm/RA2n6270.l18/r10-00010e6.bin": [
     22,
@@ -160,7 +252,7 @@
    ],
    "ppm/RA2n6270.u18/r01-0000019.bin": [
     911,
-    "ebcbe4e88dbfa425d0d115f073bb390b5ac0f7c5d730a587722b4c4a89675ef7"
+    "d7fc111410a11ddf5c807682e9a5f3abe6c17d52349678d1fb696d0ae5710862"
    ],
    "ppm/RA2n6270.u18/r02-00003b8.bin": [
     22,
@@ -170,25 +262,25 @@
  },
  "nokia-7710": {
   "files": {
-   "core": "RM12mPR4.10.0.c1u",
+   "system_image": "RM12mPR4.10.0.c1u",
    "variant": "RM12mPR4.10.0.V10"
   },
   "images": {
    "ppm/RM12mPR4.10.0.V10/r01-0000019.bin": [
     456,
-    "0a5011fc0f12737e4ed3ae6ff2a3ded47346c8c928e707c1f232f77edd04bcb4"
+    "40aa8148f75d29e4ea45c2e572c483cf26f17f88dee4c1289b994a7e7430e25d"
    ],
    "ppm/RM12mPR4.10.0.V10/r01-001T24070606_27_00_.img": [
     400,
-    "21a45476790004d82df382f276035c45e6090ee53dc7b00d7bc40693a9cad85c"
+    "634af309e6af3b0ebfae4cba31150a8b1dc61be30b72bf002cad46d4330e8d60"
    ],
    "ppm/RM12mPR4.10.0.V10/r02-00001f1.bin": [
     661,
-    "4331724978dd279a5f3d5b82cf7ebe682e4cb33c421af909d8d914178e7e22b2"
+    "29cff8d8c5a0ff9003012f4bcc0484519da941f4db42cb9cde9e51ae59afa6f8"
    ],
    "ppm/RM12mPR4.10.0.V10/r02-Variant_ID10.img": [
     600,
-    "758ea731122b916803afb4f554ed4b1c36a98f3110df532c585f3060d37276ad"
+    "85aab8f4968fa0a11e646cd1722bcc544c8fc358688fee5511b82a4b4c4b88b8"
    ],
    "ppm/RM12mPR4.10.0.V10/r03-0000496.bin": [
     22,
@@ -196,61 +288,61 @@
    ],
    "ppm/RM12mPR4.10.0.c1u/r01-0000019.bin": [
     456,
-    "0a5011fc0f12737e4ed3ae6ff2a3ded47346c8c928e707c1f232f77edd04bcb4"
+    "40aa8148f75d29e4ea45c2e572c483cf26f17f88dee4c1289b994a7e7430e25d"
    ],
    "ppm/RM12mPR4.10.0.c1u/r01-001T24070606_27_00_.img": [
     400,
-    "21a45476790004d82df382f276035c45e6090ee53dc7b00d7bc40693a9cad85c"
+    "634af309e6af3b0ebfae4cba31150a8b1dc61be30b72bf002cad46d4330e8d60"
    ],
    "ppm/RM12mPR4.10.0.c1u/r02-00001f1.bin": [
     456,
-    "0a5011fc0f12737e4ed3ae6ff2a3ded47346c8c928e707c1f232f77edd04bcb4"
+    "40aa8148f75d29e4ea45c2e572c483cf26f17f88dee4c1289b994a7e7430e25d"
    ],
    "ppm/RM12mPR4.10.0.c1u/r02-001T24070606_27_00_.img": [
     400,
-    "21a45476790004d82df382f276035c45e6090ee53dc7b00d7bc40693a9cad85c"
+    "634af309e6af3b0ebfae4cba31150a8b1dc61be30b72bf002cad46d4330e8d60"
    ],
    "ppm/RM12mPR4.10.0.c1u/r03-00003c9.bin": [
     456,
-    "0a5011fc0f12737e4ed3ae6ff2a3ded47346c8c928e707c1f232f77edd04bcb4"
+    "40aa8148f75d29e4ea45c2e572c483cf26f17f88dee4c1289b994a7e7430e25d"
    ],
    "ppm/RM12mPR4.10.0.c1u/r03-001T24070606_27_00_.img": [
     400,
-    "21a45476790004d82df382f276035c45e6090ee53dc7b00d7bc40693a9cad85c"
+    "634af309e6af3b0ebfae4cba31150a8b1dc61be30b72bf002cad46d4330e8d60"
    ],
    "ppm/RM12mPR4.10.0.c1u/r04-00005a1.bin": [
     456,
-    "0a5011fc0f12737e4ed3ae6ff2a3ded47346c8c928e707c1f232f77edd04bcb4"
+    "40aa8148f75d29e4ea45c2e572c483cf26f17f88dee4c1289b994a7e7430e25d"
    ],
    "ppm/RM12mPR4.10.0.c1u/r04-001T24070606_27_00_.img": [
     400,
-    "21a45476790004d82df382f276035c45e6090ee53dc7b00d7bc40693a9cad85c"
+    "634af309e6af3b0ebfae4cba31150a8b1dc61be30b72bf002cad46d4330e8d60"
    ],
    "ppm/RM12mPR4.10.0.c1u/r05-0000779.bin": [
     911,
-    "c0a12a93045f7bc06b7fc6d39847d57eef3a4a86e097a8c4bd3a34b97e263b7f"
+    "4f9d949992de5926dc056ec945c717f441053ded924ea3435722f18ac79f6bae"
    ],
    "ppm/RM12mPR4.10.0.c1u/r06-0000b18.bin": [
-    4668,
-    "8c67fae25530c5d9fb894113067e678f4030b42a5c4c8fbe1231086a2758c012"
+    4660,
+    "afa0d2a75786f68c3c33066fc9213bab0b330f47b2438c24231f430204e9fd0e"
    ],
    "ppm/RM12mPR4.10.0.c1u/r06-V4_10_0_0538_RM_12.img": [
     262144,
-    "d36cddacf16b1de034d5bebc0ea21be9f216e30c848e53a4137f6b824130e22e"
+    "5506e35ed18d7def9097f7dacd31cadb1b00b2b3a47ab492f30f77b43e9ccdcf"
    ],
-   "ppm/RM12mPR4.10.0.c1u/r07-0001d64.bin": [
+   "ppm/RM12mPR4.10.0.c1u/r07-0001d5c.bin": [
     456,
-    "0a5011fc0f12737e4ed3ae6ff2a3ded47346c8c928e707c1f232f77edd04bcb4"
+    "40aa8148f75d29e4ea45c2e572c483cf26f17f88dee4c1289b994a7e7430e25d"
    ],
    "ppm/RM12mPR4.10.0.c1u/r07-001T24070606_27_00_.img": [
     400,
-    "21a45476790004d82df382f276035c45e6090ee53dc7b00d7bc40693a9cad85c"
+    "634af309e6af3b0ebfae4cba31150a8b1dc61be30b72bf002cad46d4330e8d60"
    ],
-   "ppm/RM12mPR4.10.0.c1u/r08-0001f3c.bin": [
+   "ppm/RM12mPR4.10.0.c1u/r08-0001f34.bin": [
     504,
-    "8fa26ae27940190dafb289f4154e2972382703c54122e6c0bb4c1c0d8f511be2"
+    "baf15fe96088036dc3524a276628102dc28f1fba978773770c84747c371790d0"
    ],
-   "ppm/RM12mPR4.10.0.c1u/r09-0002144.bin": [
+   "ppm/RM12mPR4.10.0.c1u/r09-000213c.bin": [
     22,
     "b252c32032b6b7d14e3735dd852d4e03e6d0ecec7e3a8acdfd1f0eb568f397f3"
    ]
@@ -258,66 +350,66 @@
  },
  "nokia-9210": {
   "files": {
-   "core": "RAE33004.130"
+   "system_image": "RAE33004.130"
   },
   "images": {
    "ppm/ROM.bin": [
     12386304,
-    "c3f343b8f4e4ed80a2dde8034a8de4a804bbbbcf8076fa89eaa3f3cf551cd9c7"
+    "108e736ff4d11a8c05fbd06da2ea84a5232620019a3de283799d34fd261fd52d"
    ]
   }
  },
  "nokia-9210i": {
   "files": {
-   "core": "RAE53006.000",
+   "system_image": "RAE53006.000",
    "variant": "RAE53006.00A"
   },
   "images": {
    "ppm/ROM.bin": [
     16648192,
-    "6609954b2a2d7e80481f916e248c75250bc09e9163a6542ed705051accaa29a4"
+    "a8a8446244fa8d70611db7bb8a6274f788daaca5bf557b60d608d37364a903e5"
    ]
   }
  },
  "se-p800": {
   "files": {
-   "core": "P800_Symbian_CXC162001_R2D02.sym.bin",
+   "system_image": "P800_Symbian_CXC162001_R2D02.sym.bin",
    "rolf": "P800_Language_5_Rolf_File.RLF.bin",
    "lng": "P800_Language_5_EN.LNG.bin"
   },
   "images": {
    "ppm/core/ROM.bin": [
     262144,
-    "d95e993340eaa4e0256cbe28787f5a98e9916f7336fb2d7431540bc3f56d0a18"
+    "730c5292e409afa94b9bf974745e1f361c2acffcbd0ab9d9ad2d36412bb40cee"
    ],
    "ppm/lng.bin": [
     1500,
-    "51a19da51fe83ac00f85b521339d20bd0eac8762e161d1336f8c113fd4fa1fb2"
+    "1c7be4439c9281369485be5a758bedc25197c908c6cdb1f58768cda954dc1858"
    ],
    "ppm/rolf.bin": [
     704,
-    "efe3d5dc5f8d0429700f0fbabe71ad273594a0ca5e2398dfef3458582c66d3e3"
+    "aead5dbb786794a3414c8660a2687ff88d57ff9cf79f7e6307a8becd56087e39"
    ]
   }
  },
  "se-p910i": {
   "files": {
-   "core": "P910i_R5B01_EU-EMEA-APAC_Symbian.bin",
+   "system_image": "P910i_R5B01_EU-EMEA-APAC_Symbian.bin",
    "rolf": "EAST-EMEA_Rolf_File.bin",
    "fat": "EAST-EMEA_HU_RU_TR_PL_CS.bin"
   },
   "images": {
    "ppm/c.img": [
     12582912,
-    "ede8f5fc24147b94dc172db0fb8da7195e25557311fab1d834d9a563ddad01dd"
+    "54928a185c483c5dcbf3c5c8c36aa9ce3b970d23f28bc99edf306f102451cc1c"
    ],
    "ppm/core/ROM.bin": [
     262144,
-    "a116df2c0fd57940a8d52555479ad5271f28b723560ae4044b92edbea3f3afef"
+    "6764db62f38583c67d63dfe41cb7a0fd6077c6b2bbe7d943415333a1286ecc5d"
    ],
    "ppm/rolf.bin": [
     704,
-    "9e9d053ab009f0fbde678369c728cf7d2cbdc687cdaa87b0e4d0afc46f139d27"
+    "cd635edd6db8b554b9e531526d1ddfeda34dbbd9ac047eac206813dbc149766a"
    ]
   }
  }

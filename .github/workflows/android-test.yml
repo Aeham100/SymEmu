@@ -140,9 +140,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash {0}
         run: |
-          # beta 1, the release APK over it, the debug APK over that: each has to install and start, and what the user has stays
+          # beta 1.5, the release APK over it, the debug APK over that: each has to install and start, and what the user has stays
           exec > >(tee run.log) 2>&1
-          gh release download v1.0.0-beta1 -p '*.apk' -D before
+          gh release download v1.0.0-beta1.5 -p 'SymEmu-1.0.0-beta1.5.apk' -D before
           export ANDROID_SERIAL=localhost:15555
           P=com.symemu.android; fail=0; bad() { echo "BAD: $*"; fail=1; }
           s() { timeout 40 adb shell "$@" 2>&1 | tr -d '\r'; }

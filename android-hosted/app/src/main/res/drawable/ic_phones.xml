@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- two phones; a line drawing that takes the colour of its place -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M4,5.5A1.5,1.5 0,0 1,5.5 4H11.5A1.5,1.5 0,0 1,13 5.5V18.5A1.5,1.5 0,0 1,11.5 20H5.5A1.5,1.5 0,0 1,4 18.5ZM7,7.5H10M16,7H18.5A1.5,1.5 0,0 1,20 8.5V18.5A1.5,1.5 0,0 1,18.5 20H16M8,17H9" />
+</vector>
