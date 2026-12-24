@@ -714,7 +714,9 @@ def choose(k):
         shot('no-ball')
         return fail(f'no Floating Ball on {on_top()}')
     b.tap()
-    n = next((n for n in reversed(screen()) if n.text == EN[k]), None)         # above the screen's own words
+    now = screen()                                          # with the screen's own words, which can be the same: below the menu
+    column = next((n.x0 for n in now if n.text == EN['close_menu']), None)
+    n = next((n for n in now if n.text == EN[k] and n.x0 == column), None)
     if n is None:
         shot('no-entry')
         return fail(f'the Floating Ball\'s menu has no {k}: {texts(screen())[-10:]}')
@@ -746,7 +748,7 @@ def home():
         shot(name)
     row = find('Open Symbian', seconds=2)
     if row:
-        sh(f'input swipe 640 {(row.y0 + row.y1) // 2} 60 {(row.y0 + row.y1) // 2} 250')
+        sh(f'input swipe 560 {(row.y0 + row.y1) // 2} 60 {(row.y0 + row.y1) // 2} 250')
         time.sleep(1.5)
         shot('h-home-4')
     else:
