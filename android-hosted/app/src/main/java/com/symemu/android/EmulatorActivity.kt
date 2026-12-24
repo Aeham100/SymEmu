@@ -56,7 +56,6 @@ class EmulatorActivity : LookActivity() {
     private lateinit var picture: SurfaceView
     private lateinit var message: TextView
     private lateinit var speed: TextView
-    private lateinit var menuButton: TextView
     private var pad: KeypadView? = null
     private var surface: Surface? = null
     private var started = false                 // QEMU has the window from here on
@@ -257,15 +256,9 @@ class EmulatorActivity : LookActivity() {
             visibility = View.GONE
         }
         speed = ui.text("", 11f, 0xFFB0FFE8.toInt()).apply { setShadowLayer(3f, 0f, 0f, Color.BLACK) }
-        menuButton = ui.text("≡", 22f, 0xE6FFFFFF.toInt()).centred().apply {
-            background = ui.pressable(0x99303A40.toInt(), 24)
-            contentDescription = tr(R.string.emu_menu)
-            setOnClickListener { menu() }
-        }
         root.addView(picture)
         root.addView(speed, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(ui.dp(6), ui.dp(4), 0, 0) })
         root.addView(message, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(ui.dp(24), ui.dp(48), ui.dp(24), 0) })
-        root.addView(menuButton, FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.TOP or Gravity.END).apply { setMargins(0, ui.dp(8), ui.dp(8), 0) })
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) root.post { arrange() } }
         setContentView(root)
         ui.insets(root)
@@ -351,6 +344,7 @@ class EmulatorActivity : LookActivity() {
     /** a connected keyboard or gamepad, and this phone's volume keys where the Symbian phone has them */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         if (ballTakes(e)) return true
+        // The Floating Ball is the visible menu. Back still reaches the phone's own menu (save states, keys and so on).
         if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP) menu(); return true }
         val has = pkg?.keys ?: return super.dispatchKeyEvent(e)
         val name = when (e.keyCode) {

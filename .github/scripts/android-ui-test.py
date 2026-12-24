@@ -604,15 +604,17 @@ def rtl_dark():
         start('EmulatorActivity', '--es', 'phone', 'ngageqd')
         time.sleep(6)
         shot('a-emulator')
-        m = find(w['emu_menu'], seconds=2)
-        if m is not None:
-            m.tap()
+        if find(w['emu_menu'], seconds=1) is not None:
+            fail('the emulator still has its old hamburger menu button')
+        b = ball(w)
+        if b is None:
+            fail(f'no Floating Ball on the emulator: {[n.desc or n.text for n in screen()][:14]}')
+        else:
+            b.tap()
             shot('a-menu')
             left = english_left('ar', screen())
             if left:
                 fail(f'ar: English is left in the menu: {left}')
-        else:
-            fail(f'no menu button: {[n.desc or n.text for n in screen()][:14]}')
         stop()
         choose_language('en', 'ar')
         stop()
@@ -925,9 +927,10 @@ def behind():
     back()
     if not at('.EmulatorActivity'):
         fail(f'Back from the settings leads to {on_top()}')
-    # the state written when it was left: a new run, started by the home screen
+    # the state written when it was left: a new run, started by the home screen.
+    # The emulator has no hamburger button; Back still opens its phone menu.
     time.sleep(6)
-    tap(EN['emu_menu'])
+    back()
     tap(EN['load_state'])
     tap(EN['state_auto'])
     tap(EN['state_load'])

@@ -20,7 +20,7 @@ Nokia S60 and Sony Ericsson UIQ Symbian firmware. It keeps Qembian's technology 
   phone.
 - **One Symbian is included:** the kernel, window server and text shell from the Symbian Foundation's open sources.
 
-**Status: beta, version 1.0.0-beta2.0.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real
+**Status: beta, version 1.0.0-beta2.0.1.** The hosted 808 is the part Qembian proved on real Android phones. No phone with real
 firmware has been tried in SymEmu's QEMU engine on Android yet. The app says for each phone what is known about it.
 
 New in this version: a **new home screen**, the **Floating Ball**, and a **Firmware Builder** that puts each file in its own place

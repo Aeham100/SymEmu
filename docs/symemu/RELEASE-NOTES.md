@@ -1,13 +1,14 @@
-# SymEmu 1.0.0-beta2.0 – Major Firmware & Interface Update
+# SymEmu 1.0.0-beta2.0.1 – Firmware and menu fixes
 
 Classic Symbian phones on Android, based on [Qembian](https://github.com/emgfc/qembian).
 
 ## Fixed
 
-- **Firmware Builder, Nokia 3650:** `NHL83041.7C1` now goes to **System image** and `NHL83041.726` to **Language and content image**,
-  whichever you add first. Before, the language file could be taken for the system image, because it starts with a ROM header
-  too. The other Nokia phones with the same kind of files (7650, N-Gage, N-Gage QD, 3660, 6600, 3230, 7610, 6670, 6260) had the
-  same mistake.
+- **Firmware Builder, Nokia 3650:** the system-image check now includes all three flash banks instead of measuring only the
+  first 16 MB. `NHL83041.7C1` remains the **System image** and `NHL83041.726` remains the **Language and content image**.
+  The ROM directory reader also uses Symbian's entry-byte size correctly.
+- **Emulator session:** the old hamburger menu button is gone, so it no longer duplicates the Floating Ball menu. The
+  Floating Ball is unchanged, and Back still opens the phone's own menu for save states, keys and other phone actions.
 - A project made with beta1.5 is put right when you open it. You do not have to choose the files again.
 - **Black phone picture on some Android 12 systems.** Seen on a test system only, not on Google's own Android 12.
 
@@ -27,9 +28,9 @@ Everything is in all 20 languages, and in the dark and the light theme.
 
 ## Which APK
 
-- `SymEmu-1.0.0-beta2.0.apk` is the one to install: Android 10 and newer. ARM64 devices get everything; 32-bit ARM devices get the
+- `SymEmu-1.0.0-beta2.0.1.apk` is the one to install: Android 10 and newer. ARM64 devices get everything; 32-bit ARM devices get the
   Nokia 808 only.
-- `SymEmu-1.0.0-beta2.0-debug.apk` is the same app for developers (a debugger can attach).
+- `SymEmu-1.0.0-beta2.0.1-debug.apk` is the same app for developers (a debugger can attach).
 - Both are signed with the project's public test key, like beta1 and beta1.5, so they install over it and your phones stay. If a later version
   has another key, Android will ask you to uninstall first, which also deletes the phones you added: export them before.
 
@@ -41,10 +42,10 @@ Everything is in all 20 languages, and in the dark and the light theme.
 |---|---|
 | The app | Used through its screens on Android 10, 11, 12, 13, 14 and 15 (ARM64, in a container) and on Android 16 (Google's emulator, without starting a phone). Not yet tried on a real device |
 | Languages and themes | Each of the 20 languages chosen in the running app: no English left on its main screens, still there after a restart. Each theme chosen, and still there after a restart. The translations were not checked by native speakers |
-| Firmware Builder | Only with made-up test files in the makers' formats, **not yet with a real firmware file**. For eleven phones, at least one of each kind of file, it makes the same images as Qembian's own PC tools. The Nokia 3650's two files (test files with the real names) were added in both orders, removed, chosen by hand and replaced, also after a restart |
+| Firmware Builder | Only with made-up test files in the makers' formats, **not yet with a real firmware file**. For eleven phones, at least one of each kind of file, it makes the same images as Qembian's own PC tools. The Nokia 3650 regression uses a synthetic three-bank image; its two files were added in both orders, removed, chosen by hand and replaced, also after a restart |
 | Open Symbian | Starts, shows its picture and takes commands by keyboard and touch on Android 10 to 15 |
 | Nokia 808 | Qembian ran it on real Android phones. SymEmu's version passes its start check, but has not been tried with firmware |
-| Floating Ball | Every entry of its menu, dragging, turning the device, a restart, its settings, over other apps with and without the permission, and around running Open Symbian |
+| Floating Ball | Every entry of its menu, dragging, turning the device, a restart, its settings, over other apps with and without the permission, and around running Open Symbian. The emulator's old hamburger button is removed; Back still opens the phone menu |
 | 37 phones marked "Boots on PC" | Boot to the home screen in Qembian on a PC. Not tried in this app |
 | 10 phones marked "Experimental" | Stop before a usable home screen, or were never started |
 

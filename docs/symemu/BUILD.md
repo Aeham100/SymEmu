@@ -58,7 +58,7 @@ Keep the key and its password out of git, and keep a copy: without it you cannot
 ## Releases
 
 1. Set `versionName` and `versionCode` in `android-hosted/app/build.gradle.kts`, push, and wait for "Android APK" to pass.
-2. On GitHub, publish a release with the tag `v` + `versionName` (for example `v1.0.0-beta2.0`) on that commit.
+2. On GitHub, publish a release with the tag `v` + `versionName` (for example `v1.0.0-beta2.0.1`) on that commit.
 
 `.github/workflows/release.yml` then attaches the release and the debug APK that were built and tested for the tagged commit. It refuses a failed
 build, a tag that does not fit the APK's version, and code changed since the build.

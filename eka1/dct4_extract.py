@@ -142,10 +142,11 @@ def read_eka1(image):
         if off in ancestors or len(ancestors) > 64:
             raise FormatError('cyclic or excessively deep ROM directory')
         length = le(image, off)
-        if length < 4:
+        # TRomDir.iSize counts the entries after the four-byte size field (e32rom.h).
+        if length < 4 or off + 4 + length > len(image):
             raise FormatError('invalid directory size')
-        take(image, off, length)
-        end, pos = off + length, off + 4
+        take(image, off, 4 + length)
+        end, pos = off + 4 + length, off + 4
         used = set()
         while pos < end:
             hdr = take(image, pos, 10)

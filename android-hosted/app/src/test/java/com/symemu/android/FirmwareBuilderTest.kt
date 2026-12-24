@@ -228,6 +228,11 @@ class FirmwareBuilderTest : Words() {
     @Test fun the3650sTwoFilesHaveTheirOwnPlaces() {
         val (a, b) = Flash.look(Blob.map(given("nokia-3650", mcu))) to Flash.look(Blob.map(given("nokia-3650", ppm)))
         assertEquals(Flash.DCT4_CORE to Flash.DCT4_PPM, a.kind to b.kind)
+        val core = Phoenix(Blob.map(given("nokia-3650", mcu)))
+        assertTrue(core.records.any { it.address == 0x02000000L })                  // the second chip
+        assertTrue(core.records.any { it.address == 0x04000000L })                  // the third chip, not another copy of the first
+        val lower = core.runs().filter { it.start < Phoenix.UPPER }.sumOf { minOf(it.end, Phoenix.UPPER) - it.start }
+        assertTrue(lower * 2 < minOf(core.header!!.size.toLong(), Phoenix.UPPER))    // the old lower-bank check rejected this MCU
         assertEquals(a.header!!.size, b.header!!.size)                              // the header alone cannot tell them apart
         assertTrue(given("nokia-3650", mcu).length() > 18_000_000 && given("nokia-3650", ppm).length() in 1_200_000..1_500_000)
         for (start in listOf(null, "nokia-3650")) for (order in listOf(listOf(mcu, ppm), listOf(ppm, mcu))) for (together in listOf(false, true)) {
