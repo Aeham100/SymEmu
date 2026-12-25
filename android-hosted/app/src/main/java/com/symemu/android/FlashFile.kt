@@ -105,39 +105,16 @@ class Phoenix(val b: Blob) {
     /** the ROM header the file writes. That alone does not make it the system image: see holdsRom */
     val header: RomHeader? get() = first(0x100)?.let { RomHeader.read(it) }
 
-    /** the bytes backed by this file in the ROM image, using the same bank layout as the builder. A DCT4 phone can have
-     *  more than two flash chips (the 3650 has three), so measuring only the first 16 MB loses most of its system image. */
-    private fun romCoverage(size: Int): Long {
-        val limit = size.toLong()
-        val all = runs()
-        val low = all.filter { it.start < UPPER }
-        var next = low.maxOfOrNull { it.end } ?: 0L
-        val spans = ArrayList<Pair<Long, Long>>()
-        for (r in low) if (r.start < limit) spans += r.start to minOf(r.end, limit)
-        for (r in all.filter { it.start >= UPPER }) {
-            val length = r.end - r.start
-            if (next < limit) spans += next to next + minOf(length, limit - next)
-            next += length
-        }
-        spans.sortBy { it.first }
-        var covered = 0L; var end = 0L
-        for ((start, stop) in spans) {
-            if (stop <= end) continue
-            covered += stop - maxOf(start, end)
-            end = stop
-        }
-        return covered
-    }
-
     /** whether the file is the system image itself. A phone's language file (PPM) starts with the same ROM header, because it writes
      *  the boot block again with new checksums (docs/eka1-ngage-questions.md, Q28). What tells the two apart is how much of the
-     *  whole ROM they fill, across all its flash banks, or just the boot block and a few parts. */
+     *  lower flash bank they fill: nearly all of it, or the boot block and a few parts. eka1_extract.py chooses the ROM's file so too */
     val holdsRom: Boolean get() {
         val h = header ?: return false
-        return romCoverage(h.size) * 2 >= h.size.toLong()
+        val bank = minOf(h.size.toLong(), UPPER)
+        return runs().filter { it.start < bank }.sumOf { minOf(it.end, bank) - it.start } * 2 >= bank
     }
 
-    companion object { /** where the upper flash banks start on the usual two-bank layout */ const val UPPER = 0x01000000L }
+    companion object { /** where the second flash bank starts */ const val UPPER = 0x01000000L }
 }
 
 /** Nokia's BB5 container ("B2"): partition records, each followed by its data chunks */
@@ -203,7 +180,7 @@ class RomTree(private val rom: Blob) {
     init {
         val root = off(header.root)
         val n = rom.len(root, 4, true)
-        if (n !in 1..64 || root + 4 + 8 * n > rom.size) throw BadPack(tr(R.string.flash_bad_tree))
+        if (n !in 1..64) throw BadPack(tr(R.string.flash_bad_tree))
         for (i in 0 until n) walk(rom.le32(root + 8 + i * 8), "", emptyList())
         if (files.isEmpty()) throw BadPack(tr(R.string.flash_bad_tree))
     }
@@ -213,25 +190,20 @@ class RomTree(private val rom: Blob) {
     private fun walk(dir: Long, path: String, above: List<Int>) {
         val at = off(dir)
         if (at in above || above.size > 64) throw BadPack(tr(R.string.flash_bad_tree))
-        // TRomDir's size is the entry bytes after the size field, not the whole directory (eka1_extract.py).
-        val end = at.toLong() + 4 + rom.len(at, 4, true)
-        if (end < at + 4L || end > rom.size || (end - at) % 4 != 0L) throw BadPack(tr(R.string.flash_bad_tree))
-        val last = end.toInt()
+        val end = at + rom.len(at, 4, true)
+        if (end < at + 4 || end > rom.size) throw BadPack(tr(R.string.flash_bad_tree))
         var p = at + 4
-        while (p < last) {
-            if (p + 10 > last) throw BadPack(tr(R.string.flash_bad_tree))
+        while (p < end) {
             val size = rom.le32(p); val a = rom.le32(p + 4); val attr = rom.u8(p + 8); val n = rom.u8(p + 9)
-            val nameEnd = p.toLong() + 10 + 2L * n
-            if (n == 0 || nameEnd > last || ++entries > 100_000) throw BadPack(tr(R.string.flash_bad_tree))
+            if (n == 0 || p + 10 + 2 * n > end || ++entries > 100_000) throw BadPack(tr(R.string.flash_bad_tree))
             val name = path + "/" + String(rom.bytes(p + 10, 2 * n), Charsets.UTF_16LE)
             if (attr and 0x10 != 0) walk(a, name, above + at)
             else {
                 if (size > 0 && (a < header.base || a + size > header.base + rom.size)) throw BadPack(tr(R.string.flash_bad_tree))
                 files += Entry(name, a, size)
             }
-            p = (nameEnd + 3).toInt() and 3.inv()
+            p = (p + 10 + 2 * n + 3) and 3.inv()
         }
-        if (p != last) throw BadPack(tr(R.string.flash_bad_tree))
     }
 }
 

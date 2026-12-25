@@ -36,9 +36,6 @@ Only the ball itself takes a touch. Everything beside it reaches the phone below
 covers something you need, drag it away, or turn off **Show over a running phone**. While the menu is open, a touch beside it only
 closes the menu.
 
-The emulator session does not also show its old hamburger menu button. Back closes the Floating Ball's menu first; otherwise it
-opens the phone's own menu, where save states, extra keys and the other phone actions remain available.
-
 ## Outside SymEmu
 
 The ball can also stay over other apps. This is off, and needs Android's permission "Display over other apps". When you

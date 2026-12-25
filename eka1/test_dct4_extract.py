@@ -30,10 +30,8 @@ def rom():
     struct.pack_into('<III', data, 0x200, 1, 0, base + 0x220)
     name = 'hello.txt'.encode('utf-16le')
     entry = struct.pack('<IIBB', 5, base + 0x300, 0, 9) + name
-    struct.pack_into('<I', data, 0x220, len(entry))
+    struct.pack_into('<I', data, 0x220, 4 + len(entry))
     data[0x224:0x224+len(entry)] = entry
-    # TRomDirSortInfo follows the entry bytes; it is not another ROM entry.
-    struct.pack_into('<HHH', data, 0x224 + len(entry), 0, 1, 0)
     data[0x300:0x305] = b'world'
     return bytes(data)
 

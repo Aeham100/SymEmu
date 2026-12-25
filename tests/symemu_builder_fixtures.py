@@ -47,8 +47,7 @@ def rom(size, kernel, fill=0):
         for name, addr, n, attr in items:
             d += struct.pack('<IIBB', n, addr, attr, len(name)) + name.encode('utf-16le')
             d += bytes(-len(d) % 4)
-        # TRomDir.iSize counts the entries after this field, not the field itself (e32rom.h).
-        return put(struct.pack('<I', len(d)) + d)
+        return put(struct.pack('<I', 4 + len(d)) + d)
     if fill:                                    # the folders are programmed flash also where the rest is blank
         img[0x84:0x200] = bytes(0x17C)
     f = [noise(700), noise(33), b'']
@@ -99,38 +98,22 @@ def r28(d, kind=1):
 
 
 def dct4(b, kernel):
-    """a phone's two files as they really are: a system image as large as its ROM, in its flash banks (with a hole, a repeated part and
-    an old file's sum; the 3650 has three), and a small language file that writes the boot block again, so that it starts with the same ROM header"""
+    """a phone's two files as they really are: a system image as large as its ROM, in two flash banks (with a hole, a repeated part and
+    an old file's sum), and a small language file that writes the boot block again, so that it starts with the same ROM header"""
     size = b.get('rom') or 0x11E0000                    # the 3650's and 3660's flash is mapped so (ngage.c); their ROMs' sizes are not known here
+    low = min(size, 1 << 24)
     img = rom(size, kernel, 0xFF)
+    img[low - 64:low] = noise(64)               # the lower bank's end
+    up = noise(5000) if size > low else b''
+    img[low:low + len(up)] = up
     rec = [r21(0, bytes(img[:300]))]
-    if b.get('large'):
-        # NHL-8: chip 0 is 7 MB, chip 1 is 4 MB at flash 0x02000000, and
-        # chip 2 follows it at flash 0x04000000 (src/qemu-ngage/hw/arm/ngage.c).
-        low = 0x700000
-        img[low - 64:low] = noise(64)               # the first chip's end
-        for i, o in enumerate(range(0, low, 0x10000)):
-            if o != 0x300000:                       # an erased hole inside chip 0
-                rec.append(r14(max(o, 300), bytes(img[max(o, 300):o + 0x10000]), extra=1 if i == 1 else 0))
-        rec.insert(3, r14(0x240, bytes(img[0x240:0x300])))                # the same bytes twice
-        rec += [b'\x20\0\0' + struct.pack('>H', 5) + b'\0hello']
-        for physical, at, length in ((0x02000000, low, 0x400000),
-                                     (0x04000000, low + 0x400000, size - low - 0x400000)):
-            for o in range(0, length, 0x10000):
-                n = min(0x10000, length - o)
-                rec.append(r14(physical + o, bytes(img[at + o:at + o + n])))
-    else:
-        low = min(size, 1 << 24)
-        img[low - 64:low] = noise(64)               # the lower bank's end
-        up = noise(5000) if size > low else b''
-        img[low:low + len(up)] = up
-        for i, o in enumerate(range(0, low, 0x10000)):
-            if o != 0x700000:                       # the hole
-                rec.append(r14(max(o, 300), bytes(img[max(o, 300):o + 0x10000]), extra=1 if i == 1 else 0))
-        rec.insert(3, r14(0x240, bytes(img[0x240:0x300])))                # the same bytes twice
-        rec += [b'\x20\0\0' + struct.pack('>H', 5) + b'\0hello']
-        if up:
-            rec += [r14(0x02000000, up[:3000]), b'\x25\x03abc', r14(0x02000000 + 3000, up[3000:] + b'\xff' * (size - low - len(up)))]
+    for i, o in enumerate(range(0, low, 0x10000)):
+        if o != 0x700000:                       # the hole
+            rec.append(r14(max(o, 300), bytes(img[max(o, 300):o + 0x10000]), extra=1 if i == 1 else 0))
+    rec.insert(3, r14(0x240, bytes(img[0x240:0x300])))                    # the same bytes twice
+    rec += [b'\x20\0\0' + struct.pack('>H', 5) + b'\0hello']
+    if up:
+        rec += [r14(0x02000000, up[:3000]), b'\x25\x03abc', r14(0x02000000 + 3000, up[3000:] + b'\xff' * (size - low - len(up)))]
     rec += [b'\x26' + bytes(9)]
     # the boot block of the language file: another time, checksum and digest (docs/eka1-ngage-questions.md, Q28)
     boot = bytearray(img[:0x10000])

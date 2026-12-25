@@ -2,16 +2,6 @@
 
 SymEmu's own changes. What came from Qembian is in Qembian's history.
 
-## 1.0.0-beta2.0.1 (2026-12-23)
-
-### Fixed
-
-- **Firmware Builder, Nokia 3650:** the system-image check now includes all three flash banks instead of measuring only the
-  first 16 MB. The MCU and language file are distinguished by their contents, and the ROM directory reader uses Symbian's
-  entry-byte size correctly.
-- **Emulator session:** removed the old hamburger menu button. The Floating Ball remains available; Back still opens the
-  phone's own menu for save states, keys and the other phone actions.
-
 ## 1.0.0-beta2.0 (2026-12-24)
 
 ### Fixed
